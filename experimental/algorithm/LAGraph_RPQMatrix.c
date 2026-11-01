@@ -337,62 +337,53 @@ static GrB_Info LAGraph_RPQMatrixConcat(RPQMatrixPlan *plan, char *msg)
     return (GrB_SUCCESS) ;
 }
 
-static GrB_Info LAGraph_RPQMatrixKleene(RPQMatrixPlan *plan, char *msg)
+static GrB_Info LAGraph_RPQMatrixKleene(RPQMatrixPlan *plan, bool reflexive, char *msg)
 {
     LG_ASSERT(plan != NULL, GrB_NULL_POINTER) ;
-    LG_ASSERT_MSG(plan->op == RPQ_MATRIX_OP_KLEENE, GrB_INVALID_VALUE, "operator is not kleene") ;
+    LG_ASSERT_MSG(plan->op == (reflexive ? RPQ_MATRIX_OP_KLEENE : RPQ_MATRIX_OP_KLEENE_PLUS),
+                  GrB_INVALID_VALUE, "operator is not the requested closure") ;
     LG_ASSERT_MSG(plan->res_mat == NULL, GrB_INVALID_VALUE, "resulting matrix is already set for kleene") ;
+    LG_ASSERT_MSG(plan->lhs == NULL, GrB_INVALID_VALUE, "lhs is expected to be NULL for kleene") ;
+    LG_ASSERT(plan->rhs != NULL, GrB_NULL_POINTER) ;
 
-    RPQMatrixPlan *lhs = plan->lhs ;
-    RPQMatrixPlan *rhs = plan->rhs ;
-
-    // Kleene star should have one child. Always right.
-    LG_ASSERT_MSG(lhs == NULL, GrB_INVALID_VALUE, "lhs is expected to be NULL for kleene") ;
-    LG_ASSERT(rhs != NULL, GrB_NULL_POINTER) ;
-
-    OK(LAGraph_RPQMatrix_solver(rhs, msg)) ;
-
-    GrB_Matrix B = rhs->res_mat ;
-    // S <- I
+    OK(LAGraph_RPQMatrix_solver(plan->rhs, msg)) ;
+    GrB_Matrix B = plan->rhs->res_mat ;
     GrB_Matrix S ;
 
-    // Creating identity matrix.
-    GrB_Index n ;
-    GRB_TRY(GrB_Matrix_nrows(&n, B)) ;
-    // GrB_Matrix I ;
-    // GRB_TRY(GrB_Matrix_new(&I, GrB_BOOL, n, n)) ;
-
-    GrB_Vector v ;
-    GRB_TRY(GrB_Vector_new(&v, GrB_BOOL, n)) ;
-    GRB_TRY(GrB_Vector_assign_BOOL(v, NULL, NULL, true, GrB_ALL, n, NULL)) ;
-
-    GRB_TRY(GrB_Matrix_diag(&S, v, 0)) ;
-
-    bool changed = true ;
-    GrB_Index nnz_S = n, nnz_Sold = 0 ;
-
-    while (changed)
+    if (reflexive)
     {
-        // S <- S x (B + I)
-        GRB_TRY(GrB_mxm(S, S, GrB_NULL,
-                        sr, S, B, GrB_DESC_SC)) ;
-
-        GRB_TRY(GrB_Matrix_nvals(&nnz_S, S)) ;
-        if (nnz_S != nnz_Sold)
-        {
-            changed = true ;
-            nnz_Sold = nnz_S ;
-        }
-        else
-        {
-            changed = false ;
-        }
+        // Star starts with all empty paths: S <- I.
+        GrB_Index n ;
+        GRB_TRY(GrB_Matrix_nrows(&n, B)) ;
+        GrB_Vector v ;
+        GRB_TRY(GrB_Vector_new(&v, GrB_BOOL, n)) ;
+        GRB_TRY(GrB_Vector_assign_BOOL(v, NULL, NULL, true, GrB_ALL, n, NULL)) ;
+        GRB_TRY(GrB_Matrix_diag(&S, v, 0)) ;
+        GRB_TRY(GrB_Vector_free(&v)) ;
     }
-    GrB_Vector_free(&v) ;
-    plan->res_mat = S ;
+    else
+    {
+        // Non-reflexive closure starts with S <- B. Keep loops and cycle-derived
+        // diagonal entries, and never modify the child's cached result.
+        GRB_TRY(GrB_Matrix_dup(&S, B)) ;
+    }
 
-    // GRB_TRY(GrB_Matrix_free(&I)) ;
-    return (GrB_SUCCESS) ;
+    GrB_Index previous ;
+    GRB_TRY(GrB_Matrix_nvals(&previous, S)) ;
+    while (true)
+    {
+        // S <- S union (S x B), only computing entries absent from S.
+        GRB_TRY(GrB_mxm(S, S, GrB_NULL, sr, S, B, GrB_DESC_SC)) ;
+        GrB_Index current ;
+        GRB_TRY(GrB_Matrix_nvals(&current, S)) ;
+        if (current == previous)
+        {
+            break ;
+        }
+        previous = current ;
+    }
+    plan->res_mat = S ;
+    return GrB_SUCCESS ;
 }
 
 // this function need to handle special case where some optimization
@@ -563,7 +554,9 @@ GrB_Info LAGraph_RPQMatrix_solver(RPQMatrixPlan *plan, char *msg)
     case RPQ_MATRIX_OP_CONCAT:
         return LAGraph_RPQMatrixConcat(plan, msg) ;
     case RPQ_MATRIX_OP_KLEENE:
-        return LAGraph_RPQMatrixKleene(plan, msg) ;
+        return LAGraph_RPQMatrixKleene(plan, true, msg) ;
+    case RPQ_MATRIX_OP_KLEENE_PLUS:
+        return LAGraph_RPQMatrixKleene(plan, false, msg) ;
     case RPQ_MATRIX_OP_KLEENE_L:
         return LAGraph_RPQMatrixKleene_L(plan, msg) ;
     case RPQ_MATRIX_OP_KLEENE_R:

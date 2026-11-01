@@ -21,7 +21,7 @@
 #include <string.h>
 
 #define LEN 512
-char msg[LAGRAPH_MSG_LEN] ;
+static char msg[LAGRAPH_MSG_LEN] ;
 
 static void load_matrix(GrB_Matrix *M, const char *name)
 {
@@ -461,7 +461,92 @@ void test_RPQMatrix_Null_root(void)
 }
 
 
+// Exhaustive non-reflexive/reflexive reachability, including empty relations,
+// self-loops, cycles, isolated vertices, both storage orientations and reuse.
+void test_RPQMatrix_CLOSURES_exhaustive(void)
+{
+    OK(LAGraph_Init(msg)) ;
+    for (GrB_Index n = 0 ; n <= 3 ; n++)
+    {
+        for (unsigned bits = 0 ; bits < (1u << (n * n)) ; bits++)
+        {
+            bool expected[3][3] = {{false}} ;
+            for (GrB_Index i = 0 ; i < n ; i++)
+            {
+                for (GrB_Index j = 0 ; j < n ; j++)
+                {
+                    expected[i][j] = (bits & (1u << (i * n + j))) != 0 ;
+                }
+            }
+            // Warshall without inserting I computes non-reflexive transitive reachability.
+            for (GrB_Index k = 0 ; k < n ; k++)
+            {
+                for (GrB_Index i = 0 ; i < n ; i++)
+                {
+                    for (GrB_Index j = 0 ; j < n ; j++)
+                    {
+                        expected[i][j] |= expected[i][k] && expected[k][j] ;
+                    }
+                }
+            }
+            for (int csc = 0 ; csc < 2 ; csc++)
+            {
+                RPQMatrixStorage storage = csc ? RPQ_MATRIX_STORAGE_CSC : RPQ_MATRIX_STORAGE_CSR ;
+                OK(LAGraph_RPQMatrix_SetGlobalStorageOrientation(storage)) ;
+                GrB_Matrix A ;
+                OK(GrB_Matrix_new(&A, GrB_BOOL, n, n)) ;
+                for (GrB_Index i = 0 ; i < n ; i++)
+                {
+                    for (GrB_Index j = 0 ; j < n ; j++)
+                    {
+                        if (bits & (1u << (i * n + j)))
+                        {
+                            OK(GrB_Matrix_setElement_BOOL(A, true, i, j)) ;
+                        }
+                    }
+                }
+                RPQMatrixPlan leaf = {.op = RPQ_MATRIX_OP_LABEL, .mat = A} ;
+                for (int reflexive = 0 ; reflexive < 2 ; reflexive++)
+                {
+                    RPQMatrixPlan closure = {
+                        .op = reflexive ? RPQ_MATRIX_OP_KLEENE : RPQ_MATRIX_OP_KLEENE_PLUS,
+                        .rhs = &leaf
+                    } ;
+                    for (int run = 0 ; run < 2 ; run++)
+                    {
+                        GrB_Index nnz, expected_nnz = 0 ;
+                        OK(LAGraph_RPQMatrix(&nnz, &closure, msg)) ;
+                        for (GrB_Index i = 0 ; i < n ; i++)
+                        {
+                            for (GrB_Index j = 0 ; j < n ; j++)
+                            {
+                                bool want = expected[i][j] || (reflexive && i == j) ;
+                                bool actual = false ;
+                                GrB_Info info = GrB_Matrix_extractElement_BOOL(&actual, closure.res_mat, i, j) ;
+                                TEST_CHECK(info == GrB_SUCCESS || info == GrB_NO_VALUE) ;
+                                TEST_CHECK((info == GrB_SUCCESS && actual) == want) ;
+                                TEST_MSG("n=%" PRIu64 " bits=%u csc=%d reflexive=%d pair=(%" PRIu64 ",%" PRIu64 ")", n, bits, csc, reflexive, i, j) ;
+                                expected_nnz += want ;
+                                // Closing a relation must leave its leaf unchanged.
+                                actual = false ;
+                                info = GrB_Matrix_extractElement_BOOL(&actual, A, i, j) ;
+                                TEST_CHECK(info == GrB_SUCCESS || info == GrB_NO_VALUE) ;
+                                TEST_CHECK((info == GrB_SUCCESS && actual) == ((bits & (1u << (i * n + j))) != 0)) ;
+                            }
+                        }
+                        TEST_CHECK(nnz == expected_nnz) ;
+                        OK(LAGraph_DestroyRpqMatrixPlan(&closure)) ;
+                    }
+                }
+                OK(GrB_Matrix_free(&A)) ;
+            }
+        }
+    }
+    OK(LAGraph_Finalize(msg)) ;
+}
+
 TEST_LIST = {
+    {"RPQMatrix_CLOSURES_exhaustive", test_RPQMatrix_CLOSURES_exhaustive},
     {"RPQMatrix_CONCAT", test_RPQMatrix_CONCAT},
     {"RPQMatrix_LOR", test_RPQMatrix_LOR},
     {"RPQMatrix_KLEENE", test_RPQMatrix_KLEENE},

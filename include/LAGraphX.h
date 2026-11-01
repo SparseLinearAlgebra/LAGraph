@@ -946,6 +946,7 @@ typedef enum RPQMatrixOp
                             // when B is sparse and A is dense
     RPQ_MATRIX_OP_KLEENE_R, // optimization for A/(B)* case,
                             // when A is sparse and B is dense
+    RPQ_MATRIX_OP_KLEENE_PLUS, // non-reflexive transitive closure
 } RPQMatrixOp ;
 
 typedef struct RPQMatrixPlan
