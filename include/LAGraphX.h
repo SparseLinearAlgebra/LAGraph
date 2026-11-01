@@ -1015,32 +1015,6 @@ GrB_Info LAGraph_RPQMatrix_reduce(
                         // 1 --- reduce by col
 ) ;
 
-LAGRAPHX_PUBLIC
-GrB_Info LAGraph_RPQMatrix_sample_submatrix(GrB_Matrix *result, GrB_Matrix source, const GrB_Index *vertices, GrB_Index count) ;
-LAGRAPHX_PUBLIC
-GrB_Info LAGraph_RPQMatrix_sample_identity(GrB_Matrix *result, GrB_Index n) ;
-LAGRAPHX_PUBLIC
-GrB_Info LAGraph_RPQMatrix_sample_apply(GrB_Matrix *result, GrB_Matrix lhs, GrB_Matrix rhs) ;
-LAGRAPHX_PUBLIC
-GrB_Info LAGraph_RPQMatrix_sample_union(GrB_Matrix *result, GrB_Matrix lhs, GrB_Matrix rhs) ;
-LAGRAPHX_PUBLIC
-GrB_Info LAGraph_RPQMatrix_sample_stats(GrB_Index *nvals, GrB_Index *active_rows, GrB_Index *active_cols, GrB_Index *diagonal_nvals, GrB_Matrix sample) ;
-LAGRAPHX_PUBLIC
-GrB_Info LAGraph_RPQMatrix_reduce_count_vector(GrB_Vector *res, GrB_Matrix mat, uint8_t reduce_type) ;
-LAGRAPHX_PUBLIC
-GrB_Info LAGraph_RPQMatrix_extended_count_vectors(GrB_Vector *row_extended, GrB_Vector *col_extended, GrB_Matrix mat, GrB_Vector row_counts, GrB_Vector col_counts) ;
-LAGRAPHX_PUBLIC
-GrB_Info LAGraph_RPQMatrix_count_vector_dot(double *res, GrB_Vector lhs, GrB_Vector rhs) ;
-LAGRAPHX_PUBLIC
-GrB_Info LAGraph_RPQMatrix_count_vector_mnc_matmul_nnz(double *res, GrB_Vector lhs_rows, GrB_Vector lhs_cols, GrB_Vector rhs_rows, GrB_Vector rhs_cols, GrB_Vector lhs_col_extended, GrB_Vector rhs_row_extended) ;
-LAGRAPHX_PUBLIC
-GrB_Info LAGraph_RPQMatrix_count_vector_sum(double *res, GrB_Vector vector) ;
-LAGRAPHX_PUBLIC
-GrB_Info LAGraph_RPQMatrix_count_vector_scale(GrB_Vector *res, GrB_Vector vector, double scale, double cap) ;
-LAGRAPHX_PUBLIC
-GrB_Info LAGraph_RPQMatrix_count_vector_mnc_add(GrB_Vector *res, GrB_Vector lhs, GrB_Vector rhs, double lambda, double cap) ;
-
-
 //****************************************************************************
 LAGRAPHX_PUBLIC
 int LAGraph_VertexCentrality_Triangle       // vertex triangle-centrality
