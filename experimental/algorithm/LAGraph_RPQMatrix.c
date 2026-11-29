@@ -438,7 +438,8 @@ static GrB_Info LAGraph_RPQMatrixKleene_L(RPQMatrixPlan *plan, char *msg)
     GRB_TRY(GrB_Matrix_dup(&S, B)) ;
 
     bool changed = true ;
-    GrB_Index nnz_S = 0, nnz_Sold = 0 ;
+    GrB_Index nnz_S, nnz_Sold ;
+    GRB_TRY(GrB_Matrix_nvals(&nnz_Sold, S)) ;
 
     while (changed)
     {
@@ -512,7 +513,8 @@ static GrB_Info LAGraph_RPQMatrixKleene_R(RPQMatrixPlan *plan, char *msg)
     GRB_TRY(GrB_Matrix_dup(&S, A)) ;
 
     bool changed = true ;
-    GrB_Index nnz_S = 0, nnz_Sold = 0 ;
+    GrB_Index nnz_S, nnz_Sold ;
+    GRB_TRY(GrB_Matrix_nvals(&nnz_Sold, S)) ;
 
     while (changed)
     {
