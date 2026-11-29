@@ -312,7 +312,6 @@ static GrB_Info LAGraph_RPQMatrixConcat(RPQMatrixPlan *plan, char *msg)
 {
 
     LG_ASSERT(plan != NULL, GrB_NULL_POINTER) ;
-    LG_ASSERT_MSG(plan->op == RPQ_MATRIX_OP_CONCAT, GrB_INVALID_VALUE, "operator is not concat") ;
     LG_ASSERT_MSG(plan->res_mat == NULL, GrB_INVALID_VALUE, "resulting matrix is already set as concat result") ;
 
     RPQMatrixPlan *lhs = plan->lhs ;
@@ -329,12 +328,34 @@ static GrB_Info LAGraph_RPQMatrixConcat(RPQMatrixPlan *plan, char *msg)
 
     GrB_Index dimension ;
     GrB_Matrix_ncols(&dimension, lhs_mat) ;
-    GrB_Matrix res ;
-    GrB_Matrix_new(&res, GrB_BOOL, dimension, dimension) ;
-    GRB_TRY(GrB_mxm(res, GrB_NULL, GrB_NULL,
-                    sr, lhs_mat, rhs_mat, GrB_DESC_R)) ;
-    plan->res_mat = res ;
+    GrB_Matrix *res = &plan->res_mat ;
+    GRB_TRY(GrB_Matrix_new(res, GrB_BOOL, dimension, dimension)) ;
+    GRB_TRY(GrB_mxm(*res, NULL, NULL, sr, lhs_mat, rhs_mat, NULL)) ;
+    // Multiply the cores. Each implicit I also copies the opposite core.
+    if (plan->op == RPQ_MATRIX_OP_CONCAT_LEFT_ID || plan->op == RPQ_MATRIX_OP_CONCAT_BOTH_ID)
+    {
+        GRB_TRY(GrB_eWiseAdd(*res, NULL, NULL, GrB_LOR, *res, rhs_mat, NULL)) ;
+    }
+    if (plan->op == RPQ_MATRIX_OP_CONCAT_RIGHT_ID || plan->op == RPQ_MATRIX_OP_CONCAT_BOTH_ID)
+    {
+        GRB_TRY(GrB_eWiseAdd(*res, NULL, NULL, GrB_LOR, *res, lhs_mat, NULL)) ;
+    }
     return (GrB_SUCCESS) ;
+}
+
+// Materialize the empty paths once, preserving all pairs already in core.
+static GrB_Info add_identity(GrB_Matrix *out, GrB_Matrix core)
+{
+    GrB_Index n ;
+    GrB_Vector diagonal = NULL ;
+    GrB_Info info = GrB_Matrix_nrows(&n, core) ;
+    if (info == GrB_SUCCESS) info = GrB_Vector_new(&diagonal, GrB_BOOL, n) ;
+    if (info == GrB_SUCCESS) info = GrB_Vector_assign_BOOL(diagonal, NULL, NULL, true, GrB_ALL, n, NULL) ;
+    if (info == GrB_SUCCESS) info = GrB_Matrix_diag(out, diagonal, 0) ;
+    if (info == GrB_SUCCESS) info = GrB_eWiseAdd(*out, NULL, NULL, GrB_LOR, *out, core, NULL) ;
+    GrB_Vector_free(&diagonal) ;
+    if (info != GrB_SUCCESS) GrB_Matrix_free(out) ;
+    return info ;
 }
 
 static GrB_Info LAGraph_RPQMatrixKleene(RPQMatrixPlan *plan, bool reflexive, char *msg)
@@ -348,25 +369,9 @@ static GrB_Info LAGraph_RPQMatrixKleene(RPQMatrixPlan *plan, bool reflexive, cha
 
     OK(LAGraph_RPQMatrix_solver(plan->rhs, msg)) ;
     GrB_Matrix B = plan->rhs->res_mat ;
-    GrB_Matrix S ;
-
-    if (reflexive)
-    {
-        // Star starts with all empty paths: S <- I.
-        GrB_Index n ;
-        GRB_TRY(GrB_Matrix_nrows(&n, B)) ;
-        GrB_Vector v ;
-        GRB_TRY(GrB_Vector_new(&v, GrB_BOOL, n)) ;
-        GRB_TRY(GrB_Vector_assign_BOOL(v, NULL, NULL, true, GrB_ALL, n, NULL)) ;
-        GRB_TRY(GrB_Matrix_diag(&S, v, 0)) ;
-        GRB_TRY(GrB_Vector_free(&v)) ;
-    }
-    else
-    {
-        // Non-reflexive closure starts with S <- B. Keep loops and cycle-derived
-        // diagonal entries, and never modify the child's cached result.
-        GRB_TRY(GrB_Matrix_dup(&S, B)) ;
-    }
+    // Start from positive paths, including loops and cycle-derived diagonal pairs.
+    GRB_TRY(GrB_Matrix_dup(&plan->res_mat, B)) ;
+    GrB_Matrix S = plan->res_mat ;
 
     GrB_Index previous ;
     GRB_TRY(GrB_Matrix_nvals(&previous, S)) ;
@@ -382,7 +387,13 @@ static GrB_Info LAGraph_RPQMatrixKleene(RPQMatrixPlan *plan, bool reflexive, cha
         }
         previous = current ;
     }
-    plan->res_mat = S ;
+    if (reflexive)
+    {
+        GrB_Matrix full = NULL ;
+        GRB_TRY(add_identity(&full, S)) ;
+        GrB_Matrix_free(&plan->res_mat) ;
+        plan->res_mat = full ;
+    }
     return GrB_SUCCESS ;
 }
 
@@ -418,7 +429,7 @@ static GrB_Info LAGraph_RPQMatrixKleene(RPQMatrixPlan *plan, bool reflexive, cha
 static GrB_Info LAGraph_RPQMatrixKleene_L(RPQMatrixPlan *plan, char *msg)
 {
     LG_ASSERT(plan != NULL, GrB_NULL_POINTER) ;
-    LG_ASSERT_MSG(plan->op == RPQ_MATRIX_OP_KLEENE_L, GrB_INVALID_VALUE, "different operator is not expected left-kleene") ;
+    LG_ASSERT_MSG(plan->op == RPQ_MATRIX_OP_KLEENE_L || plan->op == RPQ_MATRIX_OP_KLEENE_L_SEED_ID, GrB_INVALID_VALUE, "different operator is not expected left-kleene") ;
     LG_ASSERT_MSG(plan->res_mat == NULL, GrB_INVALID_VALUE, "resulting matrix is already set for left-kleene") ;
 
     RPQMatrixPlan *lhs = plan->lhs ; // A
@@ -433,9 +444,13 @@ static GrB_Info LAGraph_RPQMatrixKleene_L(RPQMatrixPlan *plan, char *msg)
     GrB_Matrix A = lhs->res_mat ;
     GrB_Matrix B = rhs->res_mat ;
 
-    // S <- B
-    GrB_Matrix S ;
-    GRB_TRY(GrB_Matrix_dup(&S, B)) ;
+    GRB_TRY(GrB_Matrix_dup(&plan->res_mat, B)) ;
+    GrB_Matrix S = plan->res_mat ;
+    if (plan->op == RPQ_MATRIX_OP_KLEENE_L_SEED_ID)
+    {
+        // The implicit empty path in the seed reaches every one-step body pair.
+        GRB_TRY(GrB_eWiseAdd(S, NULL, NULL, GrB_LOR, A, B, NULL)) ;
+    }
 
     bool changed = true ;
     GrB_Index nnz_S, nnz_Sold ;
@@ -493,7 +508,7 @@ static GrB_Info LAGraph_RPQMatrixKleene_L(RPQMatrixPlan *plan, char *msg)
 static GrB_Info LAGraph_RPQMatrixKleene_R(RPQMatrixPlan *plan, char *msg)
 {
     LG_ASSERT(plan != NULL, GrB_NULL_POINTER) ;
-    LG_ASSERT_MSG(plan->op == RPQ_MATRIX_OP_KLEENE_R, GrB_INVALID_VALUE, "different operator is not expected right-kleene") ;
+    LG_ASSERT_MSG(plan->op == RPQ_MATRIX_OP_KLEENE_R || plan->op == RPQ_MATRIX_OP_KLEENE_R_SEED_ID, GrB_INVALID_VALUE, "different operator is not expected right-kleene") ;
     LG_ASSERT_MSG(plan->res_mat == NULL, GrB_INVALID_VALUE, "resulting matrix is already set for right-kleene") ;
 
     RPQMatrixPlan *lhs = plan->lhs ; // A
@@ -508,9 +523,13 @@ static GrB_Info LAGraph_RPQMatrixKleene_R(RPQMatrixPlan *plan, char *msg)
     GrB_Matrix A = lhs->res_mat ;
     GrB_Matrix B = rhs->res_mat ;
 
-    // S <- A
-    GrB_Matrix S ;
-    GRB_TRY(GrB_Matrix_dup(&S, A)) ;
+    GRB_TRY(GrB_Matrix_dup(&plan->res_mat, A)) ;
+    GrB_Matrix S = plan->res_mat ;
+    if (plan->op == RPQ_MATRIX_OP_KLEENE_R_SEED_ID)
+    {
+        // The implicit empty path in the seed reaches every one-step body pair.
+        GRB_TRY(GrB_eWiseAdd(S, NULL, NULL, GrB_LOR, A, B, NULL)) ;
+    }
 
     bool changed = true ;
     GrB_Index nnz_S, nnz_Sold ;
@@ -553,14 +572,23 @@ GrB_Info LAGraph_RPQMatrix_solver(RPQMatrixPlan *plan, char *msg)
         return (GrB_SUCCESS) ;
     case RPQ_MATRIX_OP_LOR:
         return LAGraph_RPQMatrixLor(plan, msg) ;
+    case RPQ_MATRIX_OP_CONCAT_LEFT_ID:
+    case RPQ_MATRIX_OP_CONCAT_RIGHT_ID:
+    case RPQ_MATRIX_OP_CONCAT_BOTH_ID:
     case RPQ_MATRIX_OP_CONCAT:
         return LAGraph_RPQMatrixConcat(plan, msg) ;
     case RPQ_MATRIX_OP_KLEENE:
         return LAGraph_RPQMatrixKleene(plan, true, msg) ;
+    case RPQ_MATRIX_OP_ADD_ID:
+        LG_ASSERT(plan->rhs != NULL, GrB_NULL_POINTER) ;
+        OK(LAGraph_RPQMatrix_solver(plan->rhs, msg)) ;
+        return add_identity(&plan->res_mat, plan->rhs->res_mat) ;
     case RPQ_MATRIX_OP_KLEENE_PLUS:
         return LAGraph_RPQMatrixKleene(plan, false, msg) ;
+    case RPQ_MATRIX_OP_KLEENE_L_SEED_ID:
     case RPQ_MATRIX_OP_KLEENE_L:
         return LAGraph_RPQMatrixKleene_L(plan, msg) ;
+    case RPQ_MATRIX_OP_KLEENE_R_SEED_ID:
     case RPQ_MATRIX_OP_KLEENE_R:
         return LAGraph_RPQMatrixKleene_R(plan, msg) ;
     default:

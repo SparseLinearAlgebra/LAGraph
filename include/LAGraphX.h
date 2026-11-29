@@ -947,6 +947,15 @@ typedef enum RPQMatrixOp
     RPQ_MATRIX_OP_KLEENE_R, // optimization for A/(B)* case,
                             // when A is sparse and B is dense
     RPQ_MATRIX_OP_KLEENE_PLUS, // non-reflexive transitive closure
+    // Physical operations on cores. LEFT/RIGHT_ID copies the opposite core
+    // into the product; SEED_ID includes the body in the initial seed.
+    // The caller tracks nullability and requests ADD_ID at the output.
+    RPQ_MATRIX_OP_CONCAT_LEFT_ID,
+    RPQ_MATRIX_OP_CONCAT_RIGHT_ID,
+    RPQ_MATRIX_OP_CONCAT_BOTH_ID,
+    RPQ_MATRIX_OP_KLEENE_L_SEED_ID,
+    RPQ_MATRIX_OP_KLEENE_R_SEED_ID,
+    RPQ_MATRIX_OP_ADD_ID,
 } RPQMatrixOp ;
 
 typedef struct RPQMatrixPlan
