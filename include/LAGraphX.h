@@ -1428,8 +1428,13 @@ typedef struct
     GrB_Vector *final_states;
 } RSM;
 
+LAGRAPHX_PUBLIC
 int LAGraph_CFPQ_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *graph_term,
-                     const GrB_Index *sources, size_t num_sources, GrB_Index V, char *msg);
+                            const GrB_Index *sources, size_t num_sources, GrB_Index V,
+                            bool batch_terminal_transitions, char *msg);
+
+int LAGraph_CFPQ_RSM_blocked(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *graph_term,
+                             const GrB_Index *sources, size_t num_sources, GrB_Index V, char *msg);
 
 GrB_Info LAGraph_CFL_AllPaths_Kronecker(GrB_Matrix *M_intersect_out, GrB_Matrix *outputs,
                                         const GrB_Matrix *adj_matrices,
