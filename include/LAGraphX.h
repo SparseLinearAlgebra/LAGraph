@@ -1536,6 +1536,16 @@ LAGRAPH_PUBLIC GrB_Info LAGraph_CFL_AllPaths_Kronecker
     char* msg
 );
 
+LAGRAPH_PUBLIC GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
+(
+    GrB_Matrix* M_intersect_out,
+    GrB_Matrix* outputs,
+    const GrB_Matrix* adj_matrices,
+    int64_t terms_count,
+    RSM* rsm,
+    char* msg
+);
+
 #if defined ( __cplusplus )
 }
 #endif
