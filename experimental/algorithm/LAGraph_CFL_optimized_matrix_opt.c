@@ -21,56 +21,6 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
-#define BENCH_CFL_REACHBILITY false
-
-#if BENCH_CFL_REACHBILITY
-    #define IS_ISO(matrix, str)                                                          \
-        {                                                                                \
-            bool iso_flag;                                                               \
-            GrB_Index nnz;                                                               \
-            TRY(GxB_Matrix_iso(&iso_flag, matrix));                                      \
-            TRY(GrB_Matrix_nvals(&nnz, matrix));                                         \
-            if (!iso_flag && nnz) {                                                      \
-                printf("-----ISO ALERT----- (%s)\n", str);                               \
-                TRY(GxB_print(matrix, 1));                                               \
-                printf("-------------------\n");                                         \
-                TRY(-122);                                                               \
-            }                                                                            \
-        }
-
-    #define IS_ROW(matrix, str)                                                          \
-        {                                                                                \
-            if (matrix != NULL) {                                                        \
-                int32_t orientation;                                                     \
-                TRY(GrB_get(matrix, &orientation, GrB_STORAGE_ORIENTATION_HINT));        \
-                if (orientation != GrB_ROWMAJOR) {                                       \
-                    printf("-----NOT A ROW----- (%s)\n", str);                           \
-                    TRY(GxB_print(matrix, 1));                                           \
-                    printf("-------------------\n");                                     \
-                    TRY(-122);                                                           \
-                }                                                                        \
-            }                                                                            \
-        }
-
-    #define IS_COL(matrix, str)                                                          \
-        {                                                                                \
-            if (matrix != NULL) {                                                        \
-                int32_t orientation;                                                     \
-                TRY(GrB_get(matrix, &orientation, GrB_STORAGE_ORIENTATION_HINT));        \
-                if (orientation != GrB_COLMAJOR) {                                       \
-                    printf("-----NOT A COL----- (%s)\n", str);                           \
-                    TRY(GxB_print(matrix, 1));                                           \
-                    printf("-------------------\n");                                     \
-                    TRY(-122);                                                           \
-                }                                                                        \
-            }                                                                            \
-        }
-#else
-    #define IS_ISO(matrix, str)
-    #define IS_ROW(matrix, str)
-    #define IS_COL(matrix, str)
-#endif
-
 #define TRY(GrB_method)                                                                  \
     {                                                                                    \
         GrB_Info LG_GrB_Info = GrB_method;                                               \
@@ -654,20 +604,6 @@ GrB_Info CFL_matrix_update(Matrix *matrix) {
     else
         matrix->block_type = matrix->nrows > matrix->ncols ? VEC_VERT : VEC_HORIZ;
 
-#ifdef BENCH_CFL_REACHBILITY
-    if (matrix->is_lazy) {
-        for (size_t i = 0; i < matrix->base_matrices_count; i++) {
-            IS_ISO(matrix->base_matrices[i]->base, "lazy matrix base");
-            IS_ROW(matrix->base_matrices[i]->base_row, "");
-            IS_COL(matrix->base_matrices[i]->base_col, "");
-        }
-    } else {
-        IS_ISO(matrix->base, "");
-        IS_ROW(matrix->base_row, "");
-        IS_COL(matrix->base_col, "");
-    }
-#endif
-
     return GrB_SUCCESS;
 }
 
@@ -783,7 +719,6 @@ GrB_Info matrix_mxm(Matrix *output, Matrix *first, Matrix *second, bool accum,
     TRY(GrB_mxm(output->base, GrB_NULL, accum ? GxB_ANY_BOOL : GrB_NULL,
                 GxB_ANY_PAIR_BOOL, left->base, right->base, GrB_NULL));
     TRY(matrix_drop_other_format(output));
-    // IS_ISO(output->base, "MXM output");
     TRY(CFL_matrix_update(output));
 
     return GrB_SUCCESS;

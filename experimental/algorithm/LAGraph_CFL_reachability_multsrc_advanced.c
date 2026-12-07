@@ -14,8 +14,6 @@
 //  * Arseny Terekhov et al., "Multiple-Source Context-Free Path Querying in Terms of Linear Algebra"
 //  * URL: https://openproceedings.org/2021/conf/edbt/p48.pdf
 
-// #define DEBUG_CFL_REACHABILITY
-
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \
         for (size_t i = 0; i < new_symbols_amount; i++) {                                \
@@ -97,9 +95,6 @@
         }                                                                                \
     }
 
-// define to print execution time of operations
-// #define BENCH_CFL_REACHBILITY
-
 // Checks the return value of a GraphBLAS/LAGraph call inside a helper function.
 // On failure, logs the error location to stderr, invokes FREE_INNER() to release
 // any resources allocated within the current function, and returns the error code.
@@ -136,21 +131,6 @@ typedef struct {
     int32_t base_index;
     int32_t count;
 } CFL_Symbol;
-
-#define TIMER_START() { \
-    start_time = LAGraph_WallClockTime(); \
-}
-
-#define TIMER_END(marker) { \
-    end_time = LAGraph_WallClockTime(); \
-    marker += end_time - start_time; \
-}
-
-#define TIMED(marker, op) { \
-    TIMER_START();      \
-    op;                 \
-    TIMER_END(marker);  \
-}
 
 // When using the OPT_BLOCK optimization, indexed symbols must be grouped together.
 // This produces a mapping: [old_index -> (new_index, base_index, indexed_count)]
@@ -647,7 +627,6 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
     GrB_Index *nnzs_TSrc = NULL;
     LG_CLEAR_MSG;
     size_t msg_len = 0; // For error formatting
-    bool iso_flag = false;
     GrB_Scalar true_scalar = NULL;
     GrB_Vector ones_vec = NULL;
 
@@ -875,15 +854,6 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
         GRB_TRY(CFL_wise(T[eps_rule.nonterm], T[eps_rule.nonterm], iden, true, opt_mask));
     }
 
-    double start_time, end_time;
-    double mxm1 = 0.0;
-    double vxm = 0.0;
-    double diag = 0.0;
-    double update = 0.0;
-    double mxm2 = 0.0;
-    double wise1 = 0.0;
-    double wise2 = 0.0;
-    double wise3 = 0.0;
     // Rule [Variable -> Variable1 Variable2]
     bool changed = true;
     long iter = 0;
@@ -901,27 +871,27 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
             CFL_Matrix *M_rule = T[bin_rule.prod_A]->block_type == CELL ? M : M_vec;
             CFL_Matrix *M2_rule = T[bin_rule.nonterm]->block_type == CELL ? M2 : M2_vec;
 
-            TIMED(mxm1, TRY(CFL_mxm(M_rule, T[bin_rule.prod_A], TSrc[bin_rule.nonterm], false, true, opt_mask)));
+            TRY(CFL_mxm(M_rule, T[bin_rule.prod_A], TSrc[bin_rule.nonterm], false, true, opt_mask));
 
             // Update source vertices matrix to find appropriate paths only
             // M[i, j] == 1 => A[j, j] == 1
             if (M_rule == M) {
-                TIMED(vxm, TRY(GrB_vxm(a, GrB_NULL, GrB_NULL, GxB_ANY_PAIR_BOOL, ones_vec, M->base, GrB_NULL)));
+                TRY(GrB_vxm(a, GrB_NULL, GrB_NULL, GxB_ANY_PAIR_BOOL, ones_vec, M->base, GrB_NULL));
             } else {
-                TIMED(vxm, TRY(GrB_vxm(a_vec, GrB_NULL, GrB_NULL, GxB_ANY_PAIR_BOOL, ones_vec, M_vec->base, GrB_NULL)));
-                TIMED(vxm, TRY(fold_block_vector(a, a_vec, n)));
+                TRY(GrB_vxm(a_vec, GrB_NULL, GrB_NULL, GxB_ANY_PAIR_BOOL, ones_vec, M_vec->base, GrB_NULL));
+                TRY(fold_block_vector(a, a_vec, n));
             }
-            TIMED(diag, TRY(GxB_Matrix_diag(A->base, a, 0, GrB_NULL)));
-            TIMED(update, TRY(CFL_matrix_update(A)));
+            TRY(GxB_Matrix_diag(A->base, a, 0, GrB_NULL));
+            TRY(CFL_matrix_update(A));
 
-            TIMED(mxm2, TRY(CFL_mxm(M2_rule, T[bin_rule.prod_B], M_rule, false, true, opt_mask)));
+            TRY(CFL_mxm(M2_rule, T[bin_rule.prod_B], M_rule, false, true, opt_mask));
 
             // Keep only the new pairs, so the nvals of a lazy T counts no duplicates
-            TIMED(wise1, TRY(CFL_rsub(M2_rule, T[bin_rule.nonterm], opt_mask)));
-            TIMED(wise1, TRY(CFL_wise(T[bin_rule.nonterm], T[bin_rule.nonterm], M2_rule, false, opt_mask)));
+            TRY(CFL_rsub(M2_rule, T[bin_rule.nonterm], opt_mask));
+            TRY(CFL_wise(T[bin_rule.nonterm], T[bin_rule.nonterm], M2_rule, false, opt_mask));
 
-            TIMED(wise2, TRY(CFL_wise(TSrc[bin_rule.prod_A], TSrc[bin_rule.prod_A], TSrc[bin_rule.nonterm], false, opt_mask)));
-            TIMED(wise3, TRY(CFL_wise(TSrc[bin_rule.prod_B], TSrc[bin_rule.prod_B], A, false, opt_mask)));
+            TRY(CFL_wise(TSrc[bin_rule.prod_A], TSrc[bin_rule.prod_A], TSrc[bin_rule.nonterm], false, opt_mask));
+            TRY(CFL_wise(TSrc[bin_rule.prod_B], TSrc[bin_rule.prod_B], A, false, opt_mask));
         }
 
         // Rule [Variable -> Variable]: the paths of the produced symbol from the sources
@@ -956,11 +926,6 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
     }
 
     GRB_TRY(CFL_mxm(MSrc2, T[new_S], MSrc, false, true, opt_mask));
-
-    #ifdef BENCH_CFL_REACHBILITY
-    printf("\nmxm1: %.3f, vxm: %.3f, dia: %.3f, upd: %.3f\nmxm2: %.3f, ws1: %.3f, ws2: %.3f, ws3: %.3f\n",
-            mxm1, vxm, diag, update, mxm2, wise1, wise2, wise3);
-    #endif
 
     // Get outputs matrix
     if (MSrc2->base_matrices_count == 0) {

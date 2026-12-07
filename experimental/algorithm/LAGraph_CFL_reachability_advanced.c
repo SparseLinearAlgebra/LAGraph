@@ -77,66 +77,6 @@
         }                                                                                \
     }
 
-#define BENCH_CFL_REACHBILITY false
-
-#if BENCH_CFL_REACHBILITY
-    #define IS_ISO(matrix, str)                                                          \
-        {                                                                                \
-            bool iso_flag;                                                               \
-            GrB_Index nnz;                                                               \
-            GxB_Matrix_iso(&iso_flag, matrix);                                           \
-            GrB_Matrix_nvals(&nnz, matrix);                                              \
-            if (!iso_flag && nnz) {                                                      \
-                printf("-----ISO ALERT----- (%s)\n", str);                               \
-                GxB_print(matrix, 1);                                                    \
-                printf("-------------------\n");                                         \
-            }                                                                            \
-        }
-
-    #define TIMER_START()                                                                \
-        {                                                                                \
-            start_time = LAGraph_WallClockTime();                                        \
-        }
-
-    #define TIMER_STOP(label, accumulator)                                               \
-        {                                                                                \
-            end_time = LAGraph_WallClockTime();                                          \
-            printf("%s %.3fs\n", label, end_time - start_time);                          \
-            if (accumulator != NULL) {                                                   \
-                *(accumulator) += (end_time - start_time);                               \
-            }                                                                            \
-        }
-
-    #define IS_ROW(matrix, str)                                                          \
-        {                                                                                \
-            int32_t orientation;                                                         \
-            GrB_get(matrix, &orientation, GrB_STORAGE_ORIENTATION_HINT);                 \
-            if (orientation != GrB_ROWMAJOR) {                                           \
-                printf("-----NOT A ROW----- (%s)\n", str);                               \
-                GxB_print(matrix, 1);                                                    \
-                printf("-------------------\n");                                         \
-            }                                                                            \
-        }
-
-    #define IS_COL(matrix, str)                                                          \
-        {                                                                                \
-            int32_t orientation;                                                         \
-            GrB_get(matrix, &orientation, GrB_STORAGE_ORIENTATION_HINT);                 \
-            if (orientation != GrB_COLMAJOR) {                                           \
-                printf("-----NOT A COL----- (%s)\n", str);                               \
-                GxB_print(matrix, 1);                                                    \
-                printf("-------------------\n");                                         \
-            }                                                                            \
-        }
-#else
-    #define IS_ISO(matrix, str)
-    #define TIMER_START()
-    #define TIMER_STOP(label, accumulator)
-    #define IS_ROW(matrix, str)
-    #define IS_COL(matrix, str)
-#endif
-// clang-format on
-
 #define OPT_EMPTY (1 << 0)
 #define OPT_FORMAT (1 << 1)
 #define OPT_LAZY (1 << 2)
@@ -893,21 +833,11 @@ GrB_Info LAGraph_CFL_reachability_adv(
     }
 
     // Rule [Variable -> Variable1 Variable2]
-    double start_time, end_time;
     bool changed = true;
     size_t iteration = 0;
-    double mxm1 = 0.0;
-    double wise1 = 0.0;
-    double mxm2 = 0.0;
-    double wise2 = 0.0;
-    double rsubt = 0.0;
     while (changed) {
         iteration++;
         changed = false;
-
-#if BENCH_CFL_REACHBILITY
-        printf("\n--- ITERATARION %ld ---\n", iteration);
-#endif
 
         for (size_t k = 0; k < active_symbols_count; k++) {
             size_t i = active_symbols[k];
@@ -916,7 +846,6 @@ GrB_Info LAGraph_CFL_reachability_adv(
                                     matrices[i]->ncols));
         }
 
-        TIMER_START();
         for (size_t i = 0; i < bin_rules_count; i++) {
             LAGraph_rule_EWCNF bin_rule = new_rules[bin_rules[i]];
             CFL_Matrix *A = matrices[bin_rule.prod_A];
@@ -925,9 +854,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
 
             TRY_I(CFL_mxm(C, A, B, true, false, optimizations));
         }
-        TIMER_STOP("MXM 1", &mxm1);
 
-        TIMER_START()
         for (size_t k = 0; k < active_symbols_count; k++) {
             size_t i = active_symbols[k];
             CFL_Matrix *A = delta_matrices[i];
@@ -935,9 +862,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
 
             TRY_I(CFL_wise(C, C, A, false, optimizations));
         }
-        TIMER_STOP("WISE 1", &wise1);
 
-        TIMER_START()
         for (size_t i = 0; i < bin_rules_count; i++) {
             LAGraph_rule_EWCNF bin_rule = new_rules[bin_rules[i]];
             CFL_Matrix *A = matrices[bin_rule.prod_B];
@@ -946,7 +871,6 @@ GrB_Info LAGraph_CFL_reachability_adv(
 
             TRY(CFL_mxm(C, A, B, true, true, optimizations));
         }
-        TIMER_STOP("MXM 2", &mxm2);
 
         // Rule [Variable -> term]
         for (size_t i = 0; i < term_rules_count; i++) {
@@ -957,14 +881,11 @@ GrB_Info LAGraph_CFL_reachability_adv(
             TRY_I(CFL_wise(A, A, B, true, optimizations));
         }
 
-        TIMER_START();
         for (size_t k = 0; k < active_symbols_count; k++) {
             size_t i = active_symbols[k];
             TRY_I(CFL_dup(delta_matrices[i], temp_matrices[i], optimizations));
         }
-        TIMER_STOP("WISE 2 (copy)", &wise2);
 
-        TIMER_START();
         for (size_t k = 0; k < active_symbols_count; k++) {
             size_t i = active_symbols[k];
             CFL_Matrix *A = matrices[i];
@@ -972,7 +893,6 @@ GrB_Info LAGraph_CFL_reachability_adv(
 
             TRY_I(CFL_rsub(C, A, optimizations));
         }
-        TIMER_STOP("WISE 3 (MASK)", &rsubt);
 
         size_t new_nnz = 0;
         for (size_t k = 0; k < active_symbols_count; k++) {
@@ -985,11 +905,6 @@ GrB_Info LAGraph_CFL_reachability_adv(
             changed = true;
         }
     }
-
-#if BENCH_CFL_REACHBILITY
-    printf("MXM1: %.3f, wise1: %.3f, MXM2: %.3f, wise2: %.3f, rsub: %.3f", mxm1, wise1,
-           mxm2, wise2, rsubt);
-#endif
 
     // get outputs matrices
     // Nonterminal matrices are moved to the caller, outputs of other symbols stay NULL
