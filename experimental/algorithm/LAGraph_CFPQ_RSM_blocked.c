@@ -216,8 +216,9 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
 
 // LAGraph_CFPQ_RSM_blocked: single/multi-source context-free path querying by
 // the block-matrix formulation of the RSM algorithm.
-int LAGraph_CFPQ_RSM_blocked(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *graph_term,
-                             const GrB_Index *sources, size_t num_sources, GrB_Index V, char *msg)
+GrB_Info LAGraph_CFPQ_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
+                                  const GrB_Matrix *graph_term, const GrB_Index *sources,
+                                  size_t num_sources, GrB_Index V, char *msg)
 {
     LG_CLEAR_MSG;
 

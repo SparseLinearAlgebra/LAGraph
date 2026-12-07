@@ -607,14 +607,15 @@ static void free_query(Query *q)
     free_tuples(&q->call_tuples);
 }
 
-static int init_query(Query *q, const GrB_Matrix *graph, const GrB_Index *sources,
-                      size_t num_sources, bool batch_terminal_transitions, char *msg)
+static GrB_Info init_query(Query *q, const GrB_Matrix *graph, const GrB_Index *sources,
+                           size_t num_sources, bool batch_terminal_transitions, char *msg)
 {
     const RSM *rsm = q->rsm;
     GrB_Index Q = rsm->state_count, V = q->V;
 
     Setup setup = {0};
-    int status = build_plan(&q->terminals, &setup, rsm, graph, V, batch_terminal_transitions, msg);
+    GrB_Info status = build_plan(&q->terminals, &setup, rsm, graph, V, batch_terminal_transitions,
+                                 msg);
     free_setup(&setup);
     LG_TRY(status);
 
@@ -894,7 +895,7 @@ static int advance_frontier(Query *q, char *msg)
     return GrB_SUCCESS;
 }
 
-static int run_query(Query *q, GrB_Vector *reachable, char *msg)
+static GrB_Info run_query(Query *q, GrB_Vector *reachable, char *msg)
 {
     for (;;)
     {
@@ -915,9 +916,9 @@ static int run_query(Query *q, GrB_Vector *reachable, char *msg)
     return GrB_SUCCESS;
 }
 
-int LAGraph_CFPQ_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *graph_term,
-                            const GrB_Index *sources, size_t num_sources, GrB_Index V,
-                            bool batch_terminal_transitions, char *msg)
+GrB_Info LAGraph_CFPQ_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *graph_term,
+                          const GrB_Index *sources, size_t num_sources, GrB_Index V,
+                          bool batch_terminal_transitions, char *msg)
 {
     LG_CLEAR_MSG;
     LG_ASSERT(reachable != NULL, GrB_NULL_POINTER);
@@ -925,7 +926,8 @@ int LAGraph_CFPQ_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *gr
     LG_TRY(check_inputs(rsm, graph_term, sources, num_sources, V, msg));
 
     Query q = {.rsm = rsm, .V = V};
-    int status = init_query(&q, graph_term, sources, num_sources, batch_terminal_transitions, msg);
+    GrB_Info status =
+        init_query(&q, graph_term, sources, num_sources, batch_terminal_transitions, msg);
     if (status == GrB_SUCCESS)
         status = run_query(&q, reachable, msg);
     free_query(&q);
