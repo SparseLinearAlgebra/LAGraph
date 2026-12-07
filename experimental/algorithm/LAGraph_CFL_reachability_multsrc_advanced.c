@@ -600,7 +600,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
                                     // is an edge between nodes i and j with the label of
                                     // the terminal corresponding to index 't' (where t is
                                     // in the range [0, symbols_amount - 1]).
-    GrB_Index *src,                  // Array of source vertices
+    const GrB_Index *src,           // Array of source vertices
     size_t src_count,                // The total number of source vertices
     size_t symbols_amount,           // The total number of terminals and nonterminals
     const LAGraph_rule_EWCNF *rules, // The rules of the CFG.

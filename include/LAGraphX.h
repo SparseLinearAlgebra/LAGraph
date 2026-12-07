@@ -1439,11 +1439,11 @@ GrB_Info LAGraph_CFPQ_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
 
 GrB_Info LAGraph_CFL_AllPaths_Kronecker(GrB_Matrix *M_intersect_out, GrB_Matrix *outputs,
                                         const GrB_Matrix *adj_matrices,
-                                        int64_t terms_count, RSM *rsm, char *msg);
+                                        int64_t terms_count, const RSM *rsm, char *msg);
 
 GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr(GrB_Matrix *M_intersect_out, GrB_Matrix *outputs,
                                              const GrB_Matrix *adj_matrices,
-                                             int64_t terms_count, RSM *rsm, char *msg);
+                                             int64_t terms_count, const RSM *rsm, char *msg);
 
 // LAGraph_CFL_reachability_multsrc: Multiple-Source Context-Free Language Reachability
 // Matrix-Based Algorithm
@@ -1469,7 +1469,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc
                                     // is an edge between nodes i and j with the label of
                                     // the terminal corresponding to index 't' (where t is
                                     // in the range [0, terms_count - 1]).
-    GrB_Index *src,                 // Array of source vertices
+    const GrB_Index *src,          // Array of source vertices
     int32_t src_count,              // The total number of source vertices
     int32_t terms_count,            // The total number of terminal symbols in the CFG.
     int32_t nonterms_count,         // The total number of non-terminal symbols in the CFG.
@@ -1802,7 +1802,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
                                     // is an edge between nodes i and j with the label of
                                     // the terminal corresponding to index 't' (where t is
                                     // in the range [0, symbols_amount - 1]).
-    GrB_Index *src,                  // Array of source vertices
+    const GrB_Index *src,           // Array of source vertices
     size_t src_count,                // The total number of source vertices
     size_t symbols_amount,           // The total number of terminals and nonterminals
     const LAGraph_rule_EWCNF *rules, // The rules of the CFG.

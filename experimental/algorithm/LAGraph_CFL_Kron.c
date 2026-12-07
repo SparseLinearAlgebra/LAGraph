@@ -40,7 +40,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
     GrB_Matrix *outputs,                                                                                  
     const GrB_Matrix *adj_matrices,                                    
     int64_t terms_count,            
-    RSM *rsm,                       
+    const RSM *rsm,
     char *msg
 )
 {

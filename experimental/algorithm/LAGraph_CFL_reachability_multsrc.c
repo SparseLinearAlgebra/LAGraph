@@ -96,7 +96,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
                                     // is an edge between nodes i and j with the label of
                                     // the terminal corresponding to index 't' (where t is
                                     // in the range [0, terms_count - 1]).
-    GrB_Index *src,                 // Array of source vertices
+    const GrB_Index *src,          // Array of source vertices
     // These parameters will become unsigned
     int32_t src_count,      // The total number of source vertices
     int32_t terms_count,    // The total number of terminal symbols in the CFG.
