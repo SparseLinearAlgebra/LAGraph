@@ -16,10 +16,6 @@
 //  Linear Algebra"
 //  * URL: https://openproceedings.org/2021/conf/edbt/p48.pdf
 
-// #define DEBUG_CFL_REACHABILITY
-
-// TODO: tell spisladqo to fix this: GraphBLAS objects were freed with LAGraph_Free,
-// which leaks their contents, and B was not freed at all
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \
         LAGraph_Free((void **)&nnzs_T, msg);                                             \
@@ -76,44 +72,6 @@
         rule.count++;                                                                    \
     }
 
-#define PRINT_MATRIX(_m)                                                                 \
-    {                                                                                    \
-        for (size_t _i = 0; _i < n; _i++) {                                              \
-            for (size_t _j = 0; _j < n; _j++) {                                          \
-                if (GxB_Matrix_isStoredElement(_m, _i, _j) == GrB_SUCCESS) {             \
-                    printf("1 ");                                                        \
-                } else {                                                                 \
-                    printf("0 ");                                                        \
-                }                                                                        \
-            }                                                                            \
-            printf("\n");                                                                \
-        }                                                                                \
-    }
-
-#define PRINT_VECTOR(_v)                                                                 \
-    {                                                                                    \
-        for (size_t _i = 0; _i < n; _i++) {                                              \
-            if (GxB_Vector_isStoredElement(_v, _i) == GrB_SUCCESS) {                     \
-                printf("1 ");                                                            \
-            } else {                                                                     \
-                printf("0 ");                                                            \
-            }                                                                            \
-        }                                                                                \
-        printf("\n");                                                                    \
-    }
-
-#define PRINT_RULE(_r)                                                                   \
-    {                                                                                    \
-        printf("%c -> ", _r.nonterm + 'A' - 1);                                          \
-        if (_r.prod_A == -1 && _r.prod_B == -1) {                                        \
-            printf("eps\n");                                                             \
-        } else if (_r.prod_A != -1 && _r.prod_B == -1) {                                 \
-            printf("%c\n", _r.prod_A + 'a');                                             \
-        } else {                                                                         \
-            printf("%c %c\n", _r.prod_A + 'A' - 1, _r.prod_B + 'A' - 1);                 \
-        }                                                                                \
-    }
-
 // LAGraph_CFL_reachability_multsrc: Multiple-Source Context-Free Language Reachability
 // Matrix-Based Algorithm
 //
@@ -162,7 +120,6 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     GrB_Index *nnzs_TSrc_C = NULL;
     LG_CLEAR_MSG;
     size_t msg_len = 0; // For error formatting
-    bool iso_flag = false;
     GrB_Scalar true_scalar = NULL;
     GrB_Vector ones_vec = NULL;
 
@@ -238,11 +195,6 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     GRB_TRY(GrB_Matrix_new(&B, GrB_BOOL, n, n));
     GRB_TRY(GrB_Vector_new(&a, GrB_BOOL, n));
     GRB_TRY(GrB_Matrix_new(&M, GrB_BOOL, n, n));
-
-    // #ifdef DEBUG_CFL_REACHABILITY
-    // printf("MSrc:\n");
-    // PRINT_MATRIX(MSrc);
-    // #endif
 
     // Arrays for processing rules
     size_t eps_rules[rules_count], eps_rules_count = 0;   // [Variable -> eps]
@@ -336,11 +288,6 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
                        true_scalar, GrB_NULL);
 
         t_empty_flags[term_rule.nonterm] = false;
-
-        // #ifdef DEBUG_CFL_REACHABILITY
-        // GxB_Matrix_iso(&iso_flag, T[term_rule.nonterm]);
-        // printf("[TERM] eWiseUnion: NONTERM: %d (ISO: %d)\n", term_rule.nonterm,
-        // iso_flag); #endif
     }
 
     // Rule [Variable -> eps]
@@ -352,12 +299,6 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
                        GrB_NULL);
 
         t_empty_flags[eps_rule.nonterm] = false;
-
-        // #ifdef DEBUG_CFL_REACHABILITY
-        // GxB_Matrix_iso(&iso_flag, T[eps_rule.nonterm]);
-        // printf("[EPS] eWiseUnion: NONTERM: %d (ISO: %d)\n",
-        //         eps_rule.nonterm, iso_flag);
-        // #endif
     }
 
     // Rule [Variable -> Variable1 Variable2]
@@ -413,21 +354,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
         }
     }
 
-    // #ifdef DEBUG_CFL_REACHABILITY
-    // printf("Before MSrc = MSrc * T^S\n");
-    // printf("MSrc:\n");
-    // PRINT_MATRIX(MSrc)
-    // printf("T^S:\n");
-    // PRINT_MATRIX(T[0]);
-    // #endif
-
     GRB_TRY(GrB_mxm(MSrc, GrB_NULL, GrB_NULL, GxB_ANY_PAIR_BOOL, MSrc, T[0], GrB_NULL));
-
-    // #ifdef DEBUG_CFL_REACHABILITY
-    // printf("After MSrc = MSrc * T^S\n");
-    // printf("MSrc, output:\n");
-    // PRINT_MATRIX(MSrc)
-    // #endif
 
     GRB_TRY(GrB_Matrix_dup(output, MSrc));
 

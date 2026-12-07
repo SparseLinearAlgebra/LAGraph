@@ -63,7 +63,6 @@ GrB_Info LAGraph_CFPQ_core(
     uint64_t *nnzs = NULL;
     LG_CLEAR_MSG;
     size_t msg_len = 0; // For error formatting
-    bool iso_flag = false;
     GrB_Index *indexes = NULL;
 
     // Arrays for processing rules
