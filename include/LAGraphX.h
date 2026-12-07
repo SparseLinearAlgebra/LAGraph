@@ -1002,6 +1002,130 @@ int LAGraph_SquareClustering
 //------------------------------------------------------------------------------
 // Algorithms for working with CFGs and graphs
 //------------------------------------------------------------------------------
+//
+// CFL-r (context-free language reachability) API: family overview and
+// common conventions.
+//
+// Problem: given a graph whose edges are labeled with terminal symbols and
+// a context-free grammar (CFG), determine which pairs of vertices are
+// connected by a path whose edge labels form a word of the language.
+//
+// Families
+// ========
+// The algorithms split into four families by grammar input shape and by the
+// shared core they are built on:
+//
+//   1. WCNF family (LAGraph_rule_WCNF rules, built on LAGraph_CFPQ_core):
+//        LAGraph_CFL_reachability           reachability per nonterminal
+//        LAGraph_CFL_AllPaths               all-paths info per nonterminal
+//        LAGraph_CFL_single_path            one witness path per pair
+//        LAGraph_CFL_extract_single_path    materialize a witness path
+//      Input:  adj_matrices[t] per terminal t; WCNF rules;
+//              terms_count / nonterms_count / rules_count (int64_t).
+//      Output: outputs[k] per nonterminal k; handle array of size
+//              nonterms_count, allocated by the caller.
+//      Validation: shared validators (LAGraph_CFL_check_base_inputs).
+//
+//   2. EWCNF "adv" family (LAGraph_rule_EWCNF rules, optimized matrix layer):
+//        LAGraph_CFL_reachability_adv
+//        LAGraph_CFL_AllPaths_adv
+//        LAGraph_CFL_reachability_multsrc_adv
+//      Input:  adj_matrices[s] per symbol s (terminals and nonterminals
+//              share one numbering); EWCNF rules; symbols_amount /
+//              rules_count (size_t); int8_t optimization bitmask.
+//      Output: outputs[k] per symbol k; handle array of size symbols_amount,
+//              allocated by the caller; slots for symbols that are not
+//              nonterminals are NULL.
+//      Validation: inline (the shared validators are WCNF-only).
+//
+//   3. RSM family (RSM struct, no CFG rules):
+//        LAGraph_CFPQ_RSM
+//        LAGraph_CFPQ_RSM_blocked
+//      Input:  RSM (regular structured grammar) + graph_term[t] per terminal;
+//              sources[] / num_sources / V.
+//      Output: a single reachable vector, allocated by the function.
+//      Validation: inline.
+//
+//   4. Kronecker family (RSM struct, all-pairs):
+//        LAGraph_CFL_AllPaths_Kronecker
+//        LAGraph_CFL_AllPaths_Kronecker_incr
+//      Input:  RSM + adj_matrices[t] per terminal; terms_count (int64_t).
+//      Output: outputs[nt] per nonterminal + *M_intersect_out; handle array
+//              of size rsm->nonterminal_count, allocated by the caller.
+//      Validation: inline.
+//
+// Rule formats (WCNF vs EWCNF)
+// ============================
+// LAGraph_rule_WCNF encodes classic Weak Chomsky Normal Form:
+//   N -> AB (A, B nonterminals), N -> a (terminal), N -> eps.
+// Terminals and nonterminals are numbered in separate ranges:
+// nonterminals in [0, nonterms_count), terminals in [0, terms_count).
+//
+// LAGraph_rule_EWCNF encodes Extended WCNF: RHS symbols may be terminals or
+// nonterminals (one shared numbering in [0, symbols_amount)), unary rules
+// N -> X are allowed, and indexed rule families (N_i -> A_i B) are
+// supported. EWCNF is strictly more expressive: the adv family requires it,
+// the WCNF family requires WCNF. There is no conversion helper: WCNF embeds
+// into EWCNF trivially, but EWCNF does not always reduce to WCNF (unary
+// rules, indexed families).
+//
+// Output contract and lifecycle (all families)
+// ============================================
+// The contract is uniform:
+//   - the CALLER allocates the output handle array (LAGraph_Calloc),
+//   - the FUNCTION allocates the matrices/vectors and fills the array,
+//   - the CALLER frees everything after use.
+// Per-family details:
+//   - WCNF family:  array size nonterms_count; every slot is filled.
+//   - adv family:   array size symbols_amount; slots for symbols that are
+//                   not nonterminals are NULL (skip them when freeing).
+//   - RSM family:   no array; the function allocates *reachable, the caller
+//                   frees it with GrB_free. On error return, *reachable is
+//                   NULL.
+//   - Kronecker:    array size rsm->nonterminal_count; every slot is filled,
+//                   plus *M_intersect_out (also function-allocated).
+// Custom element types (AllPaths, AllPaths_adv, single_path): the function
+// creates a GrB_Type handle passed out via all_paths_ptr_t / path_index_t.
+// The type must outlive the output matrices: free the matrices first, then
+// the type (or use the _free_outputs helpers, which do both).
+//
+// Free helpers
+// ============
+//   LAGraph_CFL_AllPaths_free_outputs      WCNF AllPaths matrices + type
+//   LAGraph_CFL_AllPaths_adv_free_outputs  adv AllPaths matrices + type
+// For all other algorithms, free manually: GrB_free each non-NULL output
+// matrix/vector, then free the handle array (LAGraph_Free).
+//
+// LAGraph_CFL_AllPaths mode parameter
+// ===================================
+//   mode = 0 - postprocessing ("prefer"): the CFPQ core runs with a semiring
+//             that records preferred intermediate vertices, then a
+//             postprocessing pass builds the full AllPathsElem arrays.
+//   mode = 1 - CFPQ core: the core semiring computes the AllPathsElem
+//             arrays directly.
+//
+// Count types
+// ===========
+// Current state (historical): the WCNF family uses int64_t counts,
+// LAGraph_CFL_reachability_multsrc uses int32_t, the adv family uses size_t,
+// and the RSM/Kron families mix size_t and int64_t. The target convention
+// is GrB_Index for all counts; the migration is deferred to a follow-up
+// because it changes every public signature.
+//
+// Error semantics
+// ===============
+// Every entry point returns GrB_Info and takes a char *msg buffer of at
+// least LAGRAPH_MSG_LEN bytes (may be NULL). On success the buffer is
+// cleared; on failure it contains a human-readable description.
+//
+// Input validation
+// ================
+// The WCNF family validates through the shared validators
+// (LAGraph_CFL_check_grammar_input / check_graph_input / check_base_inputs).
+// The adv, RSM, and Kronecker families validate their inputs inline (NULL
+// checks, count consistency, symbol-range and square-matrix checks) because
+// their input shapes differ from the WCNF validators' expectations.
+//------------------------------------------------------------------------------
 
 // Production rule of Context-free grammar in Weak Chomsky Normal Form
 // Rule defined by tuple of [NONTERM, PROD_A, PROD_B, INDEX] in Weak Chomsky Normal Form
