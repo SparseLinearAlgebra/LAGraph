@@ -461,10 +461,16 @@ GrB_Info LAGraph_CFL_AllPaths(
       LAGraph_rule_WCNF term_rule = rules[term_rules[i]];
       GrB_Index adj_matrix_nnz = 0;
       GRB_TRY(GrB_Matrix_nvals(&adj_matrix_nnz, adj_matrices[term_rule.prod_A]));
-      if (adj_matrix_nnz == 0) continue; 
-      
+      if (adj_matrix_nnz == 0) continue;
+
+      // Accumulate with add once T is non-empty: the init_path index-op is
+      // invoked over the union of the sparsity patterns, and at positions
+      // where T already has an entry but this rule's edge does not exist it
+      // would otherwise overwrite the existing entry (see CFPQ_core).
+      GrB_BinaryOp acc_op =
+        t_empty_flags[term_rule.nonterm] ? GrB_NULL : semiring.add;
       GxB_eWiseUnion(
-        T[term_rule.nonterm], GrB_NULL, GrB_NULL, semiring.init_path,
+        T[term_rule.nonterm], GrB_NULL, acc_op, semiring.init_path,
         T[term_rule.nonterm], semiring.bottom_scalar, adj_matrices[term_rule.prod_A], false_scalar, GrB_NULL);
 
       t_empty_flags[term_rule.nonterm] = false;

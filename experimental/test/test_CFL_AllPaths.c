@@ -487,6 +487,46 @@ void init_graph_4() {
     adj_matrices[1] = adj_matrix_b;
 }
 
+// A -> a
+// A -> b
+//
+// Terms: [0 a] [1 b]
+// Nonterms: [0 A]
+// A -> a [0 0 -1 0]
+// A -> b [0 1 -1 1]
+//
+// Two terminal rules for the same nonterminal: a regression case for the
+// terminal-rule seeding bug (seeding the second rule must not destroy the
+// entries of the first).
+void init_grammar_two_term_rules() {
+    LAGraph_rule_WCNF *rules = NULL;
+    LAGraph_Calloc((void **)&rules, 2, sizeof(LAGraph_rule_WCNF), msg);
+
+    rules[0] = (LAGraph_rule_WCNF){0, 0, -1, 0};
+    rules[1] = (LAGraph_rule_WCNF){0, 1, -1, 1};
+
+    grammar = (grammar_t){
+        .nonterms_count = 1, .terms_count = 2, .rules_count = 2, .rules = rules};
+}
+
+// Graph:
+// 0 -a-> 1
+// 1 -b-> 0
+void init_graph_two_term_rules() {
+    LAGraph_Calloc((void **)&adj_matrices, 2, sizeof(GrB_Matrix), msg);
+    n_adj_matrices = 2;
+
+    GrB_Matrix adj_matrix_a, adj_matrix_b;
+    GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, 2, 2);
+    GrB_Matrix_new(&adj_matrix_b, GrB_BOOL, 2, 2);
+
+    OK(GrB_Matrix_setElement(adj_matrix_a, true, 0, 1));
+    OK(GrB_Matrix_setElement(adj_matrix_b, true, 1, 0));
+
+    adj_matrices[0] = adj_matrix_a;
+    adj_matrices[1] = adj_matrix_b;
+}
+
 //====================
 // Tests with valid result
 //====================
@@ -524,6 +564,40 @@ void test_CFL_AllPaths_two_cycle(void) {
     OK(run_algorithm());
     check_result(0, "(0, 0):[1] (0, 3):[1] (1, 0):[2] (1, 3):[2] (2, 0):[0] (2, 3):[0]");
     check_result(1, "(0, 1):[INDEX_MAX] (1, 2):[INDEX_MAX] (2, 0):[INDEX_MAX]");
+
+    free_workspace();
+    teardown();
+#endif
+}
+
+// Regression: a nonterminal with two terminal rules. Before the seeding fix,
+// the second GxB_eWiseUnion (acc = GrB_NULL) invoked the position-dependent
+// set op at positions where only the first rule had an entry and overwrote it
+// with the bottom value, so A(0, 1) was lost. Both modes must report both
+// entries.
+void test_CFL_AllPaths_two_terminal_rules(void) {
+#if LAGRAPH_SUITESPARSE
+    setup();
+    GrB_Info retval;
+
+    init_grammar_two_term_rules();
+    init_graph_two_term_rules();
+    init_outputs();
+
+    // Single-edge paths carry no middle vertex: INDEX_MAX.
+    mode = 0;
+    OK(run_algorithm());
+    check_result(0, "(0, 1):[INDEX_MAX] (1, 0):[INDEX_MAX]");
+
+    free_workspace();
+
+    init_grammar_two_term_rules();
+    init_graph_two_term_rules();
+    init_outputs();
+
+    mode = 1;
+    OK(run_algorithm());
+    check_result(0, "(0, 1):[INDEX_MAX] (1, 0):[INDEX_MAX]");
 
     free_workspace();
     teardown();
@@ -1003,6 +1077,7 @@ TEST_LIST = {
     {"CFL_AllPaths_complex_grammar", test_CFL_AllPaths_complex_grammar},
     {"CFL_AllPaths_cycle", test_CFL_AllPaths_cycle},
     {"CFL_AllPaths_two_cycle", test_CFL_AllPaths_two_cycle},
+    {"CFL_AllPaths_two_terminal_rules", test_CFL_AllPaths_two_terminal_rules},
     {"CFL_AllPaths_labels_more_than_nonterms",
      test_CFL_AllPaths_labels_more_than_nonterms},
     {"CFL_AllPaths_tree", test_CFL_AllPaths_tree},

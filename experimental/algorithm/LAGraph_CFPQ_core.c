@@ -107,7 +107,16 @@ GrB_Info LAGraph_CFPQ_core(
         if (adj_matrix_nnz == 0) {
             continue;
         }
-        GxB_eWiseUnion(T[term_rule.nonterm], GrB_NULL, GrB_NULL, semiring->init_path,
+        // The init_path index-op is invoked over the UNION of the sparsity
+        // patterns of T and the adjacency matrix. At positions where T already
+        // has an entry but this rule's edge does not exist, the op would write
+        // the bottom value; accumulating with the semiring's add keeps the
+        // existing entry (bottom is the additive identity). Without this, a
+        // nonterminal with several terminal rules would lose the entries of
+        // the rules seeded earlier.
+        GrB_BinaryOp acc_op =
+            t_empty_flags[term_rule.nonterm] ? GrB_NULL : semiring->add;
+        GxB_eWiseUnion(T[term_rule.nonterm], GrB_NULL, acc_op, semiring->init_path,
                        T[term_rule.nonterm], semiring->bottom_scalar,
                        adj_matrices[term_rule.prod_A], false_scalar, GrB_NULL);
 
