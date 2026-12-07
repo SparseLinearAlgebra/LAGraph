@@ -405,7 +405,7 @@ static void free_AllPaths_matrix(GrB_Matrix* ptr_output)
 
 // Free outputs and all_paths_ptr_t after you have finished working with the output matrices from LAGraph_CFL_AllPaths.
 // do outputs = NULL, all_paths_ptr_t = NULL after LAGraph_CFL_AllPaths_free_outputs
-GrB_Info LAGraph_CFL_AllPaths_adv_free_outputs(GrB_Matrix* outputs, int64_t symbols_amount, GrB_Type* all_paths_ptr_t)
+GrB_Info LAGraph_CFL_AllPaths_adv_free_outputs(GrB_Matrix* outputs, size_t symbols_amount, GrB_Type* all_paths_ptr_t)
 {
 #if GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
   return (GrB_NOT_IMPLEMENTED);
