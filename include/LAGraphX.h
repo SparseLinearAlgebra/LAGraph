@@ -1155,16 +1155,21 @@ int LAGraph_SquareClustering
 
 typedef GrB_Info (*CFPQ_get_nvals)(GrB_Index *nvals, const GrB_Matrix A);
 
+// Semiring bundle parameterizing LAGraph_CFPQ_core and the WCNF family.
+// Each field selects the GraphBLAS object the core uses for a specific
+// problem variant (reachability, all-paths, single-path, ...).
 typedef struct
 {
-    GrB_Type type;
-    GrB_Semiring semiring;
-    GrB_BinaryOp add;
-    GrB_BinaryOp mult;
+    GrB_Type type; // Element type of the output matrices.
+    GrB_Semiring semiring; // Semiring for the matrix products (GrB_mxm).
+    GrB_BinaryOp add; // Accumulator for the matrix products and unions.
+    GrB_BinaryOp mult; // Multiplication operator of the semiring.
     GrB_BinaryOp init_path; // Function for defining elements used to describe information about paths of length 0 and 1.
                             // Depends on the specific task, therefore it is included in this structure.
-    CFPQ_get_nvals get_nvals;
-    GrB_Scalar bottom_scalar;
+    CFPQ_get_nvals get_nvals; // Callback returning the number of entries of a
+                              // matrix (used for emptiness checks).
+    GrB_Scalar bottom_scalar; // Scalar holding the "no path" (bottom) value,
+                              // used to initialize path information.
 } CFL_Semiring;
 
 // Edge of the graph from vertex start to vertex end with terminal label
@@ -1188,7 +1193,13 @@ typedef struct
     size_t capacity;
 } PathArray;
 
-// Structure for storing single path information
+// Structure for storing single path information (element type of the
+// LAGraph_CFL_single_path output matrices).
+//
+// A PathIndex value at (i, j) describes one witness path from i to j
+// compactly: the path can be split at the auxiliary vertex `middle` into
+// two shorter paths, and `height` bounds the derivation tree height, which
+// LAGraph_CFL_extract_single_path uses to reconstruct the actual path.
 typedef struct
 {
     GrB_Index middle; // Auxiliary vertex for merging paths
@@ -1224,6 +1235,13 @@ GrB_Info LAGraph_CFPQ_core
     char *msg // Message string for error reporting.
 );
 
+// Element type of the LAGraph_CFL_AllPaths output matrices.
+//
+// An AllPathsElem value at (i, j) stores the ordered list of intermediate
+// vertices through which all witness paths from i to j pass:
+//   - n == 1: the single intermediate vertex is in data.single_elem;
+//   - n > 1:  data.middle is a malloc'ed array of n sorted vertices
+//             (freed by LAGraph_CFL_AllPaths_free_outputs).
 typedef struct
 {
     size_t n;
@@ -1540,31 +1558,99 @@ GrB_Info LAGraph_CFL_check_base_inputs(
     char *msg                       // Message string for error reporting
 );
 
+// RSM (recursive state machine): an equivalent representation of a CFG in
+// which every nonterminal is a finite-state machine over one common state
+// set of size state_count.
+//
+// A word w is derived from nonterminal nt if and only if there is a path
+// from start_states[nt] to some state in final_states[nt] whose transitions
+// are labeled by w: a transition may either consume a terminal (via
+// terminal_matrices[t]) or call another nonterminal (via
+// nonterminal_matrices[nt']).
 typedef struct
 {
-    GrB_Index state_count;
-    GrB_Index terminal_count;
-    GrB_Index nonterminal_count;
-    GrB_Index start_nonterminal;
-    GrB_Matrix *terminal_matrices;
-    GrB_Matrix *nonterminal_matrices;
-    GrB_Index *start_states;
-    GrB_Vector *final_states;
+    GrB_Index state_count; // Size of the common state set (Q).
+    GrB_Index terminal_count; // Number of terminal symbols.
+    GrB_Index nonterminal_count; // Number of nonterminal symbols.
+    GrB_Index start_nonterminal; // Nonterminal whose language defines the query.
+    GrB_Matrix *terminal_matrices; // terminal_matrices[t]: Q x Q transitions
+                                   // consumed on terminal t.
+    GrB_Matrix *nonterminal_matrices; // nonterminal_matrices[nt]: Q x Q
+                                      // transitions that call nonterminal nt.
+    GrB_Index *start_states; // start_states[nt]: initial state of nt's machine.
+    GrB_Vector *final_states; // final_states[nt]: accepting states of nt's
+                              // machine (vector over the state set).
 } RSM;
 
+// LAGraph_CFPQ_RSM: Context-Free Language Reachability via a Recursive
+// State Machine
+//
+// Determines the set of vertices reachable from the given sources by a path
+// whose edge labels form a word derived from rsm->start_nonterminal.
+//
+// Parameters:
+//   reachable: (output) vector of size V; reachable[v] is true if and only
+//              if v is reachable as described above. Allocated by this
+//              function; the caller frees it with GrB_free. On error return
+//              *reachable is NULL.
+//   rsm: (input) the recursive state machine (see the RSM struct).
+//   graph_term: (input) array of V x V adjacency matrices, one per terminal;
+//              graph_term[t](i, j) is true if and only if there is an edge
+//              i -> j labeled with terminal t.
+//   sources: (input) array of source vertices.
+//   num_sources: (input) number of source vertices (may be 0).
+//   V: (input) number of vertices in the graph.
+//   batch_terminal_transitions: (input) implementation hint; when true,
+//              terminal transitions are applied in batches.
+//   msg: (input/output) error message buffer of LAGRAPH_MSG_LEN bytes.
 LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFPQ_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *graph_term,
                           const GrB_Index *sources, size_t num_sources, GrB_Index V,
                           bool batch_terminal_transitions, char *msg);
 
+// LAGraph_CFPQ_RSM_blocked: alternative (blocked) implementation of the same
+// query as LAGraph_CFPQ_RSM.
+//
+// Computes the same reachable set using a different internal architecture
+// (blocked frontier matrices instead of per-configuration boxes). Parameters
+// and the output contract are identical to LAGraph_CFPQ_RSM, except that
+// there is no batch_terminal_transitions hint.
 GrB_Info LAGraph_CFPQ_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
                                   const GrB_Matrix *graph_term, const GrB_Index *sources,
                                   size_t num_sources, GrB_Index V, char *msg);
 
+// LAGraph_CFL_AllPaths_Kronecker: All-Pairs CFL Reachability via the
+// Kronecker Product of the RSM and the Graph
+//
+// Computes, for every nonterminal nt of the RSM, the matrix outputs[nt]
+// where (i, j) is true if and only if there is a path from vertex i to
+// vertex j whose edge labels form a word derived from nt.
+//
+// Parameters:
+//   M_intersect_out: (output) the accumulated Kronecker product of the RSM
+//              transition matrices and the graph adjacency matrices (the
+//              union of all terminal and nonterminal transitions in the
+//              RSM x graph product space); a (Q*V) x (Q*V) matrix.
+//              Allocated by this function; the caller frees it.
+//   outputs: (output) array of rsm->nonterminal_count matrices, allocated
+//              by the caller (LAGraph_Calloc); every slot is filled. The
+//              caller frees each matrix and the array.
+//   adj_matrices: (input) array of V x V adjacency matrices, one per
+//              terminal; adj_matrices[t](i, j) is true if and only if there
+//              is an edge i -> j labeled with terminal t.
+//   terms_count: (input) number of terminal symbols.
+//   rsm: (input) the recursive state machine (see the RSM struct).
+//   msg: (input/output) error message buffer of LAGRAPH_MSG_LEN bytes.
 GrB_Info LAGraph_CFL_AllPaths_Kronecker(GrB_Matrix *M_intersect_out, GrB_Matrix *outputs,
                                         const GrB_Matrix *adj_matrices,
                                         int64_t terms_count, const RSM *rsm, char *msg);
 
+// LAGraph_CFL_AllPaths_Kronecker_incr: incremental variant of
+// LAGraph_CFL_AllPaths_Kronecker.
+//
+// Computes the same outputs using an incremental closure update over the
+// accumulated Kronecker product instead of a frontier BFS. Parameters and
+// the output contract are identical to LAGraph_CFL_AllPaths_Kronecker.
 GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr(GrB_Matrix *M_intersect_out, GrB_Matrix *outputs,
                                              const GrB_Matrix *adj_matrices,
                                              int64_t terms_count, const RSM *rsm, char *msg);
@@ -1846,19 +1932,49 @@ GrB_Info LAGraph_CFL_reachability_adv
     int8_t optimizations             // Optimizations flags
 ) ;
 
+// LAGraph_CFL_AllPaths_adv: Optimized All-Pairs CFL Path Information
+// (Extended WCNF, optimized matrix layer)
+//
+// Computes, for every symbol of the CFG, the matrix outputs[k] whose
+// (i, j) element is an AllPathsElem describing all witness paths from i to
+// j whose edge labels form a word derivable from symbol k.
+//
+// Parameters:
+//   outputs: (output) array of symbols_amount matrices, allocated by the
+//              caller (LAGraph_Calloc); the function allocates the matrices.
+//              Slots for symbols that are not nonterminals are NULL. The
+//              caller frees them via LAGraph_CFL_AllPaths_adv_free_outputs.
+//   all_paths_ptr_t: (output) the GrB_Type of the matrix elements
+//              (AllPathsElem), created by this function. Must outlive the
+//              output matrices; freed by LAGraph_CFL_AllPaths_adv_free_outputs.
+//   adj_matrices: (input) array of adjacency matrices, one per symbol
+//              (terminals and nonterminals share one numbering); see
+//              LAGraph_CFL_reachability_adv for the exact contract.
+//   symbols_amount: (input) count of terminals and nonterminals.
+//   rules: (input) the rules of the CFG in EWCNF.
+//   rules_count: (input) the total number of rules in the CFG.
+//   msg: (input/output) message string for error reporting.
+//   optimizations: (input) bitmask of optimization flags (implementation
+//              hints; 0 disables all): bit 0 = skip operations on empty
+//              matrices, bit 1 = manage storage formats, bit 2 = lazy
+//              matrix updates, bit 3 = block optimization for indexed
+//              symbols.
 GrB_Info LAGraph_CFL_AllPaths_adv(
-    GrB_Matrix *outputs, 
+    GrB_Matrix *outputs,
     GrB_Type *all_paths_ptr_t,
-    const GrB_Matrix *adj_matrices, 
-    size_t symbols_amount,       
+    const GrB_Matrix *adj_matrices,
+    size_t symbols_amount,
     const LAGraph_rule_EWCNF *rules,
     size_t rules_count,
     char *msg,
     int8_t optimizations
 );
 
-// Free outputs and all_paths_ptr_t after you have finished working with the output matrices from LAGraph_CFL_AllPaths_adv.
-// do outputs = NULL, all_paths_ptr_t = NULL after LAGraph_CFL_AllPaths_adv_free_outputs
+// Free outputs and all_paths_ptr_t after you have finished working with the
+// output matrices from LAGraph_CFL_AllPaths_adv. Frees the element arrays of
+// every non-NULL output matrix, the matrices themselves, the handle array,
+// and finally the element type. Set outputs = NULL and all_paths_ptr_t =
+// NULL after the call.
 GrB_Info LAGraph_CFL_AllPaths_adv_free_outputs(
   GrB_Matrix* outputs,
   size_t symbols_amount,
