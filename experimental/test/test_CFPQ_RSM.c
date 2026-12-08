@@ -630,6 +630,37 @@ void test_TC10_c_alias_overflow(void)
     teardown();
 }
 
+//------------------------------------------------------------------------------
+// TC12: zero sources is rejected (C2) for BOTH RSM variants.
+// A query with no source vertices is ill-posed; both entry points must return
+// GrB_INVALID_VALUE before doing any work. The sources array is non-NULL so
+// that the count check (not the pointer check) is what fires: the two
+// variants order these two checks differently.
+//------------------------------------------------------------------------------
+void test_TC12_zero_sources(void)
+{
+    setup();
+    init_rsm_aSb_ab();
+    init_graph_double_cycle_ab();
+
+    GrB_Index sources = {0};
+
+    // LAGraph_CFPQ_RSM: num_sources = 0 -> GrB_INVALID_VALUE
+    GrB_Info info = LAGraph_CFPQ_RSM(&result, rsm, graph_term, &sources, 0, V, false, msg);
+    TEST_CHECK(info == GrB_INVALID_VALUE);
+    TEST_MSG("LAGraph_CFPQ_RSM: expected GrB_INVALID_VALUE for 0 sources, got %d (%s)",
+             (int)info, msg);
+
+    // LAGraph_CFPQ_RSM_blocked: num_sources = 0 -> GrB_INVALID_VALUE
+    info = LAGraph_CFPQ_RSM_blocked(&result, rsm, graph_term, &sources, 0, V, msg);
+    TEST_CHECK(info == GrB_INVALID_VALUE);
+    TEST_MSG("LAGraph_CFPQ_RSM_blocked: expected GrB_INVALID_VALUE for 0 sources, got %d (%s)",
+             (int)info, msg);
+
+    free_workspace();
+    teardown();
+}
+
 TEST_LIST = {{"TC1_cyclic_ab", test_TC1_cyclic_ab},
              {"TC2_self_loops", test_TC2_self_loops},
              {"TC3_single_node", test_TC3_single_node},
@@ -640,4 +671,5 @@ TEST_LIST = {{"TC1_cyclic_ab", test_TC1_cyclic_ab},
              {"TC8_aSb_c_cycle4", test_TC8_aSb_c_cycle4},
              {"TC9_mult_recursive_cycles", test_TC9_mult_recursive_cycles},
              //{"TC10_c_alias_overflow", test_TC10_c_alias_overflow},
+             {"TC12_zero_sources", test_TC12_zero_sources},
              {NULL, NULL}};

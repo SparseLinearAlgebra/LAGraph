@@ -792,6 +792,23 @@ void test_CFL_reachability_invalid_params(void) {
     teardown();
 }
 
+// D3: a source vertex outside the graph is rejected
+void test_CFL_reachability_src_out_of_range(void) {
+    setup();
+    GrB_Info retval;
+
+    GrB_Index src[] = {4}; // the graph has 4 vertices: 0..3
+    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+
+    init_grammar_aSb();
+    init_graph_double_cycle();
+
+    check_error(GrB_INVALID_VALUE);
+
+    free_workspace();
+    teardown();
+}
+
 // output, rules, adj_matrices, src should not be NULL
 void test_CFL_reachability_null_params(void) {
     setup();
@@ -851,5 +868,6 @@ TEST_LIST = {
     //  Tests with invalid parameters
     {"CFL_reachability_invalid_rules", test_CFL_reachability_invalid_rules},
     {"CFL_reachability_invalid_params", test_CFL_reachability_invalid_params},
+    {"CFL_reachability_src_out_of_range", test_CFL_reachability_src_out_of_range},
     {"CFL_reachability_null_params", test_CFL_reachability_null_params},
     {NULL, NULL}};

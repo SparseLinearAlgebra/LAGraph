@@ -150,7 +150,10 @@ GrB_Info LAGraph_CFL_extract_single_path(
     GRB_TRY(GrB_Matrix_nrows(&n, adj_matrices[0]));
 
     // An empty graph has no paths; return an empty PathArray (count = 0).
+    // Reset capacity as well, so the returned PathArray has the same shape as
+    // the one produced by the "no paths found" path below (via LG_FREE_ALL).
     if (n == 0) {
+        output->capacity = 0;
         return GrB_SUCCESS;
     }
 

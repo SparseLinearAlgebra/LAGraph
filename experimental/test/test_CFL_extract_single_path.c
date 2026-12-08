@@ -930,6 +930,114 @@ void test_CFL_extract_single_path_vertex_out_the_graph(void) {
 #endif
 }
 
+//------------------------------------------------------------------------------
+// A3: a negative nonterminal index is rejected (the lower bound of the
+// [0, nonterms_count) range is validated, not only the upper bound).
+//------------------------------------------------------------------------------
+void test_CFL_extract_single_path_negative_nonterm(void) {
+#if LAGRAPH_SUITESPARSE
+    setup();
+    GrB_Info retval;
+
+    init_grammar_aSb();
+    init_outputs();
+    init_graph_double_cycle();
+    OK(run_aux_algorithm());
+
+    GrB_Index st = 0, en = 1;
+    start = &st;
+    end = &en;
+
+    retval = LAGraph_CFL_extract_single_path(&paths, start, end, -1, adj_matrices,
+                                             outputs, grammar.terms_count,
+                                             grammar.nonterms_count, grammar.rules,
+                                             grammar.rules_count, msg);
+    TEST_CHECK(retval == GrB_INVALID_VALUE);
+    TEST_MSG("Retval = %d (%s)", retval, msg);
+    TEST_CHECK(is_path_array_correct(0));
+    TEST_MSG("Path array invalid after error");
+
+    free_workspace();
+    teardown();
+#endif
+}
+
+//------------------------------------------------------------------------------
+// JA10: an empty (0 x 0) graph has no paths; the algorithm returns success
+// with an empty PathArray instead of underflowing n - 1.
+//------------------------------------------------------------------------------
+void test_CFL_extract_single_path_empty_graph(void) {
+#if LAGRAPH_SUITESPARSE
+    setup();
+    GrB_Info retval;
+
+    init_grammar_aSb();
+    init_outputs();
+
+    // A 0 x 0 graph: one empty adjacency matrix per terminal.
+    LAGraph_Calloc((void **)&adj_matrices, grammar.terms_count, sizeof(GrB_Matrix),
+                   msg);
+    n_adj_matrices = grammar.terms_count;
+    for (size_t t = 0; t < grammar.terms_count; t++) {
+        OK(GrB_Matrix_new(&adj_matrices[t], GrB_BOOL, 0, 0));
+    }
+
+    OK(run_aux_algorithm());
+
+    // start = end = NULL: all pairs of the (empty) vertex set.
+    retval = LAGraph_CFL_extract_single_path(&paths, NULL, NULL, 0, adj_matrices,
+                                             outputs, grammar.terms_count,
+                                             grammar.nonterms_count, grammar.rules,
+                                             grammar.rules_count, msg);
+    TEST_CHECK(retval == GrB_SUCCESS);
+    TEST_MSG("Retval = %d (%s)", retval, msg);
+    TEST_CHECK(is_path_array_correct(0));
+    TEST_MSG("Path array invalid");
+
+    free_workspace();
+    teardown();
+#endif
+}
+
+//------------------------------------------------------------------------------
+// JA11: a path-index matrix inconsistent with the grammar/graph is a hard
+// error (GrB_INVALID_VALUE), not a silent "no path". A height-1 entry is
+// planted at (0, 2) in the matrix of nonterminal A: A derives only the single
+// terminal 'a', and the graph has no 'a' (nor 'b') edge from 0 to 2, so no
+// rule can explain the entry.
+//------------------------------------------------------------------------------
+void test_CFL_extract_single_path_inconsistent_path_index(void) {
+#if LAGRAPH_SUITESPARSE
+    setup();
+    GrB_Info retval;
+
+    init_grammar_aSb();
+    init_outputs();
+    init_graph_double_cycle();
+    OK(run_aux_algorithm());
+
+    PathIndex fake = {.middle = 0, .height = 1};
+    // The generic setter dispatches a void * operand to the UDT variant.
+    OK(GrB_Matrix_setElement(outputs[1], (void *)&fake, 0, 2));
+
+    GrB_Index st = 0, en = 2;
+    start = &st;
+    end = &en;
+
+    retval = LAGraph_CFL_extract_single_path(&paths, start, end, 1, adj_matrices,
+                                             outputs, grammar.terms_count,
+                                             grammar.nonterms_count, grammar.rules,
+                                             grammar.rules_count, msg);
+    TEST_CHECK(retval == GrB_INVALID_VALUE);
+    TEST_MSG("Retval = %d (%s)", retval, msg);
+    TEST_CHECK(is_path_array_correct(0));
+    TEST_MSG("Path array invalid after error");
+
+    free_workspace();
+    teardown();
+#endif
+}
+
 TEST_LIST = {
 #if GxB_IMPLEMENTATION >= GxB_VERSION(9, 4, 5)
     {"CFL_extract_single_path_two_cycle_fixed",
@@ -953,5 +1061,11 @@ TEST_LIST = {
     {"CFL_extract_single_path_null_pointers", test_CFL_extract_single_path_null_pointers},
     {"CFL_extract_single_path_vertex_out_the_graph",
      test_CFL_extract_single_path_vertex_out_the_graph},
+    {"CFL_extract_single_path_negative_nonterm",
+     test_CFL_extract_single_path_negative_nonterm},
+    {"CFL_extract_single_path_empty_graph",
+     test_CFL_extract_single_path_empty_graph},
+    {"CFL_extract_single_path_inconsistent_path_index",
+     test_CFL_extract_single_path_inconsistent_path_index},
 #endif
     {NULL, NULL}};
