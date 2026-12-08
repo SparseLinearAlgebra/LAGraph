@@ -22,11 +22,6 @@
 
 #define NOT_OK(method) TEST_CHECK(method != 0)
 
-#define OPT_EMPTY (1 << 0)
-#define OPT_FORMAT (1 << 1)
-#define OPT_LAZY (1 << 2)
-#define OPT_BLOCK (1 << 3)
-
 #define OPT_N_FLAGS 16
 
 char msg[LAGRAPH_MSG_LEN];

@@ -17,7 +17,16 @@
 // Algorithm" and based on the python implementation from:
 // https://github.com/FormalLanguageConstrainedPathQuerying/CFPQ_PyAlgo/tree/murav/optimize-matrix
 
+#ifndef LAGRAPH_CFL_OPTIMIZED_MATRIX_OPT_H
+#define LAGRAPH_CFL_OPTIMIZED_MATRIX_OPT_H
+
 #include <GraphBLAS.h>
+
+// Optimization flags, passed to the matrix operations as a bitmask
+#define OPT_EMPTY (1 << 0)
+#define OPT_FORMAT (1 << 1)
+#define OPT_LAZY (1 << 2)
+#define OPT_BLOCK (1 << 3)
 
 // Several square matrices can be concatenated into a horizontal or vertical vector of
 // matrices for fast multiplication
@@ -119,3 +128,5 @@ GrB_Info CFL_matrix_extract_base(
     CFL_Matrix *matrix, int8_t optimizations);
 
 GrB_Info CFL_clear(CFL_Matrix *A, int8_t optimizations);
+
+#endif

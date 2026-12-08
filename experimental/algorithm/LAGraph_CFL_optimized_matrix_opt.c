@@ -44,10 +44,6 @@
         }                                                                                \
     }
 
-#define OPT_EMPTY (1 << 0)
-#define OPT_FORMAT (1 << 1)
-#define OPT_LAZY (1 << 2)
-#define OPT_BLOCK (1 << 3)
 
 typedef CFL_Matrix Matrix;
 typedef enum CFL_Matrix_block Matrix_block;
