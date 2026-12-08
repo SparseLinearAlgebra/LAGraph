@@ -10,20 +10,22 @@
 // It also counts the number of rules of each type.
 //
 // Important: This function does not validate the rules.
-// It assumes prior validation (e.g., by LG_CFL_CHECK_GRAMMAR_INPUTS macro).
-// The memory allocated by the calling function.
+// It assumes prior validation (e.g., by LAGraph_CFL_check_grammar_input).
+// The caller must allocate the three index arrays with at least rules_count
+// elements each; on return, the count outputs hold the number of rules of
+// each type, and their sum equals rules_count.
 
 void LAGraph_CFL_classify_rules(
     // Output
     size_t *eps_rules,  // Array of eps-rules
-    size_t *eps_count,  // Number of terminal rules
+    size_t *eps_count,  // Number of epsilon rules
     size_t *term_rules, // Array of term-rules
     size_t *term_count, // Number of terminal rules
     size_t *bin_rules,  // Array of bin-rules
-    size_t *bin_count,  // Number of terminal rules
+    size_t *bin_count,  // Number of binary rules
     // Input
     const LAGraph_rule_WCNF *rules, // Array of all rules
-    int64_t rules_count             // Number of terminal rules
+    int64_t rules_count             // Number of rules
 ) {
     for (int64_t i = 0; i < rules_count; i++) {
         LAGraph_rule_WCNF rule = rules[i];

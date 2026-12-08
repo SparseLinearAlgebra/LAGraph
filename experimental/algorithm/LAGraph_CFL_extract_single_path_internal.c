@@ -78,7 +78,8 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
     if (info == GrB_SUCCESS) // Such a path exists
     {
         if (index.height == 1) {
-            // Check for eps-path first (height=1, start=end, shortest possible)
+            // A height-1 path from a vertex to itself may come from an eps rule
+            // or from a terminal rule on a self-loop; check the eps rules first.
             if (start == end) {
                 for (size_t i = 0; i < eps_rules_count; i++) {
                     LAGraph_rule_WCNF eps_rule = rules[eps_rules[i]];

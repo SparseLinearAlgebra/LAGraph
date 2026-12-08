@@ -3,7 +3,7 @@
 // Algorithm
 // ------------------------------------------------------------------------------
 //
-// LAGraph, (c) 2019-2024 by The LAGraph Contributors, All Rights Reserved.
+// LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
 // SPDX-License-Identifier: BSD-2-Clause
 
 // Contributed by Ilhom Kombaev, Semyon Grigoriev, St. Petersburg State University.
@@ -65,6 +65,12 @@
 // (1, 2) - because there exists a path (1-5-2) that forms the word "ab"
 // (0, 3) - because there exists a path (0-1-5-2-3) that forms the word "aabb"
 
+// Wrapper matching the CFPQ_get_nvals signature; the context is unused.
+static GrB_Info reachability_nvals(GrB_Index *nvals, const GrB_Matrix A, void *context) {
+    (void)context;
+    return GrB_Matrix_nvals(nvals, A);
+}
+
 GrB_Info LAGraph_CFL_reachability(
     // Output
     GrB_Matrix *outputs, // Array of matrices containing results.
@@ -97,7 +103,7 @@ GrB_Info LAGraph_CFL_reachability(
                              .mult = GxB_PAIR_BOOL,
                              .init_path = GxB_PAIR_BOOL,
                              .bottom_scalar = false_scalar,
-                             .get_nvals = GrB_Matrix_nvals};
+                             .get_nvals = reachability_nvals};
     LG_TRY(LAGraph_CFPQ_core(outputs, adj_matrices, terms_count, nonterms_count, rules,
                              rules_count, &semiring, msg));
     LG_FREE_WORK;

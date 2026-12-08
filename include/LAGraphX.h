@@ -1153,7 +1153,8 @@ int LAGraph_SquareClustering
  } LAGraph_rule_WCNF;
 
 
-typedef GrB_Info (*CFPQ_get_nvals)(GrB_Index *nvals, const GrB_Matrix A);
+typedef GrB_Info (*CFPQ_get_nvals)(GrB_Index *nvals, const GrB_Matrix A,
+    void *context);
 
 // Semiring bundle parameterizing LAGraph_CFPQ_core and the WCNF family.
 // Each field selects the GraphBLAS object the core uses for a specific
@@ -1168,9 +1169,15 @@ typedef struct
                             // Depends on the specific task, therefore it is included in this structure.
     CFPQ_get_nvals get_nvals; // Callback returning the number of entries of a
                               // matrix (used for emptiness checks).
+    void *context; // Opaque pointer passed to get_nvals; holds any state the
+                   // callback needs (must outlive the call that uses it).
     GrB_Scalar bottom_scalar; // Scalar holding the "no path" (bottom) value,
                               // used to initialize path information.
 } CFL_Semiring;
+
+// Modes of LAGraph_CFL_AllPaths
+#define LAGRAPH_CFL_ALLPATHS_MODE_POSTPROCESSING 0
+#define LAGRAPH_CFL_ALLPATHS_MODE_CORE 1
 
 // Edge of the graph from vertex start to vertex end with terminal label
 typedef struct
@@ -1487,14 +1494,14 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
 void LAGraph_CFL_classify_rules(
     // Output
     size_t *eps_rules,  // Array of eps-rules
-    size_t *eps_count,  // Number of terminal rules
+    size_t *eps_count,  // Number of epsilon rules
     size_t *term_rules, // Array of term-rules
     size_t *term_count, // Number of terminal rules
     size_t *bin_rules,  // Array of bin-rules
-    size_t *bin_count,  // Number of terminal rules
+    size_t *bin_count,  // Number of binary rules
     // Input
     const LAGraph_rule_WCNF *rules, // Array of all rules
-    int64_t rules_count             // Number of terminal rules
+    int64_t rules_count             // Number of rules
 );
 
 #define ADD_TO_MSG(msg_len, ...)                                      \
@@ -1928,7 +1935,7 @@ GrB_Info LAGraph_CFL_reachability_adv
     size_t symbols_amount,          // Count of terminal and nonterminals
     const LAGraph_rule_EWCNF *rules, // The rules of the CFG.
                                      // Warning: now not ready for N -> A rules, where
-                                     // is N and A are nonterminals.
+                                     // N and A are nonterminals.
     size_t rules_count,              // The total number of rules in the CFG.
     char *msg,                       // Message string for error reporting.
     int8_t optimizations             // Optimizations flags

@@ -1,6 +1,6 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_reachability_multsrc.c: Optimized Multiple-Source Context-Free
-// Language Reachability Matrix-Based Algorithm
+// LAGraph_CFL_reachability_multsrc_advanced.c: Optimized Multiple-Source
+// Context-Free Language Reachability Matrix-Based Algorithm
 //------------------------------------------------------------------------------
 //
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
@@ -17,9 +17,9 @@
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \
         for (size_t i = 0; i < new_symbols_amount; i++) {                                \
-            if (T != NULL) CFL_matrix_free(&T[i]);                                       \
+            if (reach_matrices != NULL) CFL_matrix_free(&reach_matrices[i]);                                       \
             if (Adj != NULL) CFL_matrix_free(&Adj[i]);                                   \
-            if (TSrc != NULL) CFL_matrix_free(&TSrc[i]);                                 \
+            if (src_reach_matrices != NULL) CFL_matrix_free(&src_reach_matrices[i]);                                 \
         }                                                                                \
         CFL_matrix_free(&iden);                                                          \
         CFL_matrix_free(&MSrc);                                                          \
@@ -31,8 +31,8 @@
         CFL_matrix_free(&A);                                                             \
         LAGraph_Free((void **) &nnzs_T, msg);                                            \
         LAGraph_Free((void **) &nnzs_TSrc, msg);                                         \
-        LAGraph_Free((void **) &T, msg);                                                 \
-        LAGraph_Free((void **) &TSrc, msg);                                              \
+        LAGraph_Free((void **) &reach_matrices, msg);                                                 \
+        LAGraph_Free((void **) &src_reach_matrices, msg);                                              \
         LAGraph_Free((void **) &Adj, msg);                                               \
         LAGraph_Free((void **) &new_rules, msg);                                         \
         LAGraph_Free((void **) &to_new_symbols_map, msg);                                \
@@ -209,9 +209,9 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
     int8_t opt_mask                  // Optimizations mask
 )
 {
-    CFL_Matrix **T = NULL;
+    CFL_Matrix **reach_matrices = NULL;
     CFL_Matrix **Adj = NULL;
-    CFL_Matrix **TSrc = NULL;
+    CFL_Matrix **src_reach_matrices = NULL;
     CFL_Matrix *MSrc = NULL;
     CFL_Matrix *MSrc2 = NULL;
     CFL_Matrix *M = NULL;
@@ -245,31 +245,31 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
     bool *is_nonterm = NULL;
 
     LG_ASSERT_MSG(symbols_amount > 0, GrB_INVALID_VALUE,
-            "symbols_amount must be greater than zero.")
+            "symbols_amount must be greater than zero.");
     LG_ASSERT_MSG(rules_count > 0, GrB_INVALID_VALUE,
             "rules_count must be greater than zero.");
     LG_ASSERT_MSG(src_count > 0, GrB_INVALID_VALUE,
-            "src_count must be greater than zero.")
+            "src_count must be greater than zero.");
     LG_ASSERT_MSG(output != NULL, GrB_NULL_POINTER,
-            "output must not be NULL.")
+            "output must not be NULL.");
     LG_ASSERT_MSG(rules != NULL, GrB_NULL_POINTER,
-            "rules must not be NULL.")
+            "rules must not be NULL.");
     LG_ASSERT_MSG(adj_matrices != NULL, GrB_NULL_POINTER,
-            "adj_matrices must not be NULL.")
+            "adj_matrices must not be NULL.");
     LG_ASSERT_MSG(src != NULL, GrB_NULL_POINTER,
-            "src must not be NULL.")
+            "src must not be NULL.");
 
     // Find null adjacency matrices
     bool found_null = false;
-    for (int32_t i = 0; i < symbols_amount; i++) {
+    for (size_t i = 0; i < symbols_amount; i++) {
         if (adj_matrices[i] != NULL)
             continue;
 
         if (!found_null) {
             ADD_TO_MSG("Adjacency matrices with these indices are null: ");
-            ADD_TO_MSG("%d", i);
+            ADD_TO_MSG("%zu", i);
         } else {
-            ADD_TO_MSG(", %d", i);
+            ADD_TO_MSG(", %zu", i);
         }
 
         found_null = true;
@@ -368,9 +368,9 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
     TRY(GrB_Scalar_new(&true_scalar, GrB_BOOL));
     TRY(GrB_Scalar_setElement_BOOL(true_scalar, true));
 
-    TRY(LAGraph_Calloc((void **) &T, new_symbols_amount, sizeof(CFL_Matrix), msg));
+    TRY(LAGraph_Calloc((void **) &reach_matrices, new_symbols_amount, sizeof(CFL_Matrix), msg));
     TRY(LAGraph_Calloc((void **) &Adj, new_symbols_amount, sizeof(CFL_Matrix), msg));
-    TRY(LAGraph_Calloc((void **) &TSrc, new_symbols_amount, sizeof(CFL_Matrix), msg));
+    TRY(LAGraph_Calloc((void **) &src_reach_matrices, new_symbols_amount, sizeof(CFL_Matrix), msg));
 
     TRY(LAGraph_Calloc((void **) &nnzs_T, new_symbols_amount, sizeof(GrB_Index), msg));
     TRY(LAGraph_Calloc((void **) &nnzs_TSrc, new_symbols_amount, sizeof(GrB_Index), msg));
@@ -382,7 +382,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
     TRY(CFL_matrix_from_base(&iden, identity_matrix));
 
     // Create nonterms matrices
-    for (int32_t i = 0; i < new_symbols_amount; i++) {
+    for (size_t i = 0; i < new_symbols_amount; i++) {
         GrB_Matrix new_adj_matrix;
         TRY(GrB_Matrix_dup(&new_adj_matrix, new_adj_matrices[i]));
         TRY(CFL_matrix_from_base(&Adj[i], new_adj_matrix));
@@ -391,33 +391,33 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
         if (opt_mask & OPT_LAZY) {
             // CFL_matrix_from_base_lazy takes ownership of new_adj_matrix on
             // every path (frees it on failure), so TRY's cleanup is safe.
-            TRY(CFL_matrix_from_base_lazy(&T[i], new_adj_matrix));
+            TRY(CFL_matrix_from_base_lazy(&reach_matrices[i], new_adj_matrix));
         } else {
-            CFL_matrix_from_base(&T[i], new_adj_matrix);
+            CFL_matrix_from_base(&reach_matrices[i], new_adj_matrix);
         }
 
-        TRY(CFL_matrix_create(&TSrc[i], n, n));
+        TRY(CFL_matrix_create(&src_reach_matrices[i], n, n));
     }
 
-    for (int32_t i = 0; i < src_count; i++) {
-        TRY(GrB_Matrix_setElement(TSrc[new_S]->base, true, src[i], src[i]));
+    for (size_t i = 0; i < src_count; i++) {
+        TRY(GrB_Matrix_setElement(src_reach_matrices[new_S]->base, true, src[i], src[i]));
     }
-    TRY(CFL_matrix_update(TSrc[new_S]));
+    TRY(CFL_matrix_update(src_reach_matrices[new_S]));
 
     TRY(CFL_matrix_create(&MSrc, n, n));
     TRY(CFL_matrix_create(&MSrc2, n, n));
     TRY(CFL_matrix_create(&M, n, n));
     TRY(CFL_matrix_create(&M2, n, n));
     TRY(CFL_matrix_create(&A, n, n));
-    TRY(CFL_dup(MSrc, TSrc[new_S], opt_mask));
+    TRY(CFL_dup(MSrc, src_reach_matrices[new_S], opt_mask));
     TRY(GrB_Vector_new(&a, GrB_BOOL, n));
 
-    // T of an indexed symbol is a block vector nk x n, so its products are n x nk
+    // reach_matrices of an indexed symbol is a block vector nk x n, so its products are n x nk
     GrB_Index block_width = n;
     for (size_t i = 0; i < new_symbols_amount; i++) {
-        TRY(CFL_matrix_update(T[i]));
-        if (T[i]->nrows > block_width) {
-            block_width = T[i]->nrows;
+        TRY(CFL_matrix_update(reach_matrices[i]));
+        if (reach_matrices[i]->nrows > block_width) {
+            block_width = reach_matrices[i]->nrows;
         }
     }
     if (block_width > n) {
@@ -430,14 +430,14 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
     for (size_t i = 0; i < term_rules_count; i++) {
         LAGraph_rule_EWCNF term_rule = new_rules[term_rules[i]];
 
-        GRB_TRY(CFL_wise(T[term_rule.nonterm], T[term_rule.nonterm], Adj[term_rule.prod_A], true, opt_mask));
+        GRB_TRY(CFL_wise(reach_matrices[term_rule.nonterm], reach_matrices[term_rule.nonterm], Adj[term_rule.prod_A], true, opt_mask));
     }
 
     // Rule [Variable -> eps]
     for (size_t i = 0; i < eps_rules_count; i++) {
         LAGraph_rule_EWCNF eps_rule = new_rules[eps_rules[i]];
 
-        GRB_TRY(CFL_wise(T[eps_rule.nonterm], T[eps_rule.nonterm], iden, true, opt_mask));
+        GRB_TRY(CFL_wise(reach_matrices[eps_rule.nonterm], reach_matrices[eps_rule.nonterm], iden, true, opt_mask));
     }
 
     // Rule [Variable -> Variable1 Variable2]
@@ -452,10 +452,10 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
             LAGraph_rule_EWCNF bin_rule = new_rules[bin_rules[i]];
 
             // A product with a block vector stays a block vector, so the blocks are not mixed
-            CFL_Matrix *M_rule = T[bin_rule.prod_A]->block_type == CELL ? M : M_vec;
-            CFL_Matrix *M2_rule = T[bin_rule.nonterm]->block_type == CELL ? M2 : M2_vec;
+            CFL_Matrix *M_rule = reach_matrices[bin_rule.prod_A]->block_type == CELL ? M : M_vec;
+            CFL_Matrix *M2_rule = reach_matrices[bin_rule.nonterm]->block_type == CELL ? M2 : M2_vec;
 
-            TRY(CFL_mxm(M_rule, T[bin_rule.prod_A], TSrc[bin_rule.nonterm], false, true, opt_mask));
+            TRY(CFL_mxm(M_rule, reach_matrices[bin_rule.prod_A], src_reach_matrices[bin_rule.nonterm], false, true, opt_mask));
 
             // Update source vertices matrix to find appropriate paths only
             // M[i, j] == 1 => A[j, j] == 1
@@ -468,38 +468,38 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
             TRY(GxB_Matrix_diag(A->base, a, 0, GrB_NULL));
             TRY(CFL_matrix_update(A));
 
-            TRY(CFL_mxm(M2_rule, T[bin_rule.prod_B], M_rule, false, true, opt_mask));
+            TRY(CFL_mxm(M2_rule, reach_matrices[bin_rule.prod_B], M_rule, false, true, opt_mask));
 
-            // Keep only the new pairs, so the nvals of a lazy T counts no duplicates
-            TRY(CFL_rsub(M2_rule, T[bin_rule.nonterm], opt_mask));
-            TRY(CFL_wise(T[bin_rule.nonterm], T[bin_rule.nonterm], M2_rule, false, opt_mask));
+            // Keep only the new pairs, so the nvals of a lazy reach_matrices counts no duplicates
+            TRY(CFL_rsub(M2_rule, reach_matrices[bin_rule.nonterm], opt_mask));
+            TRY(CFL_wise(reach_matrices[bin_rule.nonterm], reach_matrices[bin_rule.nonterm], M2_rule, false, opt_mask));
 
-            TRY(CFL_wise(TSrc[bin_rule.prod_A], TSrc[bin_rule.prod_A], TSrc[bin_rule.nonterm], false, opt_mask));
-            TRY(CFL_wise(TSrc[bin_rule.prod_B], TSrc[bin_rule.prod_B], A, false, opt_mask));
+            TRY(CFL_wise(src_reach_matrices[bin_rule.prod_A], src_reach_matrices[bin_rule.prod_A], src_reach_matrices[bin_rule.nonterm], false, opt_mask));
+            TRY(CFL_wise(src_reach_matrices[bin_rule.prod_B], src_reach_matrices[bin_rule.prod_B], A, false, opt_mask));
         }
 
         // Rule [Variable -> Variable]: the paths of the produced symbol from the sources
         for (size_t i = 0; i < unit_rules_count; i++) {
             LAGraph_rule_EWCNF unit_rule = new_rules[unit_rules[i]];
 
-            CFL_Matrix *M2_rule = T[unit_rule.nonterm]->block_type == CELL ? M2 : M2_vec;
+            CFL_Matrix *M2_rule = reach_matrices[unit_rule.nonterm]->block_type == CELL ? M2 : M2_vec;
 
-            TRY(CFL_mxm(M2_rule, T[unit_rule.prod_A], TSrc[unit_rule.nonterm], false, true, opt_mask));
-            TRY(CFL_rsub(M2_rule, T[unit_rule.nonterm], opt_mask));
-            TRY(CFL_wise(T[unit_rule.nonterm], T[unit_rule.nonterm], M2_rule, false, opt_mask));
+            TRY(CFL_mxm(M2_rule, reach_matrices[unit_rule.prod_A], src_reach_matrices[unit_rule.nonterm], false, true, opt_mask));
+            TRY(CFL_rsub(M2_rule, reach_matrices[unit_rule.nonterm], opt_mask));
+            TRY(CFL_wise(reach_matrices[unit_rule.nonterm], reach_matrices[unit_rule.nonterm], M2_rule, false, opt_mask));
 
-            TRY(CFL_wise(TSrc[unit_rule.prod_A], TSrc[unit_rule.prod_A], TSrc[unit_rule.nonterm], false, opt_mask));
+            TRY(CFL_wise(src_reach_matrices[unit_rule.prod_A], src_reach_matrices[unit_rule.prod_A], src_reach_matrices[unit_rule.nonterm], false, opt_mask));
         }
 
         // Check if any of the matrices changed. If not, job is done
         for (size_t i = 0; i < new_symbols_amount; i++) {
             GrB_Index nnz_T, nnz_TSrc;
 
-            TRY(CFL_matrix_update(T[i]));
-            TRY(CFL_matrix_update(TSrc[i]));
+            TRY(CFL_matrix_update(reach_matrices[i]));
+            TRY(CFL_matrix_update(src_reach_matrices[i]));
 
-            nnz_T = T[i]->nvals;
-            nnz_TSrc = TSrc[i]->nvals;
+            nnz_T = reach_matrices[i]->nvals;
+            nnz_TSrc = src_reach_matrices[i]->nvals;
 
             changed = changed || (nnzs_T[i] != nnz_T);
             changed = changed || (nnzs_TSrc[i] != nnz_TSrc);
@@ -509,7 +509,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
         }
     }
 
-    GRB_TRY(CFL_mxm(MSrc2, T[new_S], MSrc, false, true, opt_mask));
+    GRB_TRY(CFL_mxm(MSrc2, reach_matrices[new_S], MSrc, false, true, opt_mask));
 
     // Get outputs matrix
     if (MSrc2->base_matrices_count == 0) {

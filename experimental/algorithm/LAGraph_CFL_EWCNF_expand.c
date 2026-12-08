@@ -249,8 +249,8 @@ GrB_Info LAGraph_CFL_EWCNF_split_CFL_matrix(GrB_Matrix *outputs, CFL_Matrix *mat
         return GrB_SUCCESS;
     }
 
-    // we can create nrows and ncols array with the same size, it will be mush easier than
-    // calculate size of each array :)
+    // We can create the nrows and ncols arrays with the same size; it is much
+    // easier than calculating the size of each array separately.
     GrB_Index matrices_count =
         base_nrows > base_ncols ? base_nrows / base_ncols : base_ncols / base_nrows;
 

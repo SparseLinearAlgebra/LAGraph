@@ -40,17 +40,17 @@ LAGraph_CFL_check_grammar_input(int64_t terms_count,    // Number of terminal sy
         bool is_rule_term = (rule.prod_A != -1 && rule.prod_B == -1);
         bool is_rule_bin = (rule.prod_A != -1 && rule.prod_B != -1);
 
-        /* Check that all rules are well-formed */
+        // Check that all rules are well-formed
         if (rule.nonterm < 0 || rule.nonterm >= nonterms_count) {
             ADD_INDEX_TO_ERROR_RULE(nonterm_err, i);
         }
 
-        /* [Variable -> eps]  */
+        // [Variable -> eps]
         if (is_rule_eps) {
             continue;
         }
 
-        /* [Variable -> term] */
+        // [Variable -> term]
         if (is_rule_term) {
             if (rule.prod_A < -1 || rule.prod_A >= terms_count) {
                 ADD_INDEX_TO_ERROR_RULE(term_err, i);
@@ -58,7 +58,7 @@ LAGraph_CFL_check_grammar_input(int64_t terms_count,    // Number of terminal sy
             continue;
         }
 
-        /* [Variable -> A B] */
+        // [Variable -> A B]
         if (is_rule_bin) {
             if (rule.prod_A < -1 || rule.prod_A >= nonterms_count || rule.prod_B < -1 ||
                 rule.prod_B >= nonterms_count) {
@@ -67,7 +67,7 @@ LAGraph_CFL_check_grammar_input(int64_t terms_count,    // Number of terminal sy
             continue;
         }
 
-        /* [Variable -> _ B] */
+        // [Variable -> _ B]
         ADD_INDEX_TO_ERROR_RULE(invalid_err, i);
     }
 
@@ -113,7 +113,7 @@ GrB_Info LAGraph_CFL_check_graph_input(
     LG_ASSERT_MSG(adj_matrices != NULL, GrB_NULL_POINTER,
                   "The adjacency matrices array cannot be null.");
 
-    /* Find null adjacency matrices */
+    // Find null adjacency matrices
     bool found_null = false;
     for (int64_t i = 0; i < terms_count; i++) {
         if (adj_matrices[i] != NULL)

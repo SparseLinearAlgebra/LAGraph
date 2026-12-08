@@ -38,10 +38,12 @@
 //               where k is the number of concatenated matrices
 enum CFL_Matrix_block { CELL, VEC_HORIZ, VEC_VERT };
 
-// Matrix wrapper for CFL reachability algorithms with optional optimizations
+// Matrix wrapper for CFL reachability algorithms with optional optimizations.
+// The optimization flags are not stored in the wrapper: every operation takes
+// them as a parameter, so the same CFL_Matrix can be used with different
+// optimization masks.
 typedef struct CFL_Matrix {
-    GrB_Matrix base;      // Underlying GrB_Matrix
-    int8_t optimizations; // Optimizations flags
+    GrB_Matrix base; // Underlying GrB_Matrix
     // Fields of base matrix
     GrB_Index nvals;
     GrB_Index nrows;
@@ -59,28 +61,23 @@ typedef struct CFL_Matrix {
     enum CFL_Matrix_block block_type;
 } CFL_Matrix;
 
-// Creates a CFL matrix from intialized GrB_Matrix
-//
-// Creates a CFL_Matrix wrapping an already-initialized GrB_Matrix
-// On success, *matrix is set to a newly allocated CFL_Matrix
+// Creates a CFL_Matrix wrapping an already-initialized GrB_Matrix.
+// On success, *matrix is set to a newly allocated CFL_Matrix.
 GrB_Info CFL_matrix_from_base(CFL_Matrix **matrix, GrB_Matrix base);
 
-// Creates a lazy CFL matrix from intialized GrB_Matrix
-//
-// Creates a CFL_Matrix wrapping an already-initialized GrB_Matrix
-// On success, *matrix is set to a newly allocated CFL_Matrix
+// Creates a lazy CFL_Matrix wrapping an already-initialized GrB_Matrix.
+// Takes ownership of base on every path (frees it on failure).
+// On success, *matrix is set to a newly allocated CFL_Matrix.
 GrB_Info CFL_matrix_from_base_lazy(CFL_Matrix **matrix, GrB_Matrix base);
 
-// Creates an empty CFL_Matrix of the given dimensions
-//
-// The underlying GrB_Matrix is allocated internally
-// On success, *matrix is set to a newly allocated CFL_Matrix
+// Creates an empty CFL_Matrix of the given dimensions.
+// The underlying GrB_Matrix is allocated internally.
+// On success, *matrix is set to a newly allocated CFL_Matrix.
 GrB_Info CFL_matrix_create(CFL_Matrix **matrix, GrB_Index nrows, GrB_Index ncols);
 
-// Creates an empty lazy CFL_Matrix of the given dimensions
-//
-// The underlying GrB_Matrix is allocated internally
-// On success, *matrix is set to a newly allocated CFL_Matrix with new CFL_Matrix
+// Creates an empty lazy CFL_Matrix of the given dimensions.
+// The underlying GrB_Matrix is allocated internally.
+// On success, *matrix is set to a newly allocated CFL_Matrix.
 GrB_Info CFL_matrix_create_lazy(CFL_Matrix **matrix, GrB_Index nrows, GrB_Index ncols);
 
 // Free a CFL_Matrix and sets *matrix to NULL
@@ -90,20 +87,27 @@ GrB_Info CFL_matrix_free(CFL_Matrix **matrix);
 // from the current state of the underlying base matrix
 GrB_Info CFL_matrix_update(CFL_Matrix *matrix);
 
+// Computes the matrix product output = first * second (or second * first when
+// swap is true), optionally accumulating into the existing entries of output.
 GrB_Info CFL_mxm(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *second, bool accum,
                  bool swap, int8_t optimizations);
+
+// Computes the element-wise union output = first + second, optionally
+// accumulating into the existing entries of output.
 GrB_Info CFL_wise(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *second, bool accum,
                   int8_t optimizations);
 
 // Computes C = B \ A, i.e. C(i, j) = true iff B(i, j) = true and A(i, j) = false.
 GrB_Info CFL_rsub(CFL_Matrix *output, CFL_Matrix *mask, int8_t optimizations);
+
+// Duplicates a CFL_Matrix into output.
 GrB_Info CFL_dup(CFL_Matrix *output, CFL_Matrix *input, int8_t optimizations);
 
 // Converts a matrix (lazy or regular) into its evaluated base form by merging
 // all underlying base matrices. If the input matrix is not lazy, returns its copy
 //
 // Parameters:
-//   matrix_p       - [out] Pointer that will be holds created matrix
+//   matrix_p       - [out] Pointer that will hold the created matrix
 //   input          - [in]  Pointer to the source matrix (may be lazy).
 //   optimizations  - [in]  Bitmask specifying enabled optimizations.
 GrB_Info CFL_matrix_to_base(
@@ -127,6 +131,7 @@ GrB_Info CFL_matrix_extract_base(
     // input
     CFL_Matrix *matrix, int8_t optimizations);
 
+// Removes all entries from a CFL_Matrix.
 GrB_Info CFL_clear(CFL_Matrix *A, int8_t optimizations);
 
 #endif

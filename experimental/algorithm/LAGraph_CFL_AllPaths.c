@@ -1,13 +1,13 @@
 #define LG_FREE_WORK \
 { \
-    if (mode == 0) { \
+    if (mode == LAGRAPH_CFL_ALLPATHS_MODE_POSTPROCESSING) { \
         if (outputs_reachability != NULL) { \
             for (size_t i = 0; i < nonterms_count; i++) { \
                 GrB_free(&outputs_reachability[i]); \
             } \
         } \
         LAGraph_Free((void**)&outputs_reachability, NULL); \
-        LAGraph_Free((void **)&T, NULL); \
+        LAGraph_Free((void **)&nonterm_matrices, NULL); \
         LAGraph_Free((void **)&t_empty_flags, NULL); \
         LAGraph_Free((void **)&eps_rules, NULL); \
         LAGraph_Free((void **)&term_rules, NULL); \
@@ -29,9 +29,9 @@
 // transferred to outputs and freed by the caller.
 #define LG_FREE_ALL \
 { \
-    if (T != NULL) { \
+    if (nonterm_matrices != NULL) { \
         for (size_t i = 0; i < nonterms_count; i++) { \
-            GrB_free(&T[i]); \
+            GrB_free(&nonterm_matrices[i]); \
         } \
     } \
     LG_FREE_WORK; \
@@ -64,63 +64,63 @@
 // unconditionally below).
 static GrB_Index* merge_all_paths(size_t* n, GrB_Index* a, const size_t na, GrB_Index* b, const size_t nb)
 {
-  GrB_Index *tmp = malloc((na + nb) * sizeof(GrB_Index));
-  
-  size_t ia = 0, ib = 0, outn = 0;
-  // Handle the first elements of both arrays to initialize tmp and avoid checking if tmp is empty in the loop
-  if (a[0] < b[0]) {
-    tmp[outn++] = a[ia++];
-  } else if (b[0] < a[0]) {
-    tmp[outn++] = b[ib++];
-  } else {
-    tmp[outn++] = a[ia++];
-    ib++;
-  }
-  
-  while (ia < na && ib < nb) {
-    GrB_Index va = a[ia];
-    GrB_Index vb = b[ib];
-    if (va < vb) {
-      tmp[outn++] = va;
-      ia++;
-    } else if (vb < va) {
-      tmp[outn++] = vb;
-      ib++;
+    GrB_Index *tmp = malloc((na + nb) * sizeof(GrB_Index));
+
+    size_t ia = 0, ib = 0, outn = 0;
+    // Handle the first elements of both arrays to initialize tmp and avoid checking if tmp is empty in the loop
+    if (a[0] < b[0]) {
+        tmp[outn++] = a[ia++];
+    } else if (b[0] < a[0]) {
+        tmp[outn++] = b[ib++];
     } else {
-      tmp[outn++] = va;
-      ia++; ib++;
+        tmp[outn++] = a[ia++];
+        ib++;
     }
-  }
-  
-  if (ia < na) {
-      if (tmp[outn-1] != a[ia]) {
-          tmp[outn++] = a[ia];
-      }
-      ++ia;
-      size_t rem = na - ia;
-      if (rem > 0) {
-          memcpy(tmp + outn, a + ia, rem * sizeof(GrB_Index));
-          outn += rem;
-      }
-  }
-  if (ib < nb) {
-      if (tmp[outn-1] != b[ib]) {
-          tmp[outn++] = b[ib];
-      }
-      ++ib;
-      size_t rem = nb - ib;
-      if (rem > 0) {
-          memcpy(tmp + outn, b + ib, rem * sizeof(GrB_Index));
-          outn += rem;
-      }
-  }
-  free(a);
-  free(b);
-  
-  tmp = realloc(tmp, outn * sizeof(GrB_Index));
-  *n = outn;
-  
-  return tmp;
+
+    while (ia < na && ib < nb) {
+        GrB_Index va = a[ia];
+        GrB_Index vb = b[ib];
+        if (va < vb) {
+            tmp[outn++] = va;
+            ia++;
+        } else if (vb < va) {
+            tmp[outn++] = vb;
+            ib++;
+        } else {
+            tmp[outn++] = va;
+            ia++; ib++;
+        }
+    }
+
+    if (ia < na) {
+        if (tmp[outn-1] != a[ia]) {
+            tmp[outn++] = a[ia];
+        }
+        ++ia;
+        size_t rem = na - ia;
+        if (rem > 0) {
+            memcpy(tmp + outn, a + ia, rem * sizeof(GrB_Index));
+            outn += rem;
+        }
+    }
+    if (ib < nb) {
+        if (tmp[outn-1] != b[ib]) {
+            tmp[outn++] = b[ib];
+        }
+        ++ib;
+        size_t rem = nb - ib;
+        if (rem > 0) {
+            memcpy(tmp + outn, b + ib, rem * sizeof(GrB_Index));
+            outn += rem;
+        }
+    }
+    free(a);
+    free(b);
+
+    tmp = realloc(tmp, outn * sizeof(GrB_Index));
+    *n = outn;
+
+    return tmp;
 }
 
 // Inserts value into the ordered array arr, keeping it sorted.
@@ -129,24 +129,24 @@ static GrB_Index* merge_all_paths(size_t* n, GrB_Index* a, const size_t na, GrB_
 // Handles len == 0 (produces a one-element array).
 static GrB_Index* insert_all_paths(size_t* n, GrB_Index* arr, const size_t len, const GrB_Index value)
 {
-  size_t l = 0, r = len, m = 0;
-  while (l < r) {
-    m = l + (r - l) / 2;
-    if (arr[m] < value) l = m + 1;
-    else r = m;
-  }
+    size_t l = 0, r = len, m = 0;
+    while (l < r) {
+        m = l + (r - l) / 2;
+        if (arr[m] < value) l = m + 1;
+        else r = m;
+    }
 
-  if (l < len && arr[l] == value) {
-    *n = len;
-    return arr;
-  }
+    if (l < len && arr[l] == value) {
+        *n = len;
+        return arr;
+    }
 
-  GrB_Index *tmp = realloc(arr, (len + 1) * sizeof(GrB_Index));
-  memmove(tmp + l + 1, tmp + l, (len - l) * sizeof(GrB_Index));
-  tmp[l] = value;
+    GrB_Index *tmp = realloc(arr, (len + 1) * sizeof(GrB_Index));
+    memmove(tmp + l + 1, tmp + l, (len - l) * sizeof(GrB_Index));
+    tmp[l] = value;
 
-  *n = len + 1;
-  return tmp;
+    *n = len + 1;
+    return tmp;
 }
 
 static void add_all_paths(AllPathsElem *z, AllPathsElem *x, AllPathsElem *y)
@@ -189,30 +189,30 @@ static void add_all_paths(AllPathsElem *z, AllPathsElem *x, AllPathsElem *y)
 }
 
 static void mult_all_paths(AllPathsElem *z,
-                     const AllPathsElem *x, GrB_Index ix, GrB_Index jx,
-                     const AllPathsElem *y, GrB_Index iy, GrB_Index jy,
-                     const void *theta)
+                           const AllPathsElem *x, GrB_Index ix, GrB_Index jx,
+                           const AllPathsElem *y, GrB_Index iy, GrB_Index jy,
+                           const void *theta)
 {
-  z->data.single_elem = jx;
-  z->n = 1;
+    z->data.single_elem = jx;
+    z->n = 1;
 }
 
 static void mult_all_paths_post(AllPathsElem *z,
-                     const void *x, GrB_Index ix, GrB_Index jx,
-                     const void *y, GrB_Index iy, GrB_Index jy,
-                     const void *theta)
+                                const void *x, GrB_Index ix, GrB_Index jx,
+                                const void *y, GrB_Index iy, GrB_Index jy,
+                                const void *theta)
 {
-  z->data.single_elem = jx;
-  z->n = 1;
+    z->data.single_elem = jx;
+    z->n = 1;
 }
 
 static void set_all_paths(AllPathsElem *z, const AllPathsElem *x, const bool *edge_exist)
 {
-  z->data.single_elem = GrB_INDEX_MAX; // A special value to indicate that this path corresponds to a terminal rule (A->t) or an epsilon rule (A->eps)
-  z->n = 1;
+    z->data.single_elem = GrB_INDEX_MAX; // A special value to indicate that this path corresponds to a terminal rule (A->t) or an epsilon rule (A->eps)
+    z->n = 1;
 }
 
-#define MULT_PATH_INDEX_DEFN                                                   \
+#define MULT_ALL_PATHS_DEFN                                                        \
 "static void mult_all_paths(AllPathsElem *z, \n"      \
 "                     const AllPathsElem *x, GrB_Index ix, GrB_Index jx, \n"      \
 "                     const AllPathsElem *y, GrB_Index iy, GrB_Index jy, \n"      \
@@ -222,7 +222,7 @@ static void set_all_paths(AllPathsElem *z, const AllPathsElem *x, const bool *ed
 "  z->n = 1; \n"      \
 "}"
 
-#define MULT_PATH_POST_INDEX_DEFN                                                   \
+#define MULT_ALL_PATHS_POST_DEFN                                                   \
 "static void mult_all_paths_post(AllPathsElem *z, \n"      \
 "                     const void *x, GrB_Index ix, GrB_Index jx, \n"      \
 "                     const void *y, GrB_Index iy, GrB_Index jy, \n"      \
@@ -235,41 +235,47 @@ static void set_all_paths(AllPathsElem *z, const AllPathsElem *x, const bool *ed
 //Adding the count of all internal vertices in a reduction
 static void add_get_nvals_all_paths(AllPathsElem *z, const AllPathsElem *x, const AllPathsElem *y)
 {
-  z->n = x->n + y->n;
+    z->n = x->n + y->n;
 }
 
-//Made global so that the get_nvals_all_paths matches the GrB_Matrix_nvals signature
-static GrB_Type AllPaths_type = NULL;
-static GrB_Monoid AllPaths_monoid_get_nvals = NULL;
+// Context for get_nvals_all_paths: the element type and the reduction
+// monoid used to sum the counts of internal vertices over all entries of a
+// matrix. Held by the caller (the LAGraph_CFL_AllPaths frame) and passed
+// through CFL_Semiring.context, so the callback needs no global state.
+typedef struct {
+    GrB_Type type;
+    GrB_Monoid monoid;
+} AllPaths_nvals_context;
 
 //A function that replaces GrB_Matrix_nvals in Reachability to check if new vertices have been added to the matrix.
-static GrB_Info get_nvals_all_paths(GrB_Index *nvals, const GrB_Matrix A)
+static GrB_Info get_nvals_all_paths(GrB_Index *nvals, const GrB_Matrix A, void *context)
 {
-  GrB_Scalar s = NULL;
-  GrB_Scalar_new(&s, AllPaths_type);
-  GrB_Info info = GrB_reduce(s, NULL, AllPaths_monoid_get_nvals, A, NULL);
-  
-  if (info != GrB_SUCCESS)
-  {
+    AllPaths_nvals_context *ctx = (AllPaths_nvals_context *)context;
+    GrB_Scalar s = NULL;
+    GrB_Scalar_new(&s, ctx->type);
+    GrB_Info info = GrB_reduce(s, NULL, ctx->monoid, A, NULL);
+
+    if (info != GrB_SUCCESS)
+    {
+        GrB_free(&s);
+        return info;
+    }
+
+    AllPathsElem result = {0};
+    info = GrB_Scalar_extractElement_UDT(&result, s);
+    if (info == GrB_NO_VALUE)
+    {
+        result.n = 0;
+    }
+    else if (info != GrB_SUCCESS)
+    {
+        GrB_free(&s);
+        return info;
+    }
+
+    *nvals = result.n;
     GrB_free(&s);
-    return info;
-  }
-  
-  AllPathsElem result = {0};
-  info = GrB_Scalar_extractElement_UDT(&result, s);
-  if (info == GrB_NO_VALUE)
-  {
-      result.n = 0;
-  }
-  else if (info != GrB_SUCCESS)
-  {
-      GrB_free(&s);
-      return info;
-  }
-    
-  *nvals = result.n;
-  GrB_free(&s);
-  return GrB_SUCCESS;
+    return GrB_SUCCESS;
 }
 
 GrB_Info LAGraph_CFL_AllPaths(
@@ -299,240 +305,247 @@ GrB_Info LAGraph_CFL_AllPaths(
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
     int64_t rules_count,            // The total number of rules in the CFG.
     char *msg,                      // Message string for error reporting.
-    int8_t mode                     // mode = 0 - postprocessing(prefer), mode = 1 - CFPQ Core
+    int8_t mode                     // LAGRAPH_CFL_ALLPATHS_MODE_POSTPROCESSING (prefer)
+                                    // or LAGRAPH_CFL_ALLPATHS_MODE_CORE
 )
 {
-  LG_CLEAR_MSG;
-  size_t msg_len = 0; // For error formatting
-  GrB_Matrix* T = NULL;
-  GrB_Matrix* outputs_reachability = NULL;
-  bool* t_empty_flags = NULL; // t_empty_flags[i] == true <=> T[i] is empty
-  // Arrays for processing rules
-  size_t* eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
-  size_t* term_rules = NULL, term_rules_count = 0; // [Variable -> term]
-  size_t* bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
-
-#if GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
-  return (GrB_NOT_IMPLEMENTED);
-#else
-  // Create a semiring for the CFPQ core and postprocessing modes
-  GrB_BinaryOp AllPaths_add = NULL;
-  GrB_BinaryOp AllPaths_add_get_nvals = NULL;
-  GrB_Monoid AllPaths_monoid = NULL;
-  GxB_IndexBinaryOp IAllPaths_mult = NULL;
-  GrB_BinaryOp AllPaths_mult = NULL;
-  GrB_Semiring AllPaths_semiring = NULL;
-  GrB_BinaryOp AllPaths_set = NULL;
-  GrB_Scalar Theta = NULL;
-  GrB_Scalar bottom_scalar = NULL;
-
-  GrB_free(all_paths_ptr_t);
-  GRB_TRY(GxB_Type_new(all_paths_ptr_t, sizeof(AllPathsElem), "AllPathsElem",
-  "typedef struct{size_t n;union{GrB_Index single_elem;GrB_Index* middle;}data;}AllPathsElem;"));
-  AllPaths_type = *all_paths_ptr_t;
-
-  GRB_TRY(GrB_Scalar_new(&Theta, GrB_BOOL));
-  GRB_TRY(GrB_Scalar_setElement_BOOL(Theta, false));
-
-  AllPathsElem bottom = { 0 };
-  GRB_TRY(GrB_Scalar_new(&bottom_scalar, AllPaths_type));
-  GRB_TRY(GrB_Scalar_setElement_UDT(bottom_scalar, (void*)(&bottom)));
-
-  GRB_TRY(GrB_BinaryOp_new(
-    &AllPaths_add,
-    (void*)add_all_paths,
-    AllPaths_type,
-    AllPaths_type,
-    AllPaths_type));
-
-  GRB_TRY(GrB_Monoid_new_UDT(
-    &AllPaths_monoid,
-    AllPaths_add,
-    (void*)(&bottom)));
-  //CFPQ core
-  if (mode == 1) {
-    GRB_TRY(GxB_IndexBinaryOp_new(
-      &IAllPaths_mult,
-      (void*)mult_all_paths,
-      AllPaths_type,
-      AllPaths_type,
-      AllPaths_type,
-      GrB_BOOL,
-      "mult_all_paths",
-      MULT_PATH_INDEX_DEFN));
-  }
-  //postprocessing
-  else if (mode == 0) {
-    GRB_TRY(GxB_IndexBinaryOp_new(
-      &IAllPaths_mult,
-      (void*)mult_all_paths_post,
-      AllPaths_type,
-      GrB_BOOL,
-      GrB_BOOL,
-      GrB_BOOL,
-      "mult_all_paths_post",
-      MULT_PATH_POST_INDEX_DEFN));
-  }
-  else {
-    ADD_TO_MSG_ALL_PATHS("Mode must be 0(postprocessing) or 1(CFPQ Core)");
-    LG_FREE_WORK;
-    return GrB_INVALID_VALUE;
-  }
-
-  GRB_TRY(GxB_BinaryOp_new_IndexOp(
-    &AllPaths_mult,
-    IAllPaths_mult,
-    Theta));
-
-  GRB_TRY(GrB_Semiring_new(
-    &AllPaths_semiring,
-    AllPaths_monoid,
-    AllPaths_mult));
-
-  GRB_TRY(GrB_BinaryOp_new(
-    &AllPaths_set,
-    (void*)set_all_paths,
-    AllPaths_type,
-    AllPaths_type,
-    GrB_BOOL));
-
-  GRB_TRY(GrB_BinaryOp_new(
-    &AllPaths_add_get_nvals,
-    (void*)add_get_nvals_all_paths,
-    AllPaths_type,
-    AllPaths_type,
-    AllPaths_type));
-
-  GRB_TRY(GrB_Monoid_new(
-    &AllPaths_monoid_get_nvals,
-    AllPaths_add_get_nvals,
-    (void*)(&bottom)));
-
-  CFL_Semiring semiring = {
-      .type = AllPaths_type,
-      .semiring = AllPaths_semiring,
-      .add = AllPaths_add,
-      .mult = AllPaths_mult,
-      .init_path = AllPaths_set,
-      .bottom_scalar = bottom_scalar,
-      .get_nvals = get_nvals_all_paths };
-
-  // CFPQ core mode
-  if (mode == 1) {
-    LG_TRY(LAGraph_CFPQ_core(outputs, adj_matrices, terms_count, nonterms_count, rules, rules_count, &semiring, msg));
-  }
-  // postprocessing mode
-  else if (mode == 0) {
-    LG_ASSERT_MSG(outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
     LG_CLEAR_MSG;
-    msg_len = 0;
+    size_t msg_len = 0; // For error formatting
+    GrB_Matrix* nonterm_matrices = NULL;
+    GrB_Matrix* outputs_reachability = NULL;
+    bool* t_empty_flags = NULL; // t_empty_flags[i] == true <=> nonterm_matrices[i] is empty
+    // Arrays for processing rules
+    size_t* eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
+    size_t* term_rules = NULL, term_rules_count = 0; // [Variable -> term]
+    size_t* bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
 
-    LG_TRY(LAGraph_Calloc((void**)&outputs_reachability, nonterms_count, sizeof(GrB_Matrix), msg));
-    LG_TRY(LAGraph_CFL_reachability(outputs_reachability, adj_matrices, terms_count, \
-      nonterms_count, rules, rules_count, \
-      msg));
+#if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
+    return (GrB_NOT_IMPLEMENTED);
+#else
+    // Create a semiring for the CFPQ core and postprocessing modes
+    GrB_Type AllPaths_type = NULL;
+    GrB_BinaryOp AllPaths_add = NULL;
+    GrB_BinaryOp AllPaths_add_get_nvals = NULL;
+    GrB_Monoid AllPaths_monoid = NULL;
+    GrB_Monoid AllPaths_monoid_get_nvals = NULL;
+    GxB_IndexBinaryOp IAllPaths_mult = NULL;
+    GrB_BinaryOp AllPaths_mult = NULL;
+    GrB_Semiring AllPaths_semiring = NULL;
+    GrB_BinaryOp AllPaths_set = NULL;
+    GrB_Scalar Theta = NULL;
+    GrB_Scalar bottom_scalar = NULL;
 
-    LG_TRY(LAGraph_Calloc((void**)&T, nonterms_count, sizeof(GrB_Matrix), msg));
-    LG_TRY(LAGraph_Calloc((void**)&t_empty_flags, nonterms_count, sizeof(bool), msg));
-    LG_TRY(LAGraph_Calloc((void**)&eps_rules, rules_count, sizeof(size_t), msg));
-    LG_TRY(LAGraph_Calloc((void**)&term_rules, rules_count, sizeof(size_t), msg));
-    LG_TRY(LAGraph_Calloc((void**)&bin_rules, rules_count, sizeof(size_t), msg));
+    GrB_free(all_paths_ptr_t);
+    GRB_TRY(GxB_Type_new(all_paths_ptr_t, sizeof(AllPathsElem), "AllPathsElem",
+    "typedef struct{size_t n;union{GrB_Index single_elem;GrB_Index* middle;}data;}AllPathsElem;"));
+    AllPaths_type = *all_paths_ptr_t;
 
-    LG_TRY(LAGraph_CFL_cfpq_setup_seeded(T, t_empty_flags,
-      eps_rules, &eps_rules_count,
-      term_rules, &term_rules_count,
-      bin_rules, &bin_rules_count,
-      adj_matrices, terms_count, nonterms_count,
-      rules, rules_count, &semiring, msg));
+    GRB_TRY(GrB_Scalar_new(&Theta, GrB_BOOL));
+    GRB_TRY(GrB_Scalar_setElement_BOOL(Theta, false));
 
-    // Mark non-empty matrices based on the reachability closure: a
-    // nonterminal with a non-empty reachability matrix can produce paths, so
-    // its result matrix must accumulate (rather than overwrite) in the
-    // binary-rule pass below.
-    for (size_t i = 0; i < nonterms_count; i++)
-    {
-      GrB_Index temp_nvals = 0;
-      GRB_TRY(GrB_Matrix_nvals(&temp_nvals, outputs_reachability[i]));
-      if (temp_nvals != 0) {
-        t_empty_flags[i] = false;
-      }
+    AllPathsElem bottom = { 0 };
+    GRB_TRY(GrB_Scalar_new(&bottom_scalar, AllPaths_type));
+    GRB_TRY(GrB_Scalar_setElement_UDT(bottom_scalar, (void*)(&bottom)));
+
+    GRB_TRY(GrB_BinaryOp_new(
+        &AllPaths_add,
+        (void*)add_all_paths,
+        AllPaths_type,
+        AllPaths_type,
+        AllPaths_type));
+
+    GRB_TRY(GrB_Monoid_new_UDT(
+        &AllPaths_monoid,
+        AllPaths_add,
+        (void*)(&bottom)));
+    //CFPQ core
+    if (mode == LAGRAPH_CFL_ALLPATHS_MODE_CORE) {
+        GRB_TRY(GxB_IndexBinaryOp_new(
+            &IAllPaths_mult,
+            (void*)mult_all_paths,
+            AllPaths_type,
+            AllPaths_type,
+            AllPaths_type,
+            GrB_BOOL,
+            "mult_all_paths",
+            MULT_ALL_PATHS_DEFN));
+    }
+    //postprocessing
+    else if (mode == LAGRAPH_CFL_ALLPATHS_MODE_POSTPROCESSING) {
+        GRB_TRY(GxB_IndexBinaryOp_new(
+            &IAllPaths_mult,
+            (void*)mult_all_paths_post,
+            AllPaths_type,
+            GrB_BOOL,
+            GrB_BOOL,
+            GrB_BOOL,
+            "mult_all_paths_post",
+            MULT_ALL_PATHS_POST_DEFN));
+    }
+    else {
+        ADD_TO_MSG_ALL_PATHS("Mode must be 0(postprocessing) or 1(CFPQ Core)");
+        LG_FREE_WORK;
+        return GrB_INVALID_VALUE;
     }
 
-    // Rule [Variable -> A B]
-    for (size_t i = 0; i < bin_rules_count; i++)
-    {
-      LAGraph_rule_WCNF bin_rule = rules[bin_rules[i]];
+    GRB_TRY(GxB_BinaryOp_new_IndexOp(
+        &AllPaths_mult,
+        IAllPaths_mult,
+        Theta));
 
-      // If one of matrices is empty then their product will be empty
-      if (t_empty_flags[bin_rule.prod_A] || t_empty_flags[bin_rule.prod_B]) continue;
+    GRB_TRY(GrB_Semiring_new(
+        &AllPaths_semiring,
+        AllPaths_monoid,
+        AllPaths_mult));
 
-      GrB_BinaryOp acc_op = t_empty_flags[bin_rule.nonterm] ? GrB_NULL : semiring.add;
-      GRB_TRY(GrB_mxm(T[bin_rule.nonterm], GrB_NULL, acc_op,
-        semiring.semiring, outputs_reachability[bin_rule.prod_A], outputs_reachability[bin_rule.prod_B],
-        GrB_NULL))
+    GRB_TRY(GrB_BinaryOp_new(
+        &AllPaths_set,
+        (void*)set_all_paths,
+        AllPaths_type,
+        AllPaths_type,
+        GrB_BOOL));
+
+    GRB_TRY(GrB_BinaryOp_new(
+        &AllPaths_add_get_nvals,
+        (void*)add_get_nvals_all_paths,
+        AllPaths_type,
+        AllPaths_type,
+        AllPaths_type));
+
+    GRB_TRY(GrB_Monoid_new(
+        &AllPaths_monoid_get_nvals,
+        AllPaths_add_get_nvals,
+        (void*)(&bottom)));
+
+    AllPaths_nvals_context nvals_context = {
+        .type = AllPaths_type,
+        .monoid = AllPaths_monoid_get_nvals };
+
+    CFL_Semiring semiring = {
+        .type = AllPaths_type,
+        .semiring = AllPaths_semiring,
+        .add = AllPaths_add,
+        .mult = AllPaths_mult,
+        .init_path = AllPaths_set,
+        .bottom_scalar = bottom_scalar,
+        .get_nvals = get_nvals_all_paths,
+        .context = &nvals_context };
+
+    // CFPQ core mode
+    if (mode == LAGRAPH_CFL_ALLPATHS_MODE_CORE) {
+        LG_TRY(LAGraph_CFPQ_core(outputs, adj_matrices, terms_count, nonterms_count, rules, rules_count, &semiring, msg));
     }
+    // postprocessing mode
+    else if (mode == LAGRAPH_CFL_ALLPATHS_MODE_POSTPROCESSING) {
+        LG_ASSERT_MSG(outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
+        LG_CLEAR_MSG;
+        msg_len = 0;
 
-    for (size_t i = 0; i < nonterms_count; i++)
-    {
-      outputs[i] = T[i];
-      GrB_Matrix_wait(outputs[i], GrB_MATERIALIZE);
-    }
-  } // End of postprocessing mode
-  LG_FREE_WORK;
-  return GrB_SUCCESS;
+        LG_TRY(LAGraph_Calloc((void**)&outputs_reachability, nonterms_count, sizeof(GrB_Matrix), msg));
+        LG_TRY(LAGraph_CFL_reachability(outputs_reachability, adj_matrices, terms_count, \
+          nonterms_count, rules, rules_count, \
+          msg));
+
+        LG_TRY(LAGraph_Calloc((void**)&nonterm_matrices, nonterms_count, sizeof(GrB_Matrix), msg));
+        LG_TRY(LAGraph_Calloc((void**)&t_empty_flags, nonterms_count, sizeof(bool), msg));
+        LG_TRY(LAGraph_Calloc((void**)&eps_rules, rules_count, sizeof(size_t), msg));
+        LG_TRY(LAGraph_Calloc((void**)&term_rules, rules_count, sizeof(size_t), msg));
+        LG_TRY(LAGraph_Calloc((void**)&bin_rules, rules_count, sizeof(size_t), msg));
+
+        LG_TRY(LAGraph_CFL_cfpq_setup_seeded(nonterm_matrices, t_empty_flags,
+          eps_rules, &eps_rules_count,
+          term_rules, &term_rules_count,
+          bin_rules, &bin_rules_count,
+          adj_matrices, terms_count, nonterms_count,
+          rules, rules_count, &semiring, msg));
+
+        // Mark non-empty matrices based on the reachability closure: a
+        // nonterminal with a non-empty reachability matrix can produce paths, so
+        // its result matrix must accumulate (rather than overwrite) in the
+        // binary-rule pass below.
+        for (size_t i = 0; i < nonterms_count; i++)
+        {
+            GrB_Index temp_nvals = 0;
+            GRB_TRY(GrB_Matrix_nvals(&temp_nvals, outputs_reachability[i]));
+            if (temp_nvals != 0) {
+                t_empty_flags[i] = false;
+            }
+        }
+
+        // Rule [Variable -> A B]
+        for (size_t i = 0; i < bin_rules_count; i++)
+        {
+            LAGraph_rule_WCNF bin_rule = rules[bin_rules[i]];
+
+            // If one of matrices is empty then their product will be empty
+            if (t_empty_flags[bin_rule.prod_A] || t_empty_flags[bin_rule.prod_B]) continue;
+
+            GrB_BinaryOp acc_op = t_empty_flags[bin_rule.nonterm] ? GrB_NULL : semiring.add;
+            GRB_TRY(GrB_mxm(nonterm_matrices[bin_rule.nonterm], GrB_NULL, acc_op,
+                semiring.semiring, outputs_reachability[bin_rule.prod_A], outputs_reachability[bin_rule.prod_B],
+                GrB_NULL))
+        }
+
+        for (size_t i = 0; i < nonterms_count; i++)
+        {
+            outputs[i] = nonterm_matrices[i];
+            GrB_Matrix_wait(outputs[i], GrB_MATERIALIZE);
+        }
+    } // End of postprocessing mode
+    LG_FREE_WORK;
+    return GrB_SUCCESS;
 #endif
 }
 
-// Helper function to free the output matrix of LAGraph_CFL_AllPaths, which contains elements of type AllPathsElem with dynamically allocated arrays of intermediate vertices. 
-static void free_AllPaths_matrix(GrB_Matrix* ptr_output) 
+// Helper function to free the output matrix of LAGraph_CFL_AllPaths, which contains elements of type AllPathsElem with dynamically allocated arrays of intermediate vertices.
+static void free_AllPaths_matrix(GrB_Matrix* ptr_output)
 {
-  GxB_Iterator iterator = NULL;
-  GrB_Info info = GxB_Iterator_new(&iterator);
-  if (info == GrB_SUCCESS) {
-    info = GxB_Matrix_Iterator_attach(iterator, *ptr_output, NULL);
-  }
-  if (info == GrB_SUCCESS) {
-    info = GxB_Matrix_Iterator_seek(iterator, 0);
-  }
-  if (info != GrB_SUCCESS && info != GxB_EXHAUSTED) {
-    // The iterator is unusable: skip the element cleanup and free what we have.
+    GxB_Iterator iterator = NULL;
+    GrB_Info info = GxB_Iterator_new(&iterator);
+    if (info == GrB_SUCCESS) {
+        info = GxB_Matrix_Iterator_attach(iterator, *ptr_output, NULL);
+    }
+    if (info == GrB_SUCCESS) {
+        info = GxB_Matrix_Iterator_seek(iterator, 0);
+    }
+    if (info != GrB_SUCCESS && info != GxB_EXHAUSTED) {
+        // The iterator is unusable: skip the element cleanup and free what we have.
+        GrB_free(&iterator);
+        GrB_free(ptr_output);
+        return;
+    }
+    AllPathsElem val;
+
+    while (info != GxB_EXHAUSTED)
+    {
+        GxB_Iterator_get_UDT(iterator, (void*)&val);
+        if (val.n > 1 && val.data.middle != NULL) {
+            free(val.data.middle);
+        }
+        info = GxB_Matrix_Iterator_next(iterator);
+    }
+
     GrB_free(&iterator);
     GrB_free(ptr_output);
-    return;
-  }
-  AllPathsElem val;
-
-  while (info != GxB_EXHAUSTED)
-  {
-    GxB_Iterator_get_UDT(iterator, (void*)&val);
-    if (val.n > 1 && val.data.middle != NULL) {
-      free(val.data.middle);
-    }
-    info = GxB_Matrix_Iterator_next(iterator);
-  }
-
-  GrB_free(&iterator);
-  GrB_free(ptr_output);
 }
 
 // Free outputs and all_paths_ptr_t after you have finished working with the output matrices from LAGraph_CFL_AllPaths.
 // do outputs = NULL, all_paths_ptr_t = NULL after LAGraph_CFL_AllPaths_free_outputs
 GrB_Info LAGraph_CFL_AllPaths_free_outputs(GrB_Matrix* outputs, int64_t nonterms_count, GrB_Type* all_paths_ptr_t)
 {
-#if GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
-  return (GrB_NOT_IMPLEMENTED);
+#if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
+    return (GrB_NOT_IMPLEMENTED);
 #else
-  if (outputs) {
-    for (size_t i = 0; i < nonterms_count; i++) {
-      if (outputs[i] == NULL)
-        continue;
-      free_AllPaths_matrix(&outputs[i]);
-      outputs[i] = NULL;
+    if (outputs) {
+        for (size_t i = 0; i < nonterms_count; i++) {
+            if (outputs[i] == NULL)
+                continue;
+            free_AllPaths_matrix(&outputs[i]);
+            outputs[i] = NULL;
+        }
+        LAGraph_Free((void**)&outputs, NULL);
     }
-    free(outputs);
-  }
-  GrB_free(all_paths_ptr_t);
-  return GrB_SUCCESS;
+    GrB_free(all_paths_ptr_t);
+    return GrB_SUCCESS;
 #endif
 }
-

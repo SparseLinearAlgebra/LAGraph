@@ -54,6 +54,12 @@ void set_path_index(PathIndex *z, const PathIndex *x, GrB_Index ix, GrB_Index jx
     }
 }
 
+// Wrapper matching the CFPQ_get_nvals signature; the context is unused.
+static GrB_Info path_index_nvals(GrB_Index *nvals, const GrB_Matrix A, void *context) {
+    (void)context;
+    return GrB_Matrix_nvals(nvals, A);
+}
+
 #define SET_PATH_INDEX_DEFN                                                              \
     "void set_path_index(                                                   \n"          \
     "    PathIndex *z,                                                      \n"          \
@@ -167,7 +173,7 @@ GrB_Info LAGraph_CFL_single_path(
     char *msg                       // Message string for error reporting.
 ) {
 
-#if GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
+#if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
     return (GrB_NOT_IMPLEMENTED);
 #else
     // Semiring components
@@ -223,7 +229,7 @@ GrB_Info LAGraph_CFL_single_path(
                              .mult = PathIndex_mult,
                              .init_path = PathIndex_set,
                              .bottom_scalar = bottom_scalar,
-                             .get_nvals = GrB_Matrix_nvals};
+                             .get_nvals = path_index_nvals};
     LG_TRY(LAGraph_CFPQ_core(outputs, adj_matrices, terms_count, nonterms_count, rules,
                              rules_count, &semiring, msg));
     LG_FREE_WORK;

@@ -51,6 +51,22 @@ typedef enum CFL_Matrix_block Matrix_block;
 #define TO_COL(matrix) GrB_set(matrix, GrB_COLMAJOR, GrB_STORAGE_ORIENTATION_HINT)
 #define TO_ROW(matrix) GrB_set(matrix, GrB_ROWMAJOR, GrB_STORAGE_ORIENTATION_HINT)
 
+// Tuning constants for the format and lazy-addition optimizations.
+//
+// MXM_FORMAT_SIZE_RATIO: when the operand that would need reorientation is
+// smaller than the other operand divided by this ratio, the format conversion
+// is skipped and the product is computed in the native formats.
+#define MXM_FORMAT_SIZE_RATIO 3.0
+// LAZY_MERGE_MIN_NNZ: operand sizes are floored at this value in the lazy
+// merge comparability test, so that very small matrices remain mergeable.
+#define LAZY_MERGE_MIN_NNZ 10
+// LAZY_MERGE_FACTOR: two lazy components are merged when their (floored) sizes
+// differ by at most this factor.
+#define LAZY_MERGE_FACTOR 10
+// LAZY_INITIAL_CAPACITY: initial capacity of the base_matrices array of a lazy
+// matrix; it grows as components are added.
+#define LAZY_INITIAL_CAPACITY 40
+
 // Frees the stale copy after a write into one format only
 static GrB_Info matrix_drop_other_format(Matrix *matrix) {
     if (!matrix->is_both) {
@@ -108,7 +124,7 @@ GrB_Info matrix_to_format(Matrix *matrix, int32_t format, bool is_both) {
     if (is_both) {
         TRY(GrB_Matrix_new(&new_matrix, GrB_BOOL, matrix->nrows, matrix->ncols));
         fresh_allocated = true;
-        TRY(GrB_set(new_matrix, format, GrB_STORAGE_ORIENTATION_HINT))
+        TRY(GrB_set(new_matrix, format, GrB_STORAGE_ORIENTATION_HINT));
         TRY(GrB_Matrix_assign(new_matrix, GrB_NULL, GrB_NULL, old_matrix, GrB_ALL,
                               matrix->nrows, GrB_ALL, matrix->ncols, GrB_NULL));
         if (format == GrB_ROWMAJOR) {
@@ -787,7 +803,7 @@ GrB_Info CFL_matrix_from_base_lazy(Matrix **matrix_p, GrB_Matrix base) {
     matrix->base = NULL;
     matrix->is_lazy = true;
     info = LAGraph_Calloc(
-        (void **)&matrix->base_matrices, 40, sizeof(CFL_Matrix *),
+        (void **)&matrix->base_matrices, LAZY_INITIAL_CAPACITY, sizeof(CFL_Matrix *),
         NULL); // Initial storage; addition and copying resize it as needed.
     if (info < GrB_SUCCESS) {
         // base_matrices not allocated; result still owns base
@@ -823,7 +839,7 @@ GrB_Info CFL_matrix_create_lazy(Matrix **matrix, GrB_Index nrows, GrB_Index ncol
     TRY(GrB_Matrix_new(&_result, GrB_BOOL, nrows, ncols));
     // Unlike CFL_matrix_create, _result is NOT freed here on failure:
     // CFL_matrix_from_base_lazy takes ownership of it on every path.
-    TRY(CFL_matrix_from_base_lazy(matrix, _result))
+    TRY(CFL_matrix_from_base_lazy(matrix, _result));
 
     return GrB_SUCCESS;
 }
@@ -868,7 +884,7 @@ GrB_Info matrix_mxm(Matrix *output, Matrix *first, Matrix *second, bool accum,
 GrB_Info matrix_mxm_format(Matrix *output, Matrix *first, Matrix *second, bool accum,
                            bool swap, int8_t optimizations) {
     if (!(optimizations & OPT_FORMAT)) {
-        TRY(matrix_mxm(output, first, second, accum, swap))
+        TRY(matrix_mxm(output, first, second, accum, swap));
         return GrB_SUCCESS;
     }
 
@@ -880,8 +896,8 @@ GrB_Info matrix_mxm_format(Matrix *output, Matrix *first, Matrix *second, bool a
     int32_t desired_orientation = left_nvals < right_nvals ? GrB_ROWMAJOR : GrB_COLMAJOR;
 
     if (!first->is_both && first->format != desired_orientation &&
-        !(first->nvals > second->nvals / 3.0)) {
-        TRY(matrix_mxm(output, first, second, accum, swap))
+        !(first->nvals > second->nvals / MXM_FORMAT_SIZE_RATIO)) {
+        TRY(matrix_mxm(output, first, second, accum, swap));
         return GrB_SUCCESS;
     }
 
@@ -896,7 +912,7 @@ GrB_Info matrix_mxm_format(Matrix *output, Matrix *first, Matrix *second, bool a
 GrB_Info matrix_mxm_empty(Matrix *output, Matrix *first, Matrix *second, bool accum,
                           bool swap, int8_t optimizations) {
     if (!(optimizations & OPT_EMPTY)) {
-        TRY(matrix_mxm_format(output, first, second, accum, swap, optimizations))
+        TRY(matrix_mxm_format(output, first, second, accum, swap, optimizations));
         return GrB_SUCCESS;
     }
 
@@ -1128,7 +1144,7 @@ GrB_Info matrix_wise(Matrix *output, Matrix *first, Matrix *second, bool accum) 
 GrB_Info matrix_wise_format(Matrix *output, Matrix *first, Matrix *second, bool accum,
                             int8_t optimizations) {
     if (!(optimizations & OPT_FORMAT)) {
-        TRY(matrix_wise(output, first, second, accum))
+        TRY(matrix_wise(output, first, second, accum));
         return GrB_SUCCESS;
     }
 
@@ -1185,7 +1201,7 @@ GrB_Info matrix_wise_empty(Matrix *output, Matrix *first, Matrix *second, bool a
             return GrB_SUCCESS;
         }
 
-        TRY(matrix_wise_format(output, first, second, accum, optimizations))
+        TRY(matrix_wise_format(output, first, second, accum, optimizations));
         return GrB_SUCCESS;
     }
 
@@ -1225,7 +1241,7 @@ GrB_Info matrix_wise_empty(Matrix *output, Matrix *first, Matrix *second, bool a
 GrB_Info matrix_wise_lazy(Matrix *output, Matrix *first, Matrix *second, bool accum,
                           int8_t optimizations) {
     if (!(optimizations & OPT_LAZY)) {
-        TRY(matrix_wise_empty(output, first, second, accum, optimizations))
+        TRY(matrix_wise_empty(output, first, second, accum, optimizations));
         return GrB_SUCCESS;
     }
 
@@ -1270,16 +1286,18 @@ GrB_Info matrix_wise_lazy(Matrix *output, Matrix *first, Matrix *second, bool ac
 
     while (true) {
         // A merge changes other's size and can make another component comparable.
-        size_t other_nvals = other->nvals >= 10 ? other->nvals : 10;
+        size_t other_nvals = other->nvals >= LAZY_MERGE_MIN_NNZ ? other->nvals
+                                                                : LAZY_MERGE_MIN_NNZ;
         bool found = false;
 
         for (size_t i = 0; i < first->base_matrices_count; i++) {
             TRY(CFL_matrix_update(first->base_matrices[i]));
-            size_t self_nvals = first->base_matrices[i]->nvals >= 10
+            size_t self_nvals = first->base_matrices[i]->nvals >= LAZY_MERGE_MIN_NNZ
                                     ? first->base_matrices[i]->nvals
-                                    : 10;
+                                    : LAZY_MERGE_MIN_NNZ;
 
-            if (other_nvals / 10 <= self_nvals && self_nvals <= other_nvals * 10) {
+            if (other_nvals / LAZY_MERGE_FACTOR <= self_nvals &&
+                self_nvals <= other_nvals * LAZY_MERGE_FACTOR) {
                 TRY(matrix_wise_empty(other, other, first->base_matrices[i], accum,
                                       optimizations));
                 TRY(CFL_matrix_free(&first->base_matrices[i]));
@@ -1435,7 +1453,7 @@ GrB_Info matrix_rsub_lazy(Matrix *output, Matrix *mask, int8_t optimizations) {
     }
 
     if (!mask->is_lazy) {
-        TRY(matrix_rsub_empty(output, mask, optimizations))
+        TRY(matrix_rsub_empty(output, mask, optimizations));
         return GrB_SUCCESS;
     }
 
@@ -1452,7 +1470,7 @@ GrB_Info matrix_rsub_lazy(Matrix *output, Matrix *mask, int8_t optimizations) {
 
 GrB_Info matrix_rsub_block(Matrix *output, Matrix *mask, int8_t optimizations) {
     if (!(optimizations & OPT_BLOCK)) {
-        TRY(matrix_rsub_lazy(output, mask, optimizations))
+        TRY(matrix_rsub_lazy(output, mask, optimizations));
         return GrB_SUCCESS;
     }
 
@@ -1503,7 +1521,7 @@ GrB_Info CFL_rsub(Matrix *output, Matrix *mask, int8_t optimizations) {
     TRY(CFL_matrix_update(mask));
     TRY(CFL_matrix_update(output));
 
-    TRY(matrix_rsub_block(output, mask, optimizations))
+    TRY(matrix_rsub_block(output, mask, optimizations));
 
     TRY(CFL_matrix_update(output));
     return GrB_SUCCESS;
@@ -1513,7 +1531,7 @@ GrB_Info CFL_dup(Matrix *output, Matrix *input, int8_t optimizations) {
     TRY(CFL_matrix_update(output));
     TRY(CFL_matrix_update(input));
 
-    TRY(matrix_dup_block(output, input, optimizations))
+    TRY(matrix_dup_block(output, input, optimizations));
 
     TRY(CFL_matrix_update(output));
     return GrB_SUCCESS;
@@ -1522,7 +1540,7 @@ GrB_Info CFL_dup(Matrix *output, Matrix *input, int8_t optimizations) {
 GrB_Info CFL_clear(Matrix *A, int8_t optimizations) {
     TRY(CFL_matrix_update(A));
 
-    TRY(matrix_clear_empty(A, optimizations))
+    TRY(matrix_clear_empty(A, optimizations));
 
     TRY(CFL_matrix_update(A));
     return GrB_SUCCESS;

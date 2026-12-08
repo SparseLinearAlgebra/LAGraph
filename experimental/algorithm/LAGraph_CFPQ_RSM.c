@@ -72,6 +72,13 @@ static int check_inputs(const RSM *rsm, const GrB_Matrix *graph, const GrB_Index
     return GrB_SUCCESS;
 }
 
+// Initial capacity of the Tuples buffer and the Support hash table.
+#define TUPLES_INIT_CAP 64
+// Growth factor applied when either structure runs out of room.
+#define TUPLES_GROW_FACTOR 2
+// The Support hash table is resized once its load reaches 3/4 of capacity.
+#define SUPPORT_MAX_LOAD_DENOM 4
+
 typedef struct
 {
     GrB_Index *row, *col;
@@ -79,57 +86,57 @@ typedef struct
     GrB_Index count, capacity;
 } Tuples;
 
-static void free_tuples(Tuples *t)
+static void free_tuples(Tuples *tup)
 {
-    FREE(t->row);
-    FREE(t->col);
-    FREE(t->value);
+    FREE(tup->row);
+    FREE(tup->col);
+    FREE(tup->value);
 }
 
 // Reserve space for an entire batch. On error the owner releases all arrays,
 // including any that have already grown.
-static int reserve_more(Tuples *t, GrB_Index extra, char *msg)
+static int reserve_more(Tuples *tup, GrB_Index extra, char *msg)
 {
-    const size_t limit = SIZE_MAX / sizeof *t->row;
-    if (extra > limit - t->count)
+    const size_t limit = SIZE_MAX / sizeof *tup->row;
+    if (extra > limit - tup->count)
         return GrB_OUT_OF_MEMORY;
-    GrB_Index needed = t->count + extra;
-    if (needed <= t->capacity)
+    GrB_Index needed = tup->count + extra;
+    if (needed <= tup->capacity)
         return GrB_SUCCESS;
 
-    GrB_Index capacity = t->capacity == 0 ? 64 : t->capacity;
+    GrB_Index capacity = tup->capacity == 0 ? TUPLES_INIT_CAP : tup->capacity;
     while (capacity < needed)
-        capacity = capacity <= limit / 2 ? 2 * capacity : needed;
+        capacity = capacity <= limit / TUPLES_GROW_FACTOR ? TUPLES_GROW_FACTOR * capacity : needed;
 
-    LG_TRY(LAGraph_Realloc((void **)&t->row, capacity, t->capacity, sizeof *t->row, msg));
-    LG_TRY(LAGraph_Realloc((void **)&t->col, capacity, t->capacity, sizeof *t->col, msg));
-    LG_TRY(LAGraph_Realloc((void **)&t->value, capacity, t->capacity, sizeof *t->value, msg));
-    t->capacity = capacity;
+    LG_TRY(LAGraph_Realloc((void **)&tup->row, capacity, tup->capacity, sizeof *tup->row, msg));
+    LG_TRY(LAGraph_Realloc((void **)&tup->col, capacity, tup->capacity, sizeof *tup->col, msg));
+    LG_TRY(LAGraph_Realloc((void **)&tup->value, capacity, tup->capacity, sizeof *tup->value, msg));
+    tup->capacity = capacity;
     return GrB_SUCCESS;
 }
 
-static void append_tuple(Tuples *t, GrB_Index row, GrB_Index col)
+static void append_tuple(Tuples *tup, GrB_Index row, GrB_Index col)
 {
-    t->row[t->count] = row;
-    t->col[t->count] = col;
-    t->value[t->count] = true;
-    ++t->count;
+    tup->row[tup->count] = row;
+    tup->col[tup->count] = col;
+    tup->value[tup->count] = true;
+    ++tup->count;
 }
 
-static int read_tuples(Tuples *t, GrB_Matrix matrix, char *msg)
+static int read_tuples(Tuples *tup, GrB_Matrix matrix, char *msg)
 {
     GrB_Index count;
     GRB_TRY(GrB_Matrix_nvals(&count, matrix));
-    t->count = 0;
-    LG_TRY(reserve_more(t, count, msg));
-    GRB_TRY(GrB_Matrix_extractTuples_BOOL(t->row, t->col, t->value, &count, matrix));
-    t->count = count;
+    tup->count = 0;
+    LG_TRY(reserve_more(tup, count, msg));
+    GRB_TRY(GrB_Matrix_extractTuples_BOOL(tup->row, tup->col, tup->value, &count, matrix));
+    tup->count = count;
     return GrB_SUCCESS;
 }
 
-static int build_from_tuples(GrB_Matrix matrix, const Tuples *t, char *msg)
+static int build_from_tuples(GrB_Matrix matrix, const Tuples *tup, char *msg)
 {
-    GRB_TRY(GrB_Matrix_build_BOOL(matrix, t->row, t->col, t->value, t->count, GrB_LOR));
+    GRB_TRY(GrB_Matrix_build_BOOL(matrix, tup->row, tup->col, tup->value, tup->count, GrB_LOR));
     return GrB_SUCCESS;
 }
 
@@ -157,11 +164,13 @@ static size_t support_slot(const Support *s, GrB_Index key)
 
 static int add_support(Support *s, GrB_Index key, char *msg)
 {
-    if (s->count >= s->capacity - s->capacity / 4)
+    if (s->count >= s->capacity - s->capacity / SUPPORT_MAX_LOAD_DENOM)
     {
-        if (s->capacity > SIZE_MAX / 2)
+        if (s->capacity > SIZE_MAX / TUPLES_GROW_FACTOR)
             return GrB_OUT_OF_MEMORY;
-        Support grown = {.count = s->count, .capacity = s->capacity ? 2 * s->capacity : 64};
+        Support grown = {.count = s->count,
+                         .capacity = s->capacity ? TUPLES_GROW_FACTOR * s->capacity
+                                                 : TUPLES_INIT_CAP};
         LG_TRY(ALLOC(grown.keys, grown.capacity));
         memset(grown.keys, 0xff, grown.capacity * sizeof *grown.keys);
         for (size_t i = 0; i < s->capacity; ++i)

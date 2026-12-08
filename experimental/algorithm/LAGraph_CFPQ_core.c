@@ -1,7 +1,7 @@
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \
         LAGraph_Free((void **)&nnzs, NULL);                                              \
-        LAGraph_Free((void **)&T, NULL);                                                 \
+        LAGraph_Free((void **)&nonterm_matrices, NULL);                                  \
         LAGraph_Free((void **)&t_empty_flags, NULL);                                     \
         LAGraph_Free((void **)&eps_rules, NULL);                                         \
         LAGraph_Free((void **)&term_rules, NULL);                                        \
@@ -10,9 +10,9 @@
 
 #define LG_FREE_ALL                                                                      \
     {                                                                                    \
-        if (T != NULL) {                                                                 \
+        if (nonterm_matrices != NULL) {                                                  \
             for (int64_t i = 0; i < nonterms_count; i++) {                               \
-                GrB_free(&T[i]);                                                         \
+                GrB_free(&nonterm_matrices[i]);                                          \
             }                                                                            \
         }                                                                                \
                                                                                          \
@@ -30,7 +30,7 @@
 // the terminal and epsilon rules into the matrices. See
 // LAGraph_CFL_cfpq_internal.h for the full contract.
 GrB_Info LAGraph_CFL_cfpq_setup_seeded(
-    GrB_Matrix *T,
+    GrB_Matrix *nonterm_matrices,
     bool *t_empty_flags,
     size_t *eps_rules, size_t *eps_rules_count,
     size_t *term_rules, size_t *term_rules_count,
@@ -43,16 +43,18 @@ GrB_Info LAGraph_CFL_cfpq_setup_seeded(
     const CFL_Semiring *semiring,
     char *msg)
 {
-#if LAGRAPH_SUITESPARSE
+#if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
+    return (GrB_NOT_IMPLEMENTED);
+#else
     GrB_Scalar false_scalar = NULL;
     GrB_Matrix identity_matrix = NULL;
     GrB_Vector v_diag = NULL;
     GrB_Index n = 0;
     GrB_Info info;
 
-// Frees the helper's own temporaries. The caller-owned arrays (T,
-// t_empty_flags, rule-index arrays, including any partially created T[i]
-// matrices) are freed by the caller.
+// Frees the helper's own temporaries. The caller-owned arrays
+// (nonterm_matrices, t_empty_flags, rule-index arrays, including any
+// partially created nonterm_matrices[i] matrices) are freed by the caller.
 #define FREE_SETUP_WORK()                                                                \
     {                                                                                    \
         GrB_free(&false_scalar);                                                         \
@@ -75,7 +77,7 @@ GrB_Info LAGraph_CFL_cfpq_setup_seeded(
 
     // Create nonterms matrices
     for (int64_t i = 0; i < nonterms_count; i++) {
-        SETUP_TRY(GrB_Matrix_new(&T[i], semiring->type, n, n));
+        SETUP_TRY(GrB_Matrix_new(&nonterm_matrices[i], semiring->type, n, n));
         t_empty_flags[i] = true;
     }
 
@@ -92,17 +94,18 @@ GrB_Info LAGraph_CFL_cfpq_setup_seeded(
             continue;
         }
         // The init_path index-op is invoked over the UNION of the sparsity
-        // patterns of T and the adjacency matrix. At positions where T already
-        // has an entry but this rule's edge does not exist, the op would write
-        // the bottom value; accumulating with the semiring's add keeps the
-        // existing entry (bottom is the additive identity). Without this, a
-        // nonterminal with several terminal rules would lose the entries of
-        // the rules seeded earlier.
+        // patterns of nonterm_matrices and the adjacency matrix. At positions
+        // where nonterm_matrices already has an entry but this rule's edge does
+        // not exist, the op would write the bottom value; accumulating with the
+        // semiring's add keeps the existing entry (bottom is the additive
+        // identity). Without this, a nonterminal with several terminal rules
+        // would lose the entries of the rules seeded earlier.
         GrB_BinaryOp acc_op =
             t_empty_flags[term_rule.nonterm] ? GrB_NULL : semiring->add;
-        GxB_eWiseUnion(T[term_rule.nonterm], GrB_NULL, acc_op, semiring->init_path,
-                       T[term_rule.nonterm], semiring->bottom_scalar,
-                       adj_matrices[term_rule.prod_A], false_scalar, GrB_NULL);
+        GxB_eWiseUnion(nonterm_matrices[term_rule.nonterm], GrB_NULL, acc_op,
+                       semiring->init_path, nonterm_matrices[term_rule.nonterm],
+                       semiring->bottom_scalar, adj_matrices[term_rule.prod_A],
+                       false_scalar, GrB_NULL);
 
         t_empty_flags[term_rule.nonterm] = false;
     }
@@ -116,9 +119,10 @@ GrB_Info LAGraph_CFL_cfpq_setup_seeded(
     for (int64_t i = 0; i < *eps_rules_count; i++) {
         LAGraph_rule_WCNF eps_rule = rules[eps_rules[i]];
         GrB_BinaryOp acc_op = t_empty_flags[eps_rule.nonterm] ? GrB_NULL : semiring->add;
-        GxB_eWiseUnion(T[eps_rule.nonterm], GrB_NULL, acc_op, semiring->init_path,
-                       T[eps_rule.nonterm], semiring->bottom_scalar, identity_matrix,
-                       false_scalar, GrB_NULL);
+        GxB_eWiseUnion(nonterm_matrices[eps_rule.nonterm], GrB_NULL, acc_op,
+                       semiring->init_path, nonterm_matrices[eps_rule.nonterm],
+                       semiring->bottom_scalar, identity_matrix, false_scalar,
+                       GrB_NULL);
 
         t_empty_flags[eps_rule.nonterm] = false;
     }
@@ -127,8 +131,6 @@ GrB_Info LAGraph_CFL_cfpq_setup_seeded(
 #undef FREE_SETUP_WORK
 #undef SETUP_TRY
     return GrB_SUCCESS;
-#else
-    return (GrB_NOT_IMPLEMENTED);
 #endif
 }
 
@@ -164,10 +166,12 @@ GrB_Info LAGraph_CFPQ_core(
     char *msg                       // Message string for error reporting.
 ) {
 
-#if LAGRAPH_SUITESPARSE
+#if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
+    return (GrB_NOT_IMPLEMENTED);
+#else
     // Declare workspace and clear the msg string, if not NULL
-    GrB_Matrix *T = NULL;
-    bool *t_empty_flags = NULL; // t_empty_flags[i] == true <=> T[i] is empty
+    GrB_Matrix *nonterm_matrices = NULL;
+    bool *t_empty_flags = NULL; // t_empty_flags[i] == true <=> nonterm_matrices[i] is empty
     uint64_t *nnzs = NULL;
     LG_CLEAR_MSG;
 
@@ -176,7 +180,7 @@ GrB_Info LAGraph_CFPQ_core(
     size_t *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
     size_t *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
 
-    LG_TRY(LAGraph_Calloc((void **)&T, nonterms_count, sizeof(GrB_Matrix), msg));
+    LG_TRY(LAGraph_Calloc((void **)&nonterm_matrices, nonterms_count, sizeof(GrB_Matrix), msg));
     LG_TRY(LAGraph_Calloc((void **)&t_empty_flags, nonterms_count, sizeof(bool), msg));
     LG_TRY(LAGraph_Calloc((void **)&eps_rules, rules_count, sizeof(size_t), msg));
     LG_TRY(LAGraph_Calloc((void **)&term_rules, rules_count, sizeof(size_t), msg));
@@ -187,7 +191,7 @@ GrB_Info LAGraph_CFPQ_core(
     LG_ASSERT_MSG(outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
     LG_ASSERT_MSG(semiring != NULL, GrB_NULL_POINTER, "The semiring cannot be null.");
 
-    LG_TRY(LAGraph_CFL_cfpq_setup_seeded(T, t_empty_flags,
+    LG_TRY(LAGraph_CFL_cfpq_setup_seeded(nonterm_matrices, t_empty_flags,
                                          eps_rules, &eps_rules_count,
                                          term_rules, &term_rules_count,
                                          bin_rules, &bin_rules_count,
@@ -209,13 +213,16 @@ GrB_Info LAGraph_CFPQ_core(
 
             GrB_BinaryOp acc_op =
                 t_empty_flags[bin_rule.nonterm] ? GrB_NULL : semiring->add;
-            GRB_TRY(GrB_mxm(T[bin_rule.nonterm], GrB_NULL, acc_op, semiring->semiring,
-                            T[bin_rule.prod_A], T[bin_rule.prod_B], GrB_NULL))
+            GRB_TRY(GrB_mxm(nonterm_matrices[bin_rule.nonterm], GrB_NULL, acc_op,
+                            semiring->semiring, nonterm_matrices[bin_rule.prod_A],
+                            nonterm_matrices[bin_rule.prod_B], GrB_NULL))
 
             GrB_Index new_nnz;
-            GRB_TRY(semiring->get_nvals(&new_nnz, T[bin_rule.nonterm]));
-            if (new_nnz != 0)
+            GRB_TRY(semiring->get_nvals(&new_nnz, nonterm_matrices[bin_rule.nonterm],
+                                        semiring->context));
+            if (new_nnz != 0) {
                 t_empty_flags[bin_rule.nonterm] = false;
+            }
 
             changed = changed || (nnzs[bin_rule.nonterm] != new_nnz);
             nnzs[bin_rule.nonterm] = new_nnz;
@@ -223,12 +230,10 @@ GrB_Info LAGraph_CFPQ_core(
     }
 
     for (int64_t i = 0; i < nonterms_count; i++) {
-        outputs[i] = T[i];
+        outputs[i] = nonterm_matrices[i];
     }
 
     LG_FREE_WORK;
     return GrB_SUCCESS;
-#else
-    return (GrB_NOT_IMPLEMENTED);
 #endif
 }

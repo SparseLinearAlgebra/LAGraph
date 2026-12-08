@@ -1,9 +1,9 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_reachability.c: Context-Free Language Reachability Matrix-Based
-// Algorithm
+// LAGraph_CFL_reachability_adv.c: Context-Free Language Reachability
+// Matrix-Based Algorithm
 // ------------------------------------------------------------------------------
 //
-// LAGraph, (c) 2019-2024 by The LAGraph Contributors, All Rights Reserved.
+// LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
 // SPDX-License-Identifier: BSD-2-Clause
 
 // Contributed by Ilhom Kombaev, Semyon Grigoriev, St. Petersburg State University.
@@ -270,9 +270,9 @@ GrB_Info LAGraph_CFL_reachability_adv(
 
         if (!found_null) {
             ADD_TO_MSG("Adjacency matrices with these indexes are null: ");
-            ADD_TO_MSG("%ld", i);
+            ADD_TO_MSG("%zu", i);
         } else {
-            ADD_TO_MSG(", %ld", i);
+            ADD_TO_MSG(", %zu", i);
         }
 
         found_null = true;
