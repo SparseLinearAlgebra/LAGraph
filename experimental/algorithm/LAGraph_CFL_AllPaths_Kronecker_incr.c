@@ -1,3 +1,59 @@
+//------------------------------------------------------------------------------
+// LAGraph_CFL_AllPaths_Kronecker_incr.c: Context-Free Language All Paths via
+// Kronecker Product (incremental transitive closure)
+//------------------------------------------------------------------------------
+//
+// LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
+// SPDX-License-Identifier: BSD-2-Clause
+
+// Contributed by Arthur Kulik (@Mamontyonok), South Ural State University;
+// Ilhom Kombaev (@homka122), Semyon Grigoriev (@gsvgit), St. Petersburg State
+// University.
+
+//------------------------------------------------------------------------------
+
+// Code is based on the "A matrix-based CFPQ algorithm" described in the
+// following paper: * Rustam Azimov, Semyon Grigorev, "Context-Free Path
+// Querying Using Linear Algebra", URL:
+// https://disser.spbu.ru/files/2022/disser_azimov.pdf
+
+//------------------------------------------------------------------------------
+// Algorithm overview
+//
+// Same Kronecker-product formulation as LAGraph_CFL_AllPaths_Kronecker (see
+// that file for the combined-state space, the setup, and the ANY/PAIR
+// semiring), but the search is organized as an incremental transitive
+// closure instead of a multi-source BFS:
+//
+//   - Closure is the transitive closure of the combined transitions (the
+//     terminal transitions plus every macro-transition discovered so far).
+//   - Each outer iteration:
+//     1. Frontier = DeltaM \ Closure, plus the compositions Closure * DeltaM
+//        not yet in Closure (GrB_DESC_RSC / GrB_DESC_SC); Closure |= Frontier.
+//        Then close Closure under the new transitions by repeatedly
+//        computing NextFrontier = Frontier * Closure \ Closure until the
+//        frontier is empty.
+//     2. for every nonterminal nt, extract the rows of Closure belonging to
+//        nt's start state (row_block) and compute delta = row_block *
+//        final_sel[nt] masked against outputs[nt] (GrB_DESC_RSC): the new
+//        (v -> v') pairs accepted by nt. Add delta to outputs[nt] and the
+//        macro-transitions kron(nonterminal_matrices[nt], delta) to DeltaM.
+//     3. stop when DeltaM is empty; otherwise merge DeltaM into adj_work and
+//        repeat.
+//
+// Because Closure is transitively closed, the rows of nt's start state
+// already contain every combined state reachable from it, so the accepted
+// pairs are read off directly from Closure (all source vertices at once).
+//
+// Example:
+//
+// Graph:          0 --a--> 1 --b--> 2
+// RSM for S -> aSb | ab:  q0 --a--> q1, q1 --S--> q1, q1 --b--> q2 (final).
+// Query from source 0: the combined states (q0, 0) -> (q1, 1) -> (q2, 2)
+// are reached, so outputs[S] = {(0, 2)} (the word "ab").
+//
+//------------------------------------------------------------------------------
+
 #define LG_FREE_WORK                                                         \
 {                                                                            \
     GrB_free (&identity_matrix);                                             \
@@ -80,6 +136,11 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
 
     while (true)
     {
+        // Step 1: bring the new transitions (DeltaM) into the closure.
+        // Frontier = DeltaM \ Closure (RSC = replace + structure of the mask
+        // + complement of the mask), plus the compositions Closure * DeltaM
+        // not yet in Closure (SC = structure of the mask + complement of the
+        // mask, accumulating into Frontier).
         GRB_TRY(GrB_assign(Frontier, Closure, NULL, DeltaM, GrB_ALL,
             kronecker_dim, GrB_ALL, kronecker_dim, GrB_DESC_RSC));
         GRB_TRY(GrB_mxm(Frontier, Closure, GxB_ANY_BOOL, GxB_ANY_PAIR_BOOL,
@@ -87,6 +148,9 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
         GRB_TRY(GxB_eWiseUnion(Closure, NULL, NULL, GxB_ANY_BOOL, Closure,
             false_scalar, Frontier, false_scalar, NULL));
 
+        // Close Closure under the new transitions: repeatedly extend it by
+        // one multiplication with the current frontier until nothing new is
+        // found.
         GrB_Index frontier_nvals;
         GRB_TRY(GrB_Matrix_nvals(&frontier_nvals, Frontier));
         while (frontier_nvals > 0)
@@ -102,14 +166,22 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
             GRB_TRY(GrB_Matrix_nvals(&frontier_nvals, Frontier));
         }
 
+        // Step 2: read off the (v -> v') pairs each nonterminal accepts in
+        // this iteration, and turn them into new macro-transitions.
         GRB_TRY(GrB_Matrix_clear(DeltaM));
         for (int64_t nt = 0; nt < nt_count; ++nt)
         {
+            // row_block: the rows of Closure belonging to nt's start state
+            // (one row per source vertex); because Closure is transitively
+            // closed, they contain every combined state reachable from
+            // (start_states[nt], v).
             GrB_Index s = rsm->start_states[nt];
             GrB_Index rows[2] = { s * g_dim, (s + 1) * g_dim - 1 };
             GRB_TRY(GrB_Matrix_extract(row_block, NULL, NULL, Closure, rows,
                 GxB_RANGE, GrB_ALL, kronecker_dim, NULL));
 
+            // delta = row_block * final_sel[nt]: the (v -> v') pairs
+            // accepted by nt; RSC keeps only pairs not yet in outputs[nt].
             GRB_TRY(GrB_mxm(delta, outputs[nt], NULL, GxB_ANY_PAIR_BOOL,
                 row_block, final_sel[nt], GrB_DESC_RSC));
 
@@ -117,6 +189,8 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
             GRB_TRY(GrB_Matrix_nvals(&delta_nvals, delta));
             if (delta_nvals > 0)
             {
+                // Remember the accepted pairs and add the corresponding
+                // macro-transitions to DeltaM.
                 GRB_TRY(GxB_eWiseUnion(outputs[nt], NULL, NULL, GxB_ANY_BOOL,
                     outputs[nt], false_scalar, delta, false_scalar, NULL));
                 GRB_TRY(GrB_kronecker(DeltaM, NULL, GxB_ANY_BOOL,
@@ -125,6 +199,8 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
             }
         }
 
+        // Step 3: stop when no new macro-transitions appeared; otherwise
+        // merge them into adj_work and repeat.
         GrB_Index new_edges;
         GRB_TRY(GrB_Matrix_nvals(&new_edges, DeltaM));
         if (new_edges == 0) break;

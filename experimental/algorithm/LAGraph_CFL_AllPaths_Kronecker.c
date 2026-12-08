@@ -1,3 +1,71 @@
+//------------------------------------------------------------------------------
+// LAGraph_CFL_AllPaths_Kronecker.c: Context-Free Language All Paths via
+// Kronecker Product (multi-source BFS)
+//------------------------------------------------------------------------------
+//
+// LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
+// SPDX-License-Identifier: BSD-2-Clause
+
+// Contributed by Arthur Kulik (@Mamontyonok), South Ural State University;
+// Ilhom Kombaev (@homka122), Semyon Grigoriev (@gsvgit), St. Petersburg State
+// University.
+
+//------------------------------------------------------------------------------
+
+// Code is based on the "A matrix-based CFPQ algorithm" described in the
+// following paper: * Rustam Azimov, Semyon Grigorev, "Context-Free Path
+// Querying Using Linear Algebra", URL:
+// https://disser.spbu.ru/files/2022/disser_azimov.pdf
+
+//------------------------------------------------------------------------------
+// Algorithm overview
+//
+// The query is answered on the Kronecker (tensor) product of the RSM state
+// space and the graph vertex space: a combined state is a pair (q, v) of an
+// RSM state q and a graph vertex v, stored as row q*g_dim + v of a
+// kronecker_dim-by-kronecker_dim matrix (kronecker_dim = r_dim * g_dim).
+//
+// The combined transition matrix adj_work is built in the setup as the sum
+// over terminals t of kron(rsm->terminal_matrices[t], adj_matrices[t]): a
+// terminal transition q -> q' labeled t moves (q, v) to (q', v') whenever
+// v -> v' is a t-edge of the graph. Nonterminals are not in adj_work
+// initially; they are added as the query discovers the pairs they accept
+// (below). A nonterminal whose start state is final accepts the empty word,
+// so its transitions kron(nonterminal_matrices[nt], I) are added to adj_work
+// up front and outputs[nt] starts as the identity.
+//
+// The main loop is a multi-source BFS over combined states. Frontier and
+// Reach have one row per (nonterminal, source vertex) pair; row nt*g_dim + s
+// tracks the combined states reached from the initial configuration
+// (start_states[nt], s). Each sweep:
+//   1. for every nonterminal nt, extract the frontier rows of nt (row_block)
+//      and compute delta = row_block * final_sel[nt] under ANY/PAIR, masked
+//      against outputs[nt] (GrB_DESC_RSC): the new (v -> v') pairs accepted
+//      by nt in this sweep. Add delta to outputs[nt] and the macro-
+//      transitions kron(nonterminal_matrices[nt], delta) to DeltaM: an entry
+//      (q, v) -> (q', v') means "call nt at (q, v), accept v -> v', return
+//      to q' at v'".
+//   2. advance the frontier along the known transitions:
+//      NextFrontier = (Frontier * adj_work) restricted to states not in
+//      Reach (GrB_DESC_RSC), then add (Reach * DeltaM) restricted to states
+//      not in Reach (GrB_DESC_SC): a new macro-transition may be entered
+//      from any already-reached state, not only from the current frontier.
+//   3. Reach |= NextFrontier; swap Frontier and NextFrontier.
+// Sweeps stop when the frontier is empty.
+//
+// All operations use the Boolean ANY/PAIR semiring: ANY (OR) combines the
+// alternative ways to reach a combined state, PAIR (AND) combines the two
+// factors of a concatenation.
+//
+// Example:
+//
+// Graph:          0 --a--> 1 --b--> 2
+// RSM for S -> aSb | ab:  q0 --a--> q1, q1 --S--> q1, q1 --b--> q2 (final).
+// Query from source 0: the combined states (q0, 0) -> (q1, 1) -> (q2, 2)
+// are reached, so outputs[S] = {(0, 2)} (the word "ab").
+//
+//------------------------------------------------------------------------------
+
 #define LG_FREE_WORK                                                         \
 {                                                                            \
     GrB_free (&identity_matrix);                                             \
@@ -340,13 +408,20 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
     GRB_TRY (GrB_Matrix_nvals (&frontier_nvals, Frontier));
     while (frontier_nvals > 0)
     {
+        // Step 1: discover the (v -> v') pairs each nonterminal accepts in
+        // this sweep, and turn them into macro-transitions.
         GRB_TRY (GrB_Matrix_clear (DeltaM));
         for (int64_t nt = 0; nt < nt_count; ++nt)
         {
+            // row_block: the frontier rows belonging to nt (one row per
+            // source vertex).
             GrB_Index rows [2] = { nt * g_dim, (nt + 1) * g_dim - 1 };
             GRB_TRY (GrB_Matrix_extract (row_block, NULL, NULL, Frontier, rows,
                 GxB_RANGE, GrB_ALL, kronecker_dim, NULL));
 
+            // delta = row_block * final_sel[nt]: the (v -> v') pairs accepted
+            // by nt in this sweep; RSC keeps only pairs not yet in
+            // outputs[nt].
             GRB_TRY (GrB_mxm (delta, outputs [nt], NULL, GxB_ANY_PAIR_BOOL,
                 row_block, final_sel [nt], GrB_DESC_RSC));
 
@@ -354,6 +429,8 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
             GRB_TRY (GrB_Matrix_nvals (&delta_nvals, delta));
             if (delta_nvals > 0)
             {
+                // Remember the accepted pairs and add the corresponding
+                // macro-transitions to DeltaM.
                 GRB_TRY (GxB_eWiseUnion (outputs [nt], NULL, NULL, GxB_ANY_BOOL,
                     outputs [nt], false_scalar, delta, false_scalar, NULL));
                 GRB_TRY (GrB_kronecker (DeltaM, NULL, GxB_ANY_BOOL,
@@ -362,6 +439,9 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
             }
         }
 
+        // Step 2: advance the frontier along the known transitions, keeping
+        // only combined states not in Reach (RSC = replace + structure of
+        // the mask + complement of the mask).
         GRB_TRY (GrB_mxm (NextFrontier, Reach, NULL, GxB_ANY_PAIR_BOOL,
             Frontier, adj_work, GrB_DESC_RSC));
 
@@ -369,12 +449,17 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
         GRB_TRY (GrB_Matrix_nvals (&new_edges, DeltaM));
         if (new_edges > 0)
         {
+            // Also advance along the new macro-transitions, from any reached
+            // state (SC = structure of the mask + complement of the mask,
+            // accumulating into NextFrontier). Merge them into adj_work so
+            // later sweeps can traverse them as ordinary transitions.
             GRB_TRY (GrB_mxm (NextFrontier, Reach, GxB_ANY_BOOL,
                 GxB_ANY_PAIR_BOOL, Reach, DeltaM, GrB_DESC_SC));
             GRB_TRY (GxB_eWiseUnion (adj_work, NULL, NULL, GxB_ANY_BOOL,
                 adj_work, false_scalar, DeltaM, false_scalar, NULL));
         }
 
+        // Step 3: mark the new states as reached and make them the frontier.
         GRB_TRY (GxB_eWiseUnion (Reach, NULL, NULL, GxB_ANY_BOOL, Reach,
             false_scalar, NextFrontier, false_scalar, NULL));
 

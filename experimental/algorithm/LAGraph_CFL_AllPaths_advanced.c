@@ -1,3 +1,52 @@
+//------------------------------------------------------------------------------
+// LAGraph_CFL_AllPaths_advanced.c: Context-Free Language All Paths Algorithm
+// (advanced, two-phase variant)
+//------------------------------------------------------------------------------
+//
+// LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
+// SPDX-License-Identifier: BSD-2-Clause
+
+// Contributed by Daniil Litvyakov (@DanyaLitva), South Ural State University;
+// Ilhom Kombaev (@homka122), Semyon Grigoriev (@gsvgit), St. Petersburg State
+// University.
+
+//------------------------------------------------------------------------------
+
+// Code is based on the "A matrix-based CFPQ algorithm" described in the
+// following paper: * Rustam Azimov, Semyon Grigorev, "Context-Free Path
+// Querying Using Linear Algebra", URL:
+// https://disser.spbu.ru/files/2022/disser_azimov.pdf
+
+//------------------------------------------------------------------------------
+// Algorithm overview
+//
+// Two-phase variant of the all-paths CFPQ algorithm. Phase 1 (this file)
+// computes, for every symbol, the closed Boolean reachability matrix with
+// LAGraph_CFL_reachability_adv (nonterminals) or uses the raw adjacency
+// matrix (terminals). Phase 2 (the main loop below) decorates these closed
+// relations with the intermediate-vertex data:
+//   - terminal rule nt -> a:  all_paths[nt] |= adj[a] (each edge becomes a
+//     path with no intermediate vertices);
+//   - epsilon rule nt -> eps: all_paths[nt] |= I (the identity: a path from
+//     a vertex to itself);
+//   - binary rule nt -> AB:   all_paths[nt] |= reach[A] * reach[B] under the
+//     AllPaths semiring: for every split vertex k, the A-path i -> k and the
+//     B-path k -> j are concatenated into the nt-path i -> j.
+// Because the phase-1 matrices are closed and fixed for the duration of
+// phase 2, a single pass over the rules suffices (no fixpoint).
+//
+// Each output entry is an AllPathsElem: the sorted list of intermediate
+// vertices of the paths between the pair (for a single path, the one middle
+// vertex; for several, the array of middle vertices).
+//
+// Example:
+//
+// Graph:          0 --a--> 1 --b--> 2
+// Grammar:        S -> aB | a,  B -> b | eps
+// outputs[S] = { (0, 1) via "a", (0, 2) via "ab" (intermediate vertex 1) }.
+//
+//------------------------------------------------------------------------------
+
 #define LG_FREE_WORK \
 { \
     if (outputs_reachability != NULL) { \
@@ -389,6 +438,13 @@ GrB_Info LAGraph_CFL_AllPaths_adv(
         }
     }
 
+    // Single pass over the binary rules: the inputs reachability_matrices
+    // are precomputed and fixed for the duration of this loop (closed
+    // Boolean reachability for nonterminals, raw adjacency for terminals),
+    // so no fixpoint iteration is needed. Each rule nt -> AB contributes, in
+    // one multiplication under the AllPaths semiring, every (i, j) pair with
+    // an A-path i -> k and a B-path k -> j for all split vertices k; the
+    // contributions of different rules are accumulated with AllPaths_add.
     for (size_t i = 0; i < bin_rules_count; i++) {
         LAGraph_rule_EWCNF bin_rule = new_rules[bin_rules[i]];
 

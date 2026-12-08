@@ -3,11 +3,11 @@
 // Optimized Context-Free Language Reachability Matrix-Based Algorithm
 //------------------------------------------------------------------------------
 //
-// LAGraph, (c) 2019-2025 by The LAGraph Contributors, All Rights Reserved.
+// LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
 // SPDX-License-Identifier: BSD-2-Clause
 
-// Contributed by Vlasenco Daniel, Ilhom Kombaev, Semyon Grigoriev, St. Petersburg State
-// University.
+// Contributed by Daniel Vlasenko (@spislaqo), Ilhom Kombaev (@homka122),
+// Semyon Grigoriev (@gsvgit), St. Petersburg State University.
 
 //------------------------------------------------------------------------------
 
@@ -868,6 +868,9 @@ GrB_Info CFL_matrix_free(Matrix **matrix_p) {
 
 // mxm operations
 
+// Boolean reachability product: ANY (OR) combines the alternative
+// intermediate vertices, PAIR (AND) requires both halves of the
+// concatenation to hold.
 GrB_Info matrix_mxm(Matrix *output, Matrix *first, Matrix *second, bool accum,
                     bool swap) {
     Matrix *left = swap ? second : first;
@@ -1401,6 +1404,11 @@ GrB_Info matrix_wise_block(Matrix *output, Matrix *first, Matrix *second, bool a
 
 // rsub methods
 
+// Set difference: output := output \ mask. GrB_eWiseAdd(C, Mask, accum, op,
+// A, B, desc) computes C<Mask> = accum(C, A op B); with RSC (replace +
+// structure of the mask + complement of the mask) the effective mask is
+// ~struct(mask), so only the entries of output that are structurally absent
+// from mask survive (ANY(output, output) = output).
 GrB_Info matrix_rsub(Matrix *output, Matrix *mask) {
     TRY(GrB_eWiseAdd(output->base, mask->base, GrB_NULL, GxB_ANY_BOOL, output->base,
                      output->base, GrB_DESC_RSC));

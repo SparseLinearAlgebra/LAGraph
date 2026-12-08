@@ -1,3 +1,21 @@
+//------------------------------------------------------------------------------
+// LAGraph_CFL_extract_single_path_internal.c: Context-Free Language Single Path
+// Extraction (internal recursive helper)
+//------------------------------------------------------------------------------
+//
+// LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
+// SPDX-License-Identifier: BSD-2-Clause
+
+// Contributed by Ekaterina Tenyaeva (@b08lsoai), Ilhom Kombaev (@homka122),
+// Semyon Grigoriev (@gsvgit), St. Petersburg State University.
+
+//------------------------------------------------------------------------------
+
+// Code is based on the "A matrix-based CFPQ algorithm" described in the
+// following paper: * Rustam Azimov, Semyon Grigorev, "Context-Free Path
+// Querying Using Linear Algebra", URL:
+// https://disser.spbu.ru/files/2022/disser_azimov.pdf
+
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \
         LAGraph_Free((void **)&eps_rules, NULL);                                         \
@@ -152,6 +170,12 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
                 continue;
             }
 
+            // Recursion-depth bound: the height-compliance check above enforces
+            // index.height == max(indexB.height, indexC.height) + 1, so each
+            // recursive call descends to a strictly smaller derivation height.
+            // The depth therefore equals the minimum derivation-tree height for
+            // (nonterm, start, end): finite and well-founded, but potentially
+            // large for grammars with tall derivations (deep recursion follows).
             Path left, right;
             // If didn't find the path, try the other rules.
             if ((info = LAGraph_CFL_extract_single_path_internal(

@@ -2,7 +2,7 @@
 // LAGraph_CFPQ_RSM_blocked: block-matrix CFPQ via RSM
 //------------------------------------------------------------------------------
 
-// LAGraph, (c) 2019-2025 by The LAGraph Contributors, All Rights Reserved.
+// LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
 // SPDX-License-Identifier: BSD-2-Clause
 //
 // For additional details (including references to third party source code and
@@ -11,7 +11,14 @@
 // funding and support from the U.S. Government (see Acknowledgments.txt file).
 // DM22-0790
 
+// Contributed by Viacheslav Davletshin (@Zestria), Ilhom Kombaev (@homka122),
+// Semyon Grigoriev (@gsvgit), St. Petersburg State University.
+
 //------------------------------------------------------------------------------
+//
+// Extends the linear-algebra approach to path querying presented in:
+// Georgiy Belyanin, Semyon Grigoriev, Rodion Suvorov, "Single-Source Regular
+// Path Querying in Terms of Linear Algebra", arXiv:2412.10287.
 //
 // This is a C / GraphBLAS port of the python-graphblas "lacfpq_blocked"
 // algorithm.  Every Python loop over RSM states and transitions is replaced by
@@ -90,6 +97,12 @@
 // helper macros / functions
 //------------------------------------------------------------------------------
 
+// Minimal error handler for the file-scope helpers below. It deliberately
+// returns the code without touching msg or freeing workspace: the helpers have
+// no `msg` parameter and are compiled before this file's LG_FREE_ALL is
+// redefined to reference the entry function's locals, so the house GRB_TRY /
+// LG_TRY macros (which expand LG_ERROR_MSG and LG_FREE_ALL) cannot be used
+// here. Callers wrap these helpers in GRB_TRY, which reports and frees.
 #define H_TRY(expr)                                                                                \
     {                                                                                              \
         GrB_Info _hi = (expr);                                                                     \
@@ -641,6 +654,9 @@ GrB_Info LAGraph_CFPQ_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
                 buf_rows[k] = s_A * V + buf_idx[k];
                 buf_cols[k] = buf_idx[k];
             }
+            // clear is intentional: GxB_Matrix_build_Scalar accumulates into
+            // the existing contents, so the scratch is emptied before
+            // rebuilding it from this sweep's active vertices.
             GRB_TRY(GrB_Matrix_clear(inject));
             GRB_TRY(GxB_Matrix_build_Scalar(inject, buf_rows, buf_cols, true_scalar, nv));
 

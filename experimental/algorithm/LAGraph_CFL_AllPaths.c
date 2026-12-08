@@ -1,3 +1,21 @@
+//------------------------------------------------------------------------------
+// LAGraph_CFL_AllPaths.c: Context-Free Language All Paths Algorithm
+//------------------------------------------------------------------------------
+//
+// LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
+// SPDX-License-Identifier: BSD-2-Clause
+
+// Contributed by Daniil Litvyakov (@DanyaLitva), South Ural State University;
+// Ilhom Kombaev (@homka122), Semyon Grigoriev (@gsvgit), St. Petersburg State
+// University.
+
+//------------------------------------------------------------------------------
+
+// Code is based on the "A matrix-based CFPQ algorithm" described in the
+// following paper: * Rustam Azimov, Semyon Grigorev, "Context-Free Path
+// Querying Using Linear Algebra", URL:
+// https://disser.spbu.ru/files/2022/disser_azimov.pdf
+
 #define LG_FREE_WORK \
 { \
     if (mode == LAGRAPH_CFL_ALLPATHS_MODE_POSTPROCESSING) { \
@@ -247,7 +265,18 @@ typedef struct {
     GrB_Monoid monoid;
 } AllPaths_nvals_context;
 
-//A function that replaces GrB_Matrix_nvals in Reachability to check if new vertices have been added to the matrix.
+// Change detector for the AllPaths fixpoint loop (passed as CFL_Semiring.get_nvals).
+//
+// Unlike the PathIndex case, a plain entry count (GrB_Matrix_nvals) is NOT a
+// valid change detector here: AllPathsElem elements are sets of witness paths,
+// so an existing entry can grow (gain new intermediate vertices) without the
+// matrix gaining a new entry. This function instead sums the per-entry path
+// counts (the "n" field) over the whole matrix via a GrB_reduce, so any value
+// growth is observed as a change.
+//
+// Cost: one full GrB_reduce per call, i.e. O(nnz) per binary rule per sweep.
+// This is paid only while the fixpoint is still changing, and is the price of
+// correct convergence detection for set-valued elements.
 static GrB_Info get_nvals_all_paths(GrB_Index *nvals, const GrB_Matrix A, void *context)
 {
     AllPaths_nvals_context *ctx = (AllPaths_nvals_context *)context;
@@ -278,6 +307,29 @@ static GrB_Info get_nvals_all_paths(GrB_Index *nvals, const GrB_Matrix A, void *
     return GrB_SUCCESS;
 }
 
+// LAGraph_CFL_AllPaths: All-Pairs Context-Free Language Path Information
+//
+// Computes, for every nonterminal, the matrix of all witness paths whose edge
+// labels form a word derivable from that nonterminal.
+//
+// Example:
+//
+// Graph:
+// ┌───┐   ┌───┐   ┌───┐   ┌───┐   ┌───┐
+// │ 0 ├───► 1 ├───► 2 ├───► 3 ├───► 4 │
+// └───┘ a └─┬─┘ a └─▲─┘ b └───┘ b └───┘
+//           │       │
+//           │ ┌───┐ │
+//          a└─► 5 ├─┘b
+//             └───┘
+//
+// Grammar: S -> aSb | ab
+//
+// outputs[S](1, 3) holds the witness path 1 -> 2 -> 3 (intermediate vertex 2),
+// and outputs[S](1, 2) holds 1 -> 5 -> 2 (intermediate vertex 5): both spell
+// "ab", which is in the language. (1, 4) is absent because "abb"/"abbb" are
+// not. For a recursive rule such as S -> aSb, the stored intermediates capture
+// every nesting level of the derivation.
 GrB_Info LAGraph_CFL_AllPaths(
     // Output
     GrB_Matrix *outputs, // Array of matrices containing results.
@@ -489,6 +541,11 @@ GrB_Info LAGraph_CFL_AllPaths(
         for (size_t i = 0; i < nonterms_count; i++)
         {
             outputs[i] = nonterm_matrices[i];
+            // Materialize before handing the matrices to the caller: the
+            // fixpoint loop leaves them with possibly-deferred operations
+            // pending, and each AllPathsElem owns a dynamically allocated
+            // array that the caller will read by iterating the matrix. Waiting
+            // to MATERIALIZE guarantees every element is in its final state.
             GrB_Matrix_wait(outputs[i], GrB_MATERIALIZE);
         }
     } // End of postprocessing mode

@@ -1951,8 +1951,9 @@ GrB_Info LAGraph_CFL_reachability_adv
 // Parameters:
 //   outputs: (output) array of symbols_amount matrices, allocated by the
 //              caller (LAGraph_Calloc); the function allocates the matrices.
-//              Slots for symbols that are not nonterminals are NULL. The
-//              caller frees them via LAGraph_CFL_AllPaths_adv_free_outputs.
+//              All slots are allocated; slots for terminals remain empty.
+//              The caller frees them via
+//              LAGraph_CFL_AllPaths_adv_free_outputs.
 //   all_paths_ptr_t: (output) the GrB_Type of the matrix elements
 //              (AllPathsElem), created by this function. Must outlive the
 //              output matrices; freed by LAGraph_CFL_AllPaths_adv_free_outputs.

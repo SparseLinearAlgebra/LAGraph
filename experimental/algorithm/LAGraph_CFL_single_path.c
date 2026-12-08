@@ -1,3 +1,20 @@
+//------------------------------------------------------------------------------
+// LAGraph_CFL_single_path.c: Context-Free Language Single Path Algorithm
+//------------------------------------------------------------------------------
+//
+// LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
+// SPDX-License-Identifier: BSD-2-Clause
+
+// Contributed by Ekaterina Tenyaeva (@b08lsoai), Ilhom Kombaev (@homka122),
+// Semyon Grigoriev (@gsvgit), St. Petersburg State University.
+
+//------------------------------------------------------------------------------
+
+// Code is based on the "A matrix-based CFPQ algorithm" described in the
+// following paper: * Rustam Azimov, Semyon Grigorev, "Context-Free Path
+// Querying Using Linear Algebra", URL:
+// https://disser.spbu.ru/files/2022/disser_azimov.pdf
+
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \
         GrB_free(&bottom_scalar);                                                        \
@@ -189,6 +206,11 @@ GrB_Info LAGraph_CFL_single_path(
 
     // Release a stale type from a previous call (the caller is expected to
     // pass a NULL handle; see LAGraph_CFL_AllPaths for the same idiom).
+    //
+    // Ownership on error: once GrB_Type_new succeeds, *path_index_t is set and
+    // is NOT released by this function's error path (LG_FREE_WORK frees only
+    // the semiring objects). If a later step fails, the caller must still free
+    // *path_index_t before reusing the handle.
     GrB_free(path_index_t);
     GRB_TRY(GrB_Type_new(path_index_t, sizeof(PathIndex)));
     GrB_Type PathIndex_type = *path_index_t;
@@ -229,6 +251,10 @@ GrB_Info LAGraph_CFL_single_path(
                              .mult = PathIndex_mult,
                              .init_path = PathIndex_set,
                              .bottom_scalar = bottom_scalar,
+                             // Entry-count change detection: sound for PathIndex because
+                             // every entry is created exactly once at its minimum height
+                             // and never updated (proof at the fixpoint loop in
+                             // LAGraph_CFPQ_core).
                              .get_nvals = path_index_nvals};
     LG_TRY(LAGraph_CFPQ_core(outputs, adj_matrices, terms_count, nonterms_count, rules,
                              rules_count, &semiring, msg));

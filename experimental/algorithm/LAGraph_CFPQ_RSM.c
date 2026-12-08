@@ -1,3 +1,49 @@
+//------------------------------------------------------------------------------
+// LAGraph_CFPQ_RSM.c: Context-Free Path Querying via Recursive State Machines
+//------------------------------------------------------------------------------
+//
+// LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
+// SPDX-License-Identifier: BSD-2-Clause
+
+// Contributed by Viacheslav Davletshin (@Zestria), Ilhom Kombaev (@homka122),
+// Semyon Grigoriev (@gsvgit), St. Petersburg State University.
+
+//------------------------------------------------------------------------------
+
+// Extends the linear-algebra approach to path querying presented in:
+// Georgiy Belyanin, Semyon Grigoriev, Rodion Suvorov, "Single-Source Regular
+// Path Querying in Terms of Linear Algebra", arXiv:2412.10287.
+
+//------------------------------------------------------------------------------
+// Algorithm overview
+//
+// The CFG is first converted to a recursive state machine (RSM): a finite
+// state machine augmented with "boxes" (one per nonterminal) that can be
+// entered and exited recursively. A configuration is a pair (state, vertex):
+// the RSM state and the graph vertex currently being read.
+//
+// The query is a worklist over configurations. The frontier holds the
+// configurations discovered in the previous sweep; each sweep
+//   1. follows terminal transitions (follow_terminals),
+//   2. follows box entries / calls (follow_calls),
+//   3. follows box exits / returns (follow_returns),
+// and advances the frontier to the newly reached configurations. Sweeps stop
+// when the frontier is empty. A vertex is reachable if the start nonterminal's
+// box summary relates a source vertex to it.
+//
+// All transitions are applied with the Boolean ANY/PAIR semiring: ANY (OR)
+// combines alternative ways to reach a configuration, PAIR (AND) combines the
+// two halves of a concatenation (see the per-site comments).
+//
+// Example:
+//
+// Graph:          0 --a--> 1 --b--> 2
+// RSM for S -> aSb | ab:  q0 --a--> q1, q1 --S--> q1, q1 --b--> q2 (final).
+// Query from source 0: the configurations (q0, 0) -> (q1, 1) -> (q2, 2)
+// are reached, so 2 is reachable via the word "ab".
+//
+//------------------------------------------------------------------------------
+
 #include "LAGraphX.h"
 #include "LG_internal.h"
 
@@ -79,6 +125,8 @@ static int check_inputs(const RSM *rsm, const GrB_Matrix *graph, const GrB_Index
 // The Support hash table is resized once its load reaches 3/4 of capacity.
 #define SUPPORT_MAX_LOAD_DENOM 4
 
+// Dynamic array of (row, col, value) tuples: shuttles entries between
+// GraphBLAS matrices and flat buffers (read_tuples / build_from_tuples).
 typedef struct
 {
     GrB_Index *row, *col;
@@ -201,12 +249,16 @@ typedef struct
     Tuples input; // dual frontier entries gathered this sweep
 } Family;
 
+// One transition assigned to a family: the owning family and the transition's
+// local index within that family.
 typedef struct
 {
     Family *family;
     GrB_Index local;
 } Member;
 
+// Transitions of one graph label that belong to no family; applied
+// individually, grouped by label.
 typedef struct
 {
     GrB_Matrix transitions;
@@ -215,6 +267,8 @@ typedef struct
     GrB_Index count;
 } OrdinaryLabel;
 
+// Precomputed plan for applying all terminal transitions in one sweep: the
+// batched families plus the ordinary (per-label) transitions.
 typedef struct
 {
     Family *families;
@@ -246,6 +300,8 @@ static void free_plan(TerminalPlan *plan)
     FREE(plan->ordinary);
 }
 
+// One RSM terminal transition (label, from-state, to-state) and the family it
+// was claimed into (member.family == NULL if it stays on the ordinary path).
 typedef struct
 {
     GrB_Index label, from, to;
@@ -253,12 +309,15 @@ typedef struct
     bool claimed; // oversized families stay together on the ordinary path
 } Transition;
 
+// CSR-style index of transitions grouped by a state (source or destination).
 typedef struct
 {
     GrB_Index *offsets, *ids;
     GrB_Index branching_states;
 } StateIndex;
 
+// A state eligible to anchor a family: dual (group by destination) or forward
+// (group by source), with its branching degree (used to order the selection).
 typedef struct
 {
     bool dual;
@@ -355,6 +414,7 @@ static void finish_offsets(GrB_Index *offsets, GrB_Index *cursor, GrB_Index Q)
     }
 }
 
+// Indexes transitions into a StateIndex (CSR grouped by state).
 static int index_transitions(StateIndex *index, const Transition *tr, GrB_Index count, GrB_Index Q,
                              bool dual, GrB_Index *cursor, char *msg)
 {
@@ -446,6 +506,9 @@ static int build_family(Family *f, Setup *s, const GrB_Index *ids, GrB_Index cou
     return GrB_SUCCESS;
 }
 
+// Selects which terminal transitions to batch into families: greedily claims
+// branching states (highest degree first) as family anchors and builds each
+// family's incidence matrix.
 static int select_families(TerminalPlan *plan, Setup *s, GrB_Index total, GrB_Index Q, GrB_Index V,
                            const GrB_Matrix *graph, char *msg)
 {
@@ -503,6 +566,8 @@ static int select_families(TerminalPlan *plan, Setup *s, GrB_Index total, GrB_In
     return GrB_SUCCESS;
 }
 
+// Builds the per-source-state index of dual-family members (dual_offsets /
+// dual_members), so apply_dual can route a frontier entry to the right families.
 static int index_dual_members(TerminalPlan *plan, Setup *s, GrB_Index total, GrB_Index Q, char *msg)
 {
     if (s->dual_count == 0)
@@ -526,6 +591,8 @@ static int index_dual_members(TerminalPlan *plan, Setup *s, GrB_Index total, GrB
     return GrB_SUCCESS;
 }
 
+// Groups the transitions that belong to no family by graph label into
+// OrdinaryLabel entries (applied individually during a sweep).
 static int build_ordinary_labels(TerminalPlan *plan, Setup *s, const RSM *rsm,
                                  const GrB_Matrix *graph, char *msg)
 {
@@ -556,6 +623,9 @@ static int build_ordinary_labels(TerminalPlan *plan, Setup *s, const RSM *rsm,
     return GrB_SUCCESS;
 }
 
+// Builds the TerminalPlan: collects every terminal transition, optionally
+// selects batched families (when batch_terminal_transitions is set), and groups
+// the remaining transitions by graph label.
 static int build_plan(TerminalPlan *plan, Setup *s, const RSM *rsm, const GrB_Matrix *graph,
                       GrB_Index V, bool batch_terminal_transitions, char *msg)
 {
@@ -582,6 +652,8 @@ typedef struct
     bool empty;
 } Accumulator;
 
+// Merges a freshly computed product into the accumulator: the first nonempty
+// product becomes the accumulator by exchanging handles; later ones are OR'd in.
 static int merge_product(Accumulator *acc, char *msg)
 {
     GrB_Index count;
@@ -601,6 +673,10 @@ static int merge_product(Accumulator *acc, char *msg)
     return GrB_SUCCESS;
 }
 
+// Computes left*right under the Boolean ANY/PAIR semiring and merges the
+// result into the accumulator. ANY/PAIR is the existential-reachability
+// semiring: ANY (OR) combines the alternative intermediate vertices, PAIR (AND)
+// requires both halves of the concatenation to hold.
 static int add_product(Accumulator *acc, GrB_Matrix left, GrB_Matrix right, char *msg)
 {
     GRB_TRY(GrB_mxm(acc->product, NULL, NULL, GxB_ANY_PAIR_BOOL, left, right, NULL));
@@ -721,11 +797,17 @@ static int scatter_family(Query *q, const Family *f, GrB_Matrix product, char *m
         }
         t->row[k] += state * q->V;
     }
+    // clear is intentional: build_from_tuples (GrB_Matrix_build) accumulates
+    // into the existing contents, so the scratch must be emptied first to
+    // rebuild it from the fresh tuple list (the descriptor idiom does not apply
+    // to tuple build).
     GRB_TRY(GrB_Matrix_clear(q->acc.product));
     LG_TRY(build_from_tuples(q->acc.product, t, msg));
     return merge_product(&q->acc, msg);
 }
 
+// Applies a forward family: routes the frontier row of the anchor state through
+// the family's incidence matrix and scatters the result back.
 static int apply_forward(Query *q, Family *f, char *msg)
 {
     GrB_Index V = q->V;
@@ -769,6 +851,8 @@ static int apply_dual(Query *q, char *msg)
         Tuples *input = &f->input;
         if (input->count == 0)
             continue;
+        // clear is intentional: build_from_tuples accumulates, so the operand
+        // scratch is emptied before rebuilding it from this sweep's input.
         GRB_TRY(GrB_Matrix_clear(f->operand));
         LG_TRY(build_from_tuples(f->operand, input, msg));
         input->count = 0;
@@ -793,6 +877,8 @@ static int reset_shifted(Query *q, char *msg)
     return GrB_SUCCESS;
 }
 
+// Applies all terminal transitions (batched families plus ordinary per-label
+// transitions) to the current frontier, accumulating the results.
 static int follow_terminals(Query *q, char *msg)
 {
     TerminalPlan *plan = &q->terminals;
@@ -857,6 +943,9 @@ static int collect_calls(Query *q, GrB_Index start, char *msg)
     return GrB_SUCCESS;
 }
 
+// Follows box entries (calls): for each nonterminal, shifts the frontier by its
+// transition matrix, collects the call sites, applies already-known summaries,
+// and records the waiting callers for future returns.
 static int follow_calls(Query *q, char *msg)
 {
     Tuples *calls = &q->call_tuples;
@@ -883,6 +972,8 @@ static int follow_calls(Query *q, char *msg)
         }
         LG_TRY(reset_shifted(q, msg));
     }
+    // clear is intentional: build_from_tuples accumulates, so the calls matrix
+    // is emptied before rebuilding it from this sweep's collected calls.
     GRB_TRY(GrB_Matrix_clear(q->calls));
     if (calls->count > 0)
         LG_TRY(build_from_tuples(q->calls, calls, msg));
@@ -946,6 +1037,9 @@ static int advance_frontier(Query *q, char *msg)
     return GrB_SUCCESS;
 }
 
+// Main worklist loop: repeatedly sweeps terminals, calls, and returns until the
+// frontier is empty, then extracts the reachable vertices from the start
+// nonterminal's box summary.
 static GrB_Info run_query(Query *q, GrB_Vector *reachable, char *msg)
 {
     for (;;)
