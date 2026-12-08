@@ -1,0 +1,363 @@
+//------------------------------------------------------------------------------
+// LG_CFL_test_impl.c: shared test infrastructure for the CFL-r (CFPQ)
+// algorithms. Implementation of LG_CFL_test.h.
+//
+// Named "_impl" (rather than LG_CFL_test.c) so that the test-source glob in
+// CMakeLists.txt ("*_test.c") does not try to build it as a standalone test
+// executable; it belongs to the lagraphxtest library (the "LG_*.c" glob).
+//------------------------------------------------------------------------------
+//
+// LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
+// SPDX-License-Identifier: BSD-2-Clause
+
+#include "LG_CFL_test.h"
+#include "LG_internal.h"
+
+//------------------------------------------------------------------------------
+// LG_CFL_build_adj_matrices / LG_CFL_build_adj_matrices_joint
+//------------------------------------------------------------------------------
+
+// Core builder: total_matrices matrices, edges of label t placed at
+// adj_matrices[offset + t].
+static GrB_Info LG_CFL_build_adj_matrices_impl(const LG_CFL_graph *graph, int32_t offset,
+                                               int32_t total_matrices,
+                                               GrB_Matrix **adj_matrices, char *msg)
+{
+    LG_ASSERT(graph != NULL, GrB_NULL_POINTER);
+    LG_ASSERT(adj_matrices != NULL, GrB_NULL_POINTER);
+    LG_ASSERT(graph->n_labels > 0, GrB_INVALID_VALUE);
+    LG_ASSERT(offset >= 0 && total_matrices >= offset + graph->n_labels, GrB_INVALID_VALUE);
+
+    LAGraph_Calloc((void **)adj_matrices, total_matrices, sizeof(GrB_Matrix), msg);
+    if (*adj_matrices == NULL)
+    {
+        return GrB_OUT_OF_MEMORY;
+    }
+
+    for (int32_t t = 0; t < total_matrices; t++)
+    {
+        GRB_TRY(GrB_Matrix_new(&(*adj_matrices)[t], GrB_BOOL, graph->n, graph->n));
+    }
+
+    for (size_t e = 0; e < graph->n_edges; e++)
+    {
+        const LG_CFL_edge edge = graph->edges[e];
+        LG_ASSERT_MSG(edge.label >= 0 && edge.label < graph->n_labels, GrB_INVALID_VALUE,
+                      "edge label out of range");
+        LG_ASSERT_MSG(edge.from < graph->n && edge.to < graph->n, GrB_INVALID_VALUE,
+                      "edge endpoint out of range");
+        GRB_TRY(GrB_Matrix_setElement_BOOL((*adj_matrices)[offset + edge.label], true,
+                                            edge.from, edge.to));
+    }
+
+    return GrB_SUCCESS;
+}
+
+GrB_Info LG_CFL_build_adj_matrices(const LG_CFL_graph *graph, GrB_Matrix **adj_matrices,
+                                   char *msg)
+{
+    return LG_CFL_build_adj_matrices_impl(graph, 0, graph->n_labels, adj_matrices, msg);
+}
+
+GrB_Info LG_CFL_build_adj_matrices_joint(const LG_CFL_graph *graph, int32_t term_offset,
+                                         int32_t total_matrices, GrB_Matrix **adj_matrices,
+                                         char *msg)
+{
+    return LG_CFL_build_adj_matrices_impl(graph, term_offset, total_matrices, adj_matrices,
+                                          msg);
+}
+
+void LG_CFL_free_adj_matrices(GrB_Matrix *adj_matrices, int32_t n_matrices)
+{
+    if (adj_matrices == NULL)
+    {
+        return;
+    }
+    for (int32_t t = 0; t < n_matrices; t++)
+    {
+        GrB_free(&adj_matrices[t]);
+    }
+    LAGraph_Free((void **)&adj_matrices, NULL);
+}
+
+//------------------------------------------------------------------------------
+// LG_CFL_init_outputs / LG_CFL_free_outputs
+//------------------------------------------------------------------------------
+
+GrB_Info LG_CFL_init_outputs(GrB_Matrix **outputs, int32_t nonterms_count, char *msg)
+{
+    LG_ASSERT(outputs != NULL, GrB_NULL_POINTER);
+    LG_ASSERT(nonterms_count > 0, GrB_INVALID_VALUE);
+
+    LAGraph_Calloc((void **)outputs, nonterms_count, sizeof(GrB_Matrix), msg);
+    if (*outputs == NULL)
+    {
+        return GrB_OUT_OF_MEMORY;
+    }
+
+    return GrB_SUCCESS;
+}
+
+void LG_CFL_free_outputs(GrB_Matrix *outputs, int32_t nonterms_count)
+{
+    if (outputs == NULL)
+    {
+        return;
+    }
+    for (int32_t i = 0; i < nonterms_count; i++)
+    {
+        GrB_free(&outputs[i]);
+    }
+    LAGraph_Free((void **)&outputs, NULL);
+}
+
+//------------------------------------------------------------------------------
+// LG_CFL_build_rsm / LG_CFL_free_rsm
+//------------------------------------------------------------------------------
+
+GrB_Info LG_CFL_build_rsm(const LG_CFL_rsm *spec, RSM **rsm, char *msg)
+{
+    LG_ASSERT(spec != NULL, GrB_NULL_POINTER);
+    LG_ASSERT(rsm != NULL, GrB_NULL_POINTER);
+    LG_ASSERT(spec->state_count <= 64, GrB_INVALID_VALUE); // final_masks is a uint64_t
+
+    LAGraph_Calloc((void **)rsm, 1, sizeof(RSM), msg);
+    if (*rsm == NULL)
+    {
+        return GrB_OUT_OF_MEMORY;
+    }
+
+    RSM *r = *rsm;
+    r->state_count = spec->state_count;
+    r->terminal_count = (GrB_Index)spec->terminal_count;
+    r->nonterminal_count = (GrB_Index)spec->nonterminal_count;
+    r->start_nonterminal = spec->start_nonterminal;
+
+    LAGraph_Calloc((void **)&r->terminal_matrices, spec->terminal_count, sizeof(GrB_Matrix),
+                   msg);
+    LAGraph_Calloc((void **)&r->nonterminal_matrices, spec->nonterminal_count,
+                   sizeof(GrB_Matrix), msg);
+    LAGraph_Calloc((void **)&r->start_states, spec->nonterminal_count, sizeof(GrB_Index), msg);
+    LAGraph_Calloc((void **)&r->final_states, spec->nonterminal_count, sizeof(GrB_Vector), msg);
+    if (r->terminal_matrices == NULL || r->nonterminal_matrices == NULL ||
+        r->start_states == NULL || r->final_states == NULL)
+    {
+        LG_CFL_free_rsm(r);
+        *rsm = NULL;
+        return GrB_OUT_OF_MEMORY;
+    }
+
+    for (int32_t t = 0; t < spec->terminal_count; t++)
+    {
+        GRB_TRY(GrB_Matrix_new(&r->terminal_matrices[t], GrB_BOOL, spec->state_count,
+                               spec->state_count));
+    }
+    for (int32_t nt = 0; nt < spec->nonterminal_count; nt++)
+    {
+        GRB_TRY(GrB_Matrix_new(&r->nonterminal_matrices[nt], GrB_BOOL, spec->state_count,
+                               spec->state_count));
+        GRB_TRY(GrB_Vector_new(&r->final_states[nt], GrB_BOOL, spec->state_count));
+        r->start_states[nt] = spec->start_states[nt];
+        for (GrB_Index s = 0; s < spec->state_count; s++)
+        {
+            if ((spec->final_masks[nt] >> s) & 1)
+            {
+                GRB_TRY(GrB_Vector_setElement_BOOL(r->final_states[nt], true, s));
+            }
+        }
+    }
+
+    for (size_t i = 0; i < spec->n_transitions; i++)
+    {
+        const LG_CFL_rsm_transition tr = spec->transitions[i];
+        if (tr.kind == 0)
+        {
+            GRB_TRY(GrB_Matrix_setElement_BOOL(r->terminal_matrices[tr.sym], true, tr.from,
+                                               tr.to));
+        }
+        else
+        {
+            GRB_TRY(GrB_Matrix_setElement_BOOL(r->nonterminal_matrices[tr.sym], true, tr.from,
+                                               tr.to));
+        }
+    }
+
+    return GrB_SUCCESS;
+}
+
+void LG_CFL_free_rsm(RSM *rsm)
+{
+    if (rsm == NULL)
+    {
+        return;
+    }
+    if (rsm->terminal_matrices != NULL)
+    {
+        for (GrB_Index i = 0; i < rsm->terminal_count; i++)
+        {
+            GrB_free(&rsm->terminal_matrices[i]);
+        }
+        LAGraph_Free((void **)&rsm->terminal_matrices, NULL);
+    }
+    if (rsm->nonterminal_matrices != NULL)
+    {
+        for (GrB_Index i = 0; i < rsm->nonterminal_count; i++)
+        {
+            GrB_free(&rsm->nonterminal_matrices[i]);
+        }
+        LAGraph_Free((void **)&rsm->nonterminal_matrices, NULL);
+    }
+    if (rsm->final_states != NULL)
+    {
+        for (GrB_Index i = 0; i < rsm->nonterminal_count; i++)
+        {
+            GrB_free(&rsm->final_states[i]);
+        }
+        LAGraph_Free((void **)&rsm->final_states, NULL);
+    }
+    LAGraph_Free((void **)&rsm->start_states, NULL);
+    LAGraph_Free((void **)&rsm, NULL);
+}
+
+//------------------------------------------------------------------------------
+// result checkers
+//------------------------------------------------------------------------------
+
+bool LG_CFL_check_pairs(GrB_Matrix M, const GrB_Index *rows, const GrB_Index *cols,
+                        size_t n_expected, char *msg)
+{
+    GrB_Index nvals = 0;
+    if (GrB_Matrix_nvals(&nvals, M) != GrB_SUCCESS)
+    {
+        return false;
+    }
+    if (nvals != (GrB_Index)n_expected)
+    {
+        LG_ERROR_MSG("expected %" PRIu64 " pairs, got %" PRIu64, (uint64_t)n_expected, nvals);
+        return false;
+    }
+
+    GrB_Index *got_rows = NULL, *got_cols = NULL;
+    bool *got_vals = NULL;
+    LAGraph_Malloc((void **)&got_rows, nvals, sizeof(GrB_Index), msg);
+    LAGraph_Malloc((void **)&got_cols, nvals, sizeof(GrB_Index), msg);
+    LAGraph_Malloc((void **)&got_vals, nvals, sizeof(bool), msg);
+    if (got_rows == NULL || got_cols == NULL || got_vals == NULL)
+    {
+        LAGraph_Free((void **)&got_rows, NULL);
+        LAGraph_Free((void **)&got_cols, NULL);
+        LAGraph_Free((void **)&got_vals, NULL);
+        return false;
+    }
+
+    GrB_Index n = nvals;
+    GrB_Info info = GrB_Matrix_extractTuples_BOOL(got_rows, got_cols, got_vals, &n, M);
+    if (info != GrB_SUCCESS)
+    {
+        LAGraph_Free((void **)&got_rows, NULL);
+        LAGraph_Free((void **)&got_cols, NULL);
+        LAGraph_Free((void **)&got_vals, NULL);
+        return false;
+    }
+
+    bool ok = true;
+    for (size_t e = 0; e < n_expected; e++)
+    {
+        bool found = false;
+        for (GrB_Index k = 0; k < n; k++)
+        {
+            if (got_rows[k] == rows[e] && got_cols[k] == cols[e])
+            {
+                found = true;
+                break;
+            }
+        }
+        if (!found)
+        {
+            LG_ERROR_MSG("expected pair (%" PRIu64 ", %" PRIu64 ") is missing", rows[e],
+                         cols[e]);
+            ok = false;
+            break;
+        }
+    }
+
+    LAGraph_Free((void **)&got_rows, NULL);
+    LAGraph_Free((void **)&got_cols, NULL);
+    LAGraph_Free((void **)&got_vals, NULL);
+    return ok;
+}
+
+bool LG_CFL_check_nnz(GrB_Matrix M, GrB_Index n_expected, char *msg)
+{
+    GrB_Index nvals = 0;
+    if (GrB_Matrix_nvals(&nvals, M) != GrB_SUCCESS)
+    {
+        return false;
+    }
+    if (nvals != n_expected)
+    {
+        LG_ERROR_MSG("expected %" PRIu64 " entries, got %" PRIu64, n_expected, nvals);
+        return false;
+    }
+    return true;
+}
+
+char *LG_CFL_bool_matrix_to_str(GrB_Matrix M, char *msg)
+{
+    GrB_Index nvals = 0;
+    if (GrB_Matrix_nvals(&nvals, M) != GrB_SUCCESS)
+    {
+        return NULL;
+    }
+
+    GrB_Index *rows = NULL, *cols = NULL;
+    bool *vals = NULL;
+    LAGraph_Malloc((void **)&rows, nvals, sizeof(GrB_Index), msg);
+    LAGraph_Malloc((void **)&cols, nvals, sizeof(GrB_Index), msg);
+    LAGraph_Malloc((void **)&vals, nvals, sizeof(bool), msg);
+    if (rows == NULL || cols == NULL || vals == NULL)
+    {
+        LAGraph_Free((void **)&rows, NULL);
+        LAGraph_Free((void **)&cols, NULL);
+        LAGraph_Free((void **)&vals, NULL);
+        return NULL;
+    }
+
+    // Force row-major storage so extractTuples iterates in row-major order
+    // regardless of the storage format the algorithm left the matrix in.
+    GrB_set(M, GrB_ROWMAJOR, GrB_STORAGE_ORIENTATION_HINT);
+
+    GrB_Index n = nvals;
+    if (GrB_Matrix_extractTuples_BOOL(rows, cols, vals, &n, M) != GrB_SUCCESS)
+    {
+        LAGraph_Free((void **)&rows, NULL);
+        LAGraph_Free((void **)&cols, NULL);
+        LAGraph_Free((void **)&vals, NULL);
+        return NULL;
+    }
+
+    // Each pair renders as at most "(18446744073709551615, 18446744073709551615)"
+    // (43 chars) plus one separating space.
+    char *str = NULL;
+    LAGraph_Malloc((void **)&str, 1 + (size_t)n * 44, sizeof(char), msg);
+    if (str == NULL)
+    {
+        LAGraph_Free((void **)&rows, NULL);
+        LAGraph_Free((void **)&cols, NULL);
+        LAGraph_Free((void **)&vals, NULL);
+        return NULL;
+    }
+
+    str[0] = '\0';
+    for (GrB_Index i = 0; i < n; i++)
+    {
+        sprintf(str + strlen(str), i == 0 ? "(%" PRIu64 ", %" PRIu64 ")"
+                                          : " (%" PRIu64 ", %" PRIu64 ")",
+                rows[i], cols[i]);
+    }
+
+    LAGraph_Free((void **)&rows, NULL);
+    LAGraph_Free((void **)&cols, NULL);
+    LAGraph_Free((void **)&vals, NULL);
+    return str;
+}
