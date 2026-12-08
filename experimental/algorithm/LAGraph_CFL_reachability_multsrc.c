@@ -223,8 +223,9 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
             // M[i, j] == 1 => A[j, j] == 1
             GRB_TRY(
                 GrB_vxm(a, GrB_NULL, GrB_NULL, GxB_ANY_PAIR_BOOL, ones_vec, M, GrB_NULL));
-            GrB_Matrix_free(&A);
-            GRB_TRY(GrB_Matrix_diag(&A, a, 0));
+            // GxB_Matrix_diag clears A before building the diagonal, so the
+            // matrix created before the loop is reused on every iteration.
+            GRB_TRY(GxB_Matrix_diag(A, a, 0, GrB_NULL));
             GRB_TRY(GrB_eWiseAdd(src_reach_matrices[bin_rule.prod_B], GrB_NULL, GrB_NULL, GxB_ANY_BOOL,
                                  src_reach_matrices[bin_rule.prod_B], A, GrB_NULL));
 

@@ -402,9 +402,10 @@ GrB_Info LAGraph_CFL_reachability_adv(
 
         for (size_t k = 0; k < active_symbols_count; k++) {
             size_t i = active_symbols[k];
-            TRY_I(CFL_matrix_free(&temp_matrices[i]));
-            TRY_I(CFL_matrix_create(&temp_matrices[i], matrices[i]->nrows,
-                                    matrices[i]->ncols));
+            // temp_matrices are non-lazy (CFL_matrix_create), so CFL_clear
+            // resets all of their storage; this avoids a free/recreate cycle
+            // per active symbol per iteration.
+            TRY_I(CFL_clear(temp_matrices[i], optimizations));
         }
 
         for (size_t i = 0; i < bin_rules_count; i++) {

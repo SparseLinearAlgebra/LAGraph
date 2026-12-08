@@ -275,6 +275,13 @@ typedef struct
     Candidate *candidates;
     GrB_Index dual_count;
     Tuples entries, incidence;
+    // Edge-list cache for build_family: members of a family often share a
+    // graph label, so each distinct label is extracted once and reused. The
+    // storage persists across family calls (arrays keep their capacity);
+    // label_cache_count is reset per call.
+    GrB_Index *label_cache;
+    Tuples *tuple_cache;
+    GrB_Index label_cache_count, label_cache_capacity;
 } Setup;
 
 static void free_setup(Setup *s)
@@ -289,6 +296,10 @@ static void free_setup(Setup *s)
     FREE(s->candidates);
     free_tuples(&s->entries);
     free_tuples(&s->incidence);
+    for (GrB_Index c = 0; c < s->label_cache_capacity; ++c)
+        free_tuples(&s->tuple_cache[c]);
+    FREE(s->label_cache);
+    FREE(s->tuple_cache);
 }
 
 static int collect_transitions(Setup *s, const RSM *rsm, const GrB_Matrix *graph, char *msg)
@@ -377,13 +388,42 @@ static int compare_candidates(const void *left, const void *right)
 static int build_family(Family *f, Setup *s, const GrB_Index *ids, GrB_Index count,
                         const GrB_Matrix *graph, GrB_Index V, GrB_Index width, char *msg)
 {
-    Tuples *inc = &s->incidence, *edges = &s->entries;
+    Tuples *inc = &s->incidence;
     inc->count = 0;
+    if (s->label_cache_capacity < count)
+    {
+        // Realloc keeps the old arrays intact on failure, so free_setup can
+        // still release them; the fresh tail is zeroed for the same reason.
+        LG_TRY(LAGraph_Realloc((void **)&s->label_cache, count, s->label_cache_capacity,
+            sizeof(GrB_Index), msg));
+        LG_TRY(LAGraph_Realloc((void **)&s->tuple_cache, count, s->label_cache_capacity,
+            sizeof(Tuples), msg));
+        memset(s->tuple_cache + s->label_cache_capacity, 0,
+            (count - s->label_cache_capacity) * sizeof(Tuples));
+        s->label_cache_capacity = count;
+    }
+    s->label_cache_count = 0;
     for (GrB_Index m = 0; m < count; ++m)
     {
         Transition *tr = &s->transitions[ids[m]];
         tr->member = (Member){f, m};
-        LG_TRY(read_tuples(edges, graph[tr->label], msg));
+        GrB_Index slot = s->label_cache_count;
+        for (GrB_Index c = 0; c < s->label_cache_count; ++c)
+        {
+            if (s->label_cache[c] == tr->label)
+            {
+                slot = c;
+                break;
+            }
+        }
+        if (slot == s->label_cache_count)
+        {
+            s->label_cache[s->label_cache_count] = tr->label;
+            s->tuple_cache[s->label_cache_count] = (Tuples){0};
+            LG_TRY(read_tuples(&s->tuple_cache[s->label_cache_count], graph[tr->label], msg));
+            ++s->label_cache_count;
+        }
+        const Tuples *edges = &s->tuple_cache[slot];
         LG_TRY(reserve_more(inc, edges->count, msg));
         for (GrB_Index k = 0; k < edges->count; ++k)
         {
