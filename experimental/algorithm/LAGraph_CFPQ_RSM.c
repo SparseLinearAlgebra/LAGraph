@@ -479,7 +479,9 @@ static int build_family(Family *f, Setup *s, const GrB_Index *ids, GrB_Index cou
         if (slot == s->label_cache_count)
         {
             s->label_cache[s->label_cache_count] = tr->label;
-            s->tuple_cache[s->label_cache_count] = (Tuples){0};
+            // read_tuples resets count and reuses the slot's cached arrays
+            // (their capacity persists across family calls); zeroing the
+            // struct here would orphan the previously allocated arrays.
             LG_TRY(read_tuples(&s->tuple_cache[s->label_cache_count], graph[tr->label], msg));
             ++s->label_cache_count;
         }
