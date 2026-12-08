@@ -63,33 +63,10 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
-#define ADD_TO_MSG(...)                                                                  \
-    {                                                                                    \
-        if (msg != NULL && msg_len == 0) {                                               \
-            msg_len +=                                                                   \
-                snprintf(msg, LAGRAPH_MSG_LEN,                                           \
-                         "LAGraph failure (file %s, line %d): ", __FILE__, __LINE__);    \
-        }                                                                                \
-        if (msg != NULL && msg_len < LAGRAPH_MSG_LEN) {                                  \
-            msg_len += snprintf(msg + msg_len, LAGRAPH_MSG_LEN - msg_len, __VA_ARGS__);  \
-        }                                                                                \
-    }
-
-
-#define TRY(GrB_method)                                                                  \
-    {                                                                                    \
-        GrB_Info LG_GrB_Info = GrB_method;                                               \
-        if (LG_GrB_Info < GrB_SUCCESS) {                                                 \
-            fprintf(stderr, "LAGraph failure (file %s, line %d): \n", __FILE__,          \
-                    __LINE__);                                                           \
-            LG_FREE_ALL;                                                                 \
-            return (LG_GrB_Info);                                                        \
-        }                                                                                \
-    }
-
 // Checks the return value of a GraphBLAS/LAGraph call inside a helper function.
-// On failure, logs the error location to stderr, invokes FREE_INNER() to release
-// any resources allocated within the current function, and returns the error code.
+// On failure, records the error in msg (if provided), invokes FREE_INNER() to
+// release any resources allocated within the current function, and returns the
+// error code.
 //
 // FREE_INNER() must be defined by the caller before using this macro:
 //
@@ -99,28 +76,28 @@
 //           GrB_free(&M)       \
 //       }
 //
-// Note: use TRY() instead when the function is not a helper (i.e., it has
-// its own top-level FREE_ALL cleanup).
+// Note: use GRB_TRY instead when the function is not a helper (i.e., it has
+// its own top-level LG_FREE_ALL cleanup).
 #define TRY_INNER(GrB_method)                                                            \
     {                                                                                    \
         GrB_Info LG_GrB_Info = GrB_method;                                               \
         if (LG_GrB_Info < GrB_SUCCESS) {                                                 \
-            fprintf(stderr, "LAGraph failure (file %s, line %d): \n", __FILE__,          \
-                    __LINE__);                                                           \
+            LG_ERROR_MSG("LAGraph failure (file %s, line %d): info: %d", __FILE__,       \
+                         __LINE__, LG_GrB_Info);                                         \
             FREE_INNER();                                                                \
             return (LG_GrB_Info);                                                        \
         }                                                                                \
     }
 
+// Like GRB_TRY, but also records the current iteration and rule index in msg
+// for diagnostics. Must be used inside the fixed-point loop, where iteration
+// and i are in scope.
 #define TRY_I(GrB_method)                                                                \
     {                                                                                    \
         GrB_Info LG_GrB_Info = GrB_method;                                               \
         if (LG_GrB_Info < GrB_SUCCESS) {                                                 \
-            fprintf(stderr,                                                              \
-                    "LAGraph failure (file %s, line %d) (Iteration: %zu, i: %zu): \n",   \
-                    __FILE__, __LINE__, iteration, i);                                   \
-            LG_FREE_ALL;                                                                \
-            return (LG_GrB_Info);                                                        \
+            ADD_TO_MSG(msg_len, " (iteration %zu, i %zu)", iteration, i);                \
+            GRB_CATCH(LG_GrB_Info);                                                      \
         }                                                                                \
     }
 
@@ -242,10 +219,10 @@ GrB_Info LAGraph_CFL_reachability_adv(
     LG_CLEAR_MSG;
     size_t msg_len = 0; // For error formatting
 
-    TRY(LAGraph_Calloc((void **)&delta_matrices, symbols_amount, sizeof(CFL_Matrix *),
+    GRB_TRY(LAGraph_Calloc((void **)&delta_matrices, symbols_amount, sizeof(CFL_Matrix *),
                        msg));
-    TRY(LAGraph_Calloc((void **)&matrices, symbols_amount, sizeof(CFL_Matrix *), msg));
-    TRY(LAGraph_Calloc((void **)&temp_matrices, symbols_amount, sizeof(CFL_Matrix *),
+    GRB_TRY(LAGraph_Calloc((void **)&matrices, symbols_amount, sizeof(CFL_Matrix *), msg));
+    GRB_TRY(LAGraph_Calloc((void **)&temp_matrices, symbols_amount, sizeof(CFL_Matrix *),
                        msg));
 
     LG_ASSERT_MSG(symbols_amount > 0, GrB_INVALID_VALUE,
@@ -269,10 +246,10 @@ GrB_Info LAGraph_CFL_reachability_adv(
             continue;
 
         if (!found_null) {
-            ADD_TO_MSG("Adjacency matrices with these indexes are null: ");
-            ADD_TO_MSG("%zu", i);
+            ADD_TO_MSG(msg_len, "Adjacency matrices with these indexes are null: ");
+            ADD_TO_MSG(msg_len, "%zu", i);
         } else {
-            ADD_TO_MSG(", %zu", i);
+            ADD_TO_MSG(msg_len, ", %zu", i);
         }
 
         found_null = true;
@@ -313,24 +290,24 @@ GrB_Info LAGraph_CFL_reachability_adv(
     }
 
     int64_t mixed;
-    TRY(LAGraph_CFL_EWCNF_find_mixed_symbol(rules, rules_count, symbols_amount, &mixed, msg));
+    GRB_TRY(LAGraph_CFL_EWCNF_find_mixed_symbol(rules, rules_count, symbols_amount, &mixed, msg));
     LG_ASSERT_MSGF(mixed < 0, GrB_INVALID_VALUE,
                    "Symbol %lld is used both in an indexed family and alone.",
                    (long long)mixed);
 
     GrB_Index n;
-    TRY(GrB_Matrix_ncols(&n, adj_matrices[0]));
+    GRB_TRY(GrB_Matrix_ncols(&n, adj_matrices[0]));
 
-    TRY(LAGraph_CFL_EWCNF_get_new_symbols_map(rules, rules_count, symbols_amount, &to_new_symbols_map,
+    GRB_TRY(LAGraph_CFL_EWCNF_get_new_symbols_map(rules, rules_count, symbols_amount, &to_new_symbols_map,
                             &new_symbols_amount, msg, optimizations));
-    TRY(LAGraph_CFL_EWCNF_get_new_adj_matrices(adj_matrices, to_new_symbols_map, new_symbols_amount,
+    GRB_TRY(LAGraph_CFL_EWCNF_get_new_adj_matrices(adj_matrices, to_new_symbols_map, new_symbols_amount,
                              &new_adj_matrices, msg, optimizations));
-    TRY(LAGraph_CFL_EWCNF_get_new_rules(rules, rules_count, to_new_symbols_map, new_symbols_amount,
+    GRB_TRY(LAGraph_CFL_EWCNF_get_new_rules(rules, rules_count, to_new_symbols_map, new_symbols_amount,
                       &new_rules, &new_rules_count, msg, optimizations));
 
-    TRY(LAGraph_Calloc((void **)&eps_rules, new_rules_count, sizeof(size_t), msg));
-    TRY(LAGraph_Calloc((void **)&term_rules, new_rules_count, sizeof(size_t), msg));
-    TRY(LAGraph_Calloc((void **)&bin_rules, new_rules_count, sizeof(size_t), msg));
+    GRB_TRY(LAGraph_Calloc((void **)&eps_rules, new_rules_count, sizeof(size_t), msg));
+    GRB_TRY(LAGraph_Calloc((void **)&term_rules, new_rules_count, sizeof(size_t), msg));
+    GRB_TRY(LAGraph_Calloc((void **)&bin_rules, new_rules_count, sizeof(size_t), msg));
 
     // Process rules
     for (size_t i = 0; i < new_rules_count; i++) {
@@ -350,10 +327,10 @@ GrB_Info LAGraph_CFL_reachability_adv(
 
     // Collect symbols used by rules. An unused symbol is never read or written
     // by the algorithm, so its output is just a copy of its adjacency matrix.
-    TRY(LAGraph_Calloc((void **)&used_symbols, new_symbols_amount, sizeof(bool), msg));
-    TRY(LAGraph_Calloc((void **)&active_symbols, new_symbols_amount, sizeof(size_t),
+    GRB_TRY(LAGraph_Calloc((void **)&used_symbols, new_symbols_amount, sizeof(bool), msg));
+    GRB_TRY(LAGraph_Calloc((void **)&active_symbols, new_symbols_amount, sizeof(size_t),
                        msg));
-    TRY(LAGraph_Calloc((void **)&nonterm_symbols, new_symbols_amount, sizeof(bool),
+    GRB_TRY(LAGraph_Calloc((void **)&nonterm_symbols, new_symbols_amount, sizeof(bool),
                        msg));
 
     for (size_t i = 0; i < new_rules_count; i++) {
@@ -375,21 +352,21 @@ GrB_Info LAGraph_CFL_reachability_adv(
     for (size_t k = 0; k < active_symbols_count; k++) {
         size_t i = active_symbols[k];
         GrB_Index nrows;
-        TRY(GrB_Matrix_nrows(&nrows, new_adj_matrices[i]));
+        GRB_TRY(GrB_Matrix_nrows(&nrows, new_adj_matrices[i]));
         GrB_Index ncols;
-        TRY(GrB_Matrix_ncols(&ncols, new_adj_matrices[i]));
+        GRB_TRY(GrB_Matrix_ncols(&ncols, new_adj_matrices[i]));
 
-        TRY(GrB_Matrix_dup(&new_adj_matrix, new_adj_matrices[i]));
-        TRY(CFL_matrix_from_base(&delta_matrices[i], new_adj_matrix));
+        GRB_TRY(GrB_Matrix_dup(&new_adj_matrix, new_adj_matrices[i]));
+        GRB_TRY(CFL_matrix_from_base(&delta_matrices[i], new_adj_matrix));
         new_adj_matrix = NULL; // Ownership transferred to delta_matrices[i].
 
         if (optimizations & OPT_LAZY) {
-            TRY(CFL_matrix_create_lazy(&matrices[i], nrows, ncols));
+            GRB_TRY(CFL_matrix_create_lazy(&matrices[i], nrows, ncols));
         } else {
-            TRY(CFL_matrix_create(&matrices[i], nrows, ncols));
+            GRB_TRY(CFL_matrix_create(&matrices[i], nrows, ncols));
         }
 
-        TRY(CFL_matrix_create(&temp_matrices[i], nrows, ncols));
+        GRB_TRY(CFL_matrix_create(&temp_matrices[i], nrows, ncols));
     }
 
     // Rule [Variable -> term]
@@ -398,14 +375,14 @@ GrB_Info LAGraph_CFL_reachability_adv(
         CFL_Matrix *nonterm_matrix = delta_matrices[term_rule.nonterm];
         CFL_Matrix *term_matrix = delta_matrices[term_rule.prod_A];
 
-        TRY(CFL_wise(nonterm_matrix, nonterm_matrix, term_matrix, true, optimizations));
+        GRB_TRY(CFL_wise(nonterm_matrix, nonterm_matrix, term_matrix, true, optimizations));
     }
 
-    TRY(GrB_Vector_new(&v_diag, GrB_BOOL, n));
-    TRY(GrB_Vector_assign_BOOL(v_diag, GrB_NULL, GrB_NULL, true, GrB_ALL, n, NULL));
-    TRY(GrB_Matrix_diag(&identity_matrix, v_diag, 0));
-    TRY(GrB_Vector_free(&v_diag));
-    TRY(CFL_matrix_from_base(&iden, identity_matrix));
+    GRB_TRY(GrB_Vector_new(&v_diag, GrB_BOOL, n));
+    GRB_TRY(GrB_Vector_assign_BOOL(v_diag, GrB_NULL, GrB_NULL, true, GrB_ALL, n, NULL));
+    GRB_TRY(GrB_Matrix_diag(&identity_matrix, v_diag, 0));
+    GRB_TRY(GrB_Vector_free(&v_diag));
+    GRB_TRY(CFL_matrix_from_base(&iden, identity_matrix));
     identity_matrix = NULL; // Ownership transferred to iden.
 
     // Rule [Variable -> eps]
@@ -413,7 +390,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
         LAGraph_rule_EWCNF eps_rule = new_rules[eps_rules[i]];
         CFL_Matrix *nonterm_matrix = delta_matrices[eps_rule.nonterm];
 
-        TRY(CFL_wise(nonterm_matrix, nonterm_matrix, iden, true, optimizations));
+        GRB_TRY(CFL_wise(nonterm_matrix, nonterm_matrix, iden, true, optimizations));
     }
 
     // Rule [Variable -> Variable1 Variable2]
@@ -453,7 +430,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
             CFL_Matrix *B = delta_matrices[bin_rule.prod_A];
             CFL_Matrix *C = temp_matrices[bin_rule.nonterm];
 
-            TRY(CFL_mxm(C, A, B, true, true, optimizations));
+            TRY_I(CFL_mxm(C, A, B, true, true, optimizations));
         }
 
         // Rule [Variable -> term]
@@ -481,7 +458,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
         size_t new_nnz = 0;
         for (size_t k = 0; k < active_symbols_count; k++) {
             size_t i = active_symbols[k];
-            TRY(CFL_matrix_update(delta_matrices[i]));
+            GRB_TRY(CFL_matrix_update(delta_matrices[i]));
             new_nnz += delta_matrices[i]->nvals;
         }
 
@@ -498,7 +475,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
         }
 
         CFL_Symbol sym = to_new_symbols_map[i];
-        TRY(LAGraph_CFL_EWCNF_split_CFL_matrix(outputs + sym.base_index, matrices[i], optimizations));
+        GRB_TRY(LAGraph_CFL_EWCNF_split_CFL_matrix(outputs + sym.base_index, matrices[i], optimizations));
     }
 
     LG_FREE_WORK;

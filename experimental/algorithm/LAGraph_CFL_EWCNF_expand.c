@@ -17,12 +17,16 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
+// Checks the return value of a GraphBLAS/LAGraph call inside a helper function.
+// On failure, records the error in msg (if provided), invokes FREE_INNER() to
+// release any resources allocated within the current function, and returns the
+// error code.
 #define TRY_INNER(GrB_method)                                                            \
     {                                                                                    \
         GrB_Info LG_GrB_Info = GrB_method;                                               \
         if (LG_GrB_Info < GrB_SUCCESS) {                                                 \
-            fprintf(stderr, "LAGraph failure (file %s, line %d): \n", __FILE__,          \
-                    __LINE__);                                                           \
+            LG_ERROR_MSG("LAGraph failure (file %s, line %d): info: %d", __FILE__,       \
+                         __LINE__, LG_GrB_Info);                                         \
             FREE_INNER();                                                                \
             return (LG_GrB_Info);                                                        \
         }                                                                                \
@@ -224,7 +228,7 @@ GrB_Info LAGraph_CFL_EWCNF_explode_rules(const LAGraph_rule_EWCNF *rules,
 
 GrB_Info LAGraph_CFL_EWCNF_split_CFL_matrix(GrB_Matrix *outputs, CFL_Matrix *matrix,
                                             int8_t optimizations) {
-    char msg[LAGRAPH_MSG_LEN];
+    char msg[LAGRAPH_MSG_LEN] = {0};
     GrB_Matrix base = NULL;
     GrB_Index *nrows = NULL, *ncols = NULL;
 
