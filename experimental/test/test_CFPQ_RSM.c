@@ -420,6 +420,375 @@ void test_TC12_zero_sources(void)
     teardown();
 }
 
+//------------------------------------------------------------------------------
+// TC13: a terminal label with no transitions and a NULL graph matrix is
+// tolerated: the RSM declares three terminals but only uses a and b, and the
+// graph's c matrix is freed and nulled out before the query. Expected: {2}.
+//------------------------------------------------------------------------------
+void test_TC13_null_graph_label(void)
+{
+    setup();
+    const LG_CFL_rsm *spec = &LG_CFL_data_rsm_aSb_unused;
+    const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_abc;
+
+    RSM *rsm = NULL;
+    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    GrB_Matrix *graph_term = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+
+    // The c label is unused by the RSM: its graph matrix may be NULL.
+    GrB_free(&graph_term[2]);
+    graph_term[2] = NULL;
+
+    GrB_Index sources[] = {0};
+    GrB_Index expected[] = {2};
+    check_all_impls("TC13", rsm, graph_term, graph->n, sources, 1, expected, 1);
+
+    LG_CFL_free_rsm(rsm);
+    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    teardown();
+}
+
+//------------------------------------------------------------------------------
+// TC14: a family label graph larger than the tuple cache's initial capacity
+// (the 81-edge label-a matrix > 64) forces the cache to grow. The dual RSM on
+// the big graph: "abd" dies at vertex 5 (no d edge there), "ccd" ends at 2.
+// Expected: {2}.
+//------------------------------------------------------------------------------
+void test_TC14_big_label(void)
+{
+    setup();
+    const LG_CFL_rsm *spec = &LG_CFL_data_rsm_dual;
+    const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_big;
+
+    RSM *rsm = NULL;
+    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    GrB_Matrix *graph_term = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+
+    GrB_Index sources[] = {0};
+    GrB_Index expected[] = {2};
+    check_all_impls("TC14", rsm, graph_term, graph->n, sources, 1, expected, 1);
+
+    LG_CFL_free_rsm(rsm);
+    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    teardown();
+}
+
+//------------------------------------------------------------------------------
+// TC15: the dual family at state 3 (members b and c) collects one support key
+// per (member, source vertex) pair: 25 + 24 = 49 keys, which exceeds the
+// initial support capacity's load threshold (48) and forces the hash table to
+// grow and rehash. Both accepted words ("abd", "ccd") end at vertex 2.
+// Expected: {2}.
+//------------------------------------------------------------------------------
+void test_TC15_dual_family_growth(void)
+{
+    setup();
+    const LG_CFL_rsm *spec = &LG_CFL_data_rsm_dual;
+    const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_dual;
+
+    RSM *rsm = NULL;
+    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    GrB_Matrix *graph_term = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+
+    GrB_Index sources[] = {0};
+    GrB_Index expected[] = {2};
+    check_all_impls("TC15", rsm, graph_term, graph->n, sources, 1, expected, 1);
+
+    LG_CFL_free_rsm(rsm);
+    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    teardown();
+}
+
+//------------------------------------------------------------------------------
+// TC16: states 0, 1, 2 each have exactly two outgoing transitions, so batch
+// mode produces three forward candidates with equal degree and dual flag; the
+// candidate sort must fall back to the anchor-index tie-break. Every word
+// ends at vertex 3. Expected: {3}.
+//------------------------------------------------------------------------------
+void test_TC16_candidate_tie(void)
+{
+    setup();
+    const LG_CFL_rsm *spec = &LG_CFL_data_rsm_tie;
+    const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_tie;
+
+    RSM *rsm = NULL;
+    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    GrB_Matrix *graph_term = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+
+    GrB_Index sources[] = {0};
+    GrB_Index expected[] = {3};
+    check_all_impls("TC16", rsm, graph_term, graph->n, sources, 1, expected, 1);
+
+    LG_CFL_free_rsm(rsm);
+    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    teardown();
+}
+
+//------------------------------------------------------------------------------
+// TC17: a single terminal transition; in batch mode the transition total is
+// below the family threshold (1 < 2). Expected: {1}.
+//------------------------------------------------------------------------------
+void test_TC17_single_transition(void)
+{
+    setup();
+    const LG_CFL_rsm *spec = &LG_CFL_data_rsm_single;
+    const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_a_only;
+
+    RSM *rsm = NULL;
+    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    GrB_Matrix *graph_term = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+
+    GrB_Index sources[] = {0};
+    GrB_Index expected[] = {1};
+    check_all_impls("TC17", rsm, graph_term, graph->n, sources, 1, expected, 1);
+
+    LG_CFL_free_rsm(rsm);
+    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    teardown();
+}
+
+//------------------------------------------------------------------------------
+// TC18: two terminal transitions in a chain; no state has more than one
+// outgoing or incoming transition, so batch mode finds no family candidates.
+// Expected: {2}.
+//------------------------------------------------------------------------------
+void test_TC18_no_branching(void)
+{
+    setup();
+    const LG_CFL_rsm *spec = &LG_CFL_data_rsm_ab;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_ab_line;
+
+    RSM *rsm = NULL;
+    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    GrB_Matrix *graph_term = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+
+    GrB_Index sources[] = {0};
+    GrB_Index expected[] = {2};
+    check_all_impls("TC18", rsm, graph_term, graph->n, sources, 1, expected, 1);
+
+    LG_CFL_free_rsm(rsm);
+    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    teardown();
+}
+
+//------------------------------------------------------------------------------
+// TC19: an RSM with no usable terminal transitions accepts no word, so the
+// reachable set is empty. Two variants: (a) the terminal matrices are NULL
+// (terminal_count stays 2), and (b) terminal_count is 0.
+//------------------------------------------------------------------------------
+void test_TC19_no_terminal_transitions(void)
+{
+    setup();
+    const LG_CFL_rsm *spec = &LG_CFL_data_rsm_aSb_ab;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
+
+    RSM *rsm = NULL;
+    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    GrB_Matrix *graph_term = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+
+    GrB_Index sources[] = {0};
+
+    // (a) NULL terminal matrices: the transition total is 0.
+    GrB_free(&rsm->terminal_matrices[0]);
+    rsm->terminal_matrices[0] = NULL;
+    GrB_free(&rsm->terminal_matrices[1]);
+    rsm->terminal_matrices[1] = NULL;
+    check_all_impls("TC19a", rsm, graph_term, graph->n, sources, 1, NULL, 0);
+
+    // (b) no terminals declared at all.
+    rsm->terminal_count = 0;
+    check_all_impls("TC19b", rsm, graph_term, graph->n, sources, 1, NULL, 0);
+
+    LG_CFL_free_rsm(rsm);
+    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    teardown();
+}
+
+//------------------------------------------------------------------------------
+// TC20: a NULL nonterminal matrix is treated as "no transitions" for that
+// nonterminal. With the S box emptied, the aSb grammar degenerates to the
+// regular language "ab": from source 2 the only accepted path is 2-a->0-b->3.
+// Expected: {3}.
+//------------------------------------------------------------------------------
+void test_TC20_null_nonterminal(void)
+{
+    setup();
+    const LG_CFL_rsm *spec = &LG_CFL_data_rsm_aSb_ab;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
+
+    RSM *rsm = NULL;
+    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    GrB_Matrix *graph_term = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+
+    GrB_free(&rsm->nonterminal_matrices[0]);
+    rsm->nonterminal_matrices[0] = NULL;
+
+    GrB_Index sources[] = {2};
+    GrB_Index expected[] = {3};
+    check_all_impls("TC20", rsm, graph_term, graph->n, sources, 1, expected, 1);
+
+    LG_CFL_free_rsm(rsm);
+    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    teardown();
+}
+
+//------------------------------------------------------------------------------
+// TC21: a nonterminal with no final states accepts no word, so the reachable
+// set is empty. Two variants: (a) the final vector exists but is empty, and
+// (b) the final vector is NULL.
+//------------------------------------------------------------------------------
+void test_TC21_no_final_states(void)
+{
+    setup();
+    const LG_CFL_rsm *spec = &LG_CFL_data_rsm_aSb_ab;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
+
+    RSM *rsm = NULL;
+    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    GrB_Matrix *graph_term = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+
+    GrB_Index sources[] = {0};
+
+    // (a) empty final vector.
+    OK(GrB_Vector_clear(rsm->final_states[0]));
+    check_all_impls("TC21a", rsm, graph_term, graph->n, sources, 1, NULL, 0);
+
+    // (b) NULL final vector.
+    GrB_free(&rsm->final_states[0]);
+    rsm->final_states[0] = NULL;
+    check_all_impls("TC21b", rsm, graph_term, graph->n, sources, 1, NULL, 0);
+
+    LG_CFL_free_rsm(rsm);
+    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    teardown();
+}
+
+//------------------------------------------------------------------------------
+// TC22: a terminal label with RSM transitions but no graph edges can never
+// fire. Every word of the aSb grammar ends in b, and the graph has no b
+// edges, so the reachable set is empty.
+//------------------------------------------------------------------------------
+void test_TC22_empty_graph_label(void)
+{
+    setup();
+    const LG_CFL_rsm *spec = &LG_CFL_data_rsm_aSb_ab;
+    const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_a_only;
+
+    RSM *rsm = NULL;
+    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    GrB_Matrix *graph_term = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+
+    GrB_Index sources[] = {0};
+    check_all_impls("TC22", rsm, graph_term, graph->n, sources, 1, NULL, 0);
+
+    LG_CFL_free_rsm(rsm);
+    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    teardown();
+}
+
+//------------------------------------------------------------------------------
+// TC23: no edge of any label touches the source vertex, so no word can be
+// consumed. In batch mode the forward family at state 0 (labels a, b) has
+// incidence rows 2 and 3 only, so its product with the frontier (current
+// vertex 0) is empty. Expected: empty.
+//------------------------------------------------------------------------------
+void test_TC23_empty_family_product(void)
+{
+    setup();
+    const LG_CFL_rsm *spec = &LG_CFL_data_rsm_empty_prod;
+    const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_empty_prod;
+
+    RSM *rsm = NULL;
+    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    GrB_Matrix *graph_term = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+
+    GrB_Index sources[] = {0};
+    check_all_impls("TC23", rsm, graph_term, graph->n, sources, 1, NULL, 0);
+
+    LG_CFL_free_rsm(rsm);
+    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    teardown();
+}
+
+//------------------------------------------------------------------------------
+// TC24: a graph matrix with the wrong dimensions is rejected with
+// GrB_DIMENSION_MISMATCH by both RSM variants.
+//------------------------------------------------------------------------------
+void test_TC24_dim_mismatch(void)
+{
+    setup();
+    const LG_CFL_rsm *spec = &LG_CFL_data_rsm_aSb_ab;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
+
+    RSM *rsm = NULL;
+    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    GrB_Matrix *graph_term = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+
+    // Replace the 4 x 4 a matrix with a 2 x 2 one.
+    GrB_Matrix bad = GrB_NULL;
+    OK(GrB_Matrix_new(&bad, GrB_BOOL, 2, 2));
+    GrB_free(&graph_term[0]);
+    graph_term[0] = bad;
+
+    GrB_Index sources[] = {0};
+    GrB_Vector result = GrB_NULL;
+
+    GrB_Info info = LAGraph_CFPQ_RSM(&result, rsm, graph_term, sources, 1, graph->n, false,
+                                     msg);
+    TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
+    TEST_MSG("TC24: LAGraph_CFPQ_RSM: expected GrB_DIMENSION_MISMATCH, got %d (%s)", (int)info,
+             msg);
+    GrB_free(&result);
+
+    info = LAGraph_CFPQ_RSM_blocked(&result, rsm, graph_term, sources, 1, graph->n, msg);
+    TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
+    TEST_MSG("TC24: LAGraph_CFPQ_RSM_blocked: expected GrB_DIMENSION_MISMATCH, got %d (%s)",
+             (int)info, msg);
+    GrB_free(&result);
+
+    LG_CFL_free_rsm(rsm);
+    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    teardown();
+}
+
+//------------------------------------------------------------------------------
+// TC25: state 0 has two outgoing transitions and state 1 has three, so batch
+// mode produces two forward candidates with different degrees; the candidate
+// sort must order them by degree. From source 0 the words ac, ad, ae end at
+// vertices 3, 4, 5; b leads to the dead state 2. Expected: {3, 4, 5}.
+//------------------------------------------------------------------------------
+void test_TC25_degree_order(void)
+{
+    setup();
+    const LG_CFL_rsm *spec = &LG_CFL_data_rsm_deg;
+    const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_deg;
+
+    RSM *rsm = NULL;
+    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    GrB_Matrix *graph_term = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+
+    GrB_Index sources[] = {0};
+    GrB_Index expected[] = {3, 4, 5};
+    check_all_impls("TC25", rsm, graph_term, graph->n, sources, 1, expected, 3);
+
+    LG_CFL_free_rsm(rsm);
+    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    teardown();
+}
+
 TEST_LIST = {{"TC1_cyclic_ab", test_TC1_cyclic_ab},
              {"TC2_self_loops", test_TC2_self_loops},
              {"TC3_single_node", test_TC3_single_node},
@@ -431,4 +800,17 @@ TEST_LIST = {{"TC1_cyclic_ab", test_TC1_cyclic_ab},
              {"TC9_mult_recursive_cycles", test_TC9_mult_recursive_cycles},
              //{"TC10_c_alias_overflow", test_TC10_c_alias_overflow},
              {"TC12_zero_sources", test_TC12_zero_sources},
+             {"TC13_null_graph_label", test_TC13_null_graph_label},
+             {"TC14_big_label", test_TC14_big_label},
+             {"TC15_dual_family_growth", test_TC15_dual_family_growth},
+             {"TC16_candidate_tie", test_TC16_candidate_tie},
+             {"TC17_single_transition", test_TC17_single_transition},
+             {"TC18_no_branching", test_TC18_no_branching},
+             {"TC19_no_terminal_transitions", test_TC19_no_terminal_transitions},
+             {"TC20_null_nonterminal", test_TC20_null_nonterminal},
+             {"TC21_no_final_states", test_TC21_no_final_states},
+             {"TC22_empty_graph_label", test_TC22_empty_graph_label},
+             {"TC23_empty_family_product", test_TC23_empty_family_product},
+             {"TC24_dim_mismatch", test_TC24_dim_mismatch},
+             {"TC25_degree_order", test_TC25_degree_order},
              {NULL, NULL}};

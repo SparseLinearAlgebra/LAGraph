@@ -150,6 +150,25 @@ extern const LG_CFL_graph LG_CFL_data_rsm_graph_multi_cycle;
 extern const LG_CFL_graph LG_CFL_data_rsm_graph_c_alias_overflow;
 // 3 vertices: a: 0->1, 1->0; b: 2->2; c: 0->2.
 extern const LG_CFL_graph LG_CFL_data_rsm_graph_tc6;
+// 9 vertices: a = complete digraph (81 edges); b: 5->6; c: 0->1, 1->2;
+// d: 2->2, 8->8 (see the .c file).
+extern const LG_CFL_graph LG_CFL_data_rsm_graph_big;
+// 25 vertices for LG_CFL_data_rsm_dual: a: 0->1; b: 25-cycle on 0..24;
+// c: path 0..24; d: self-loops at 2 and 24 (see the .c file).
+extern const LG_CFL_graph LG_CFL_data_rsm_graph_dual;
+// 4 vertices for LG_CFL_data_rsm_tie: a: 0->1; b: 0->2; c, d: 1->3;
+// e, f: 2->3.
+extern const LG_CFL_graph LG_CFL_data_rsm_graph_tie;
+// 4 vertices for LG_CFL_data_rsm_empty_prod: a: 2->2; b: 2->3; c: 1->1;
+// d: 2->2 (no edge touches vertex 0).
+extern const LG_CFL_graph LG_CFL_data_rsm_graph_empty_prod;
+// 3 vertices: a: 0->1; b: 1->2; c: empty.
+extern const LG_CFL_graph LG_CFL_data_rsm_graph_abc;
+// 2 vertices: a: 0->1, 1->0; b: empty.
+extern const LG_CFL_graph LG_CFL_data_rsm_graph_a_only;
+// 6 vertices for LG_CFL_data_rsm_deg: a: 0->1; b: 0->2; c: 1->3; d: 1->4;
+// e: 1->5.
+extern const LG_CFL_graph LG_CFL_data_rsm_graph_deg;
 
 //------------------------------------------------------------------------------
 // Adv-family inline graphs (jointly numbered; label = absolute symbol index,
@@ -258,6 +277,25 @@ extern const LG_CFL_rsm LG_CFL_data_rsm_complex;
 // Expanded c_alias RSM (S and V boxes in disjoint state ranges): Q=8,
 // terminals d_r=0, d=1, a=2, a_r=3; nonterminals S=0, V=1 (see the .c file).
 extern const LG_CFL_rsm LG_CFL_data_rsm_c_alias_big;
+// S -> a S b | a b with a third, unused terminal c (terminal_count = 3).
+extern const LG_CFL_rsm LG_CFL_data_rsm_aSb_unused;
+// S -> a : a single terminal transition 0 -> 1; final {1}.
+extern const LG_CFL_rsm LG_CFL_data_rsm_single;
+// S -> a b : transitions a: 0->1, b: 1->2; final {2}; no branching state.
+extern const LG_CFL_rsm LG_CFL_data_rsm_ab;
+// S -> a b d | c c d : a, c: 0->{1,2}; b: 1->3; c: 2->3; d: 3->4; final {4}.
+// Batch mode builds one forward family (anchor 0) and one dual family
+// (anchor 3).
+extern const LG_CFL_rsm LG_CFL_data_rsm_dual;
+// S -> a c | a d | b e | b f : states 0, 1, 2 each have two outgoing
+// transitions; final {3, 4}.
+extern const LG_CFL_rsm LG_CFL_data_rsm_tie;
+// S -> a c | b d : a, b: 0->{1,2}; c: 1->3; d: 2->3; final {3}.
+extern const LG_CFL_rsm LG_CFL_data_rsm_empty_prod;
+// S -> a c | a d | a e | b : a, b: 0->{1,2}; c, d, e: 1->{3,4,5}; final {3,4,5}.
+// State 0 has degree 2 and state 1 has degree 3, so batch mode produces two
+// forward candidates with different degrees (see the .c file).
+extern const LG_CFL_rsm LG_CFL_data_rsm_deg;
 
 //------------------------------------------------------------------------------
 // AllPaths / AllPaths_adv test fixtures (test_CFL_AllPaths.c,

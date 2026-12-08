@@ -1902,6 +1902,322 @@ const LG_CFL_rsm LG_CFL_data_rsm_c_alias_big = {
     .final_masks = LG_CFL_data_rsm_c_alias_big_final,
 };
 
+
+// S -> a S b | a b with a third, unused terminal c (terminal_count = 3).
+// Used to run a query whose graph has a NULL adjacency matrix for an unused
+// label (TC13).
+static const LG_CFL_rsm_transition LG_CFL_data_rsm_aSb_unused_tr[] = {
+    {0, 0, 0, 1},   // a: 0 -> 1
+    {0, 1, 1, 3},   // b: 1 -> 3
+    {0, 1, 2, 3},   // b: 2 -> 3
+    {1, 0, 1, 2},   // S: 1 -> 2
+};
+
+static const GrB_Index LG_CFL_data_rsm_aSb_unused_start[] = {0};
+static const uint64_t LG_CFL_data_rsm_aSb_unused_final[] = {1u << 3};
+
+const LG_CFL_rsm LG_CFL_data_rsm_aSb_unused = {
+    .state_count = 4,
+    .terminal_count = 3,
+    .nonterminal_count = 1,
+    .start_nonterminal = 0,
+    .transitions = LG_CFL_data_rsm_aSb_unused_tr,
+    .n_transitions = sizeof(LG_CFL_data_rsm_aSb_unused_tr) / sizeof(LG_CFL_data_rsm_aSb_unused_tr[0]),
+    .start_states = LG_CFL_data_rsm_aSb_unused_start,
+    .final_masks = LG_CFL_data_rsm_aSb_unused_final,
+};
+
+
+// S -> a : a single terminal transition (TC17).
+static const LG_CFL_rsm_transition LG_CFL_data_rsm_single_tr[] = {
+    {0, 0, 0, 1},   // a: 0 -> 1
+};
+
+static const GrB_Index LG_CFL_data_rsm_single_start[] = {0};
+static const uint64_t LG_CFL_data_rsm_single_final[] = {1u << 1};
+
+const LG_CFL_rsm LG_CFL_data_rsm_single = {
+    .state_count = 2,
+    .terminal_count = 1,
+    .nonterminal_count = 1,
+    .start_nonterminal = 0,
+    .transitions = LG_CFL_data_rsm_single_tr,
+    .n_transitions = sizeof(LG_CFL_data_rsm_single_tr) / sizeof(LG_CFL_data_rsm_single_tr[0]),
+    .start_states = LG_CFL_data_rsm_single_start,
+    .final_masks = LG_CFL_data_rsm_single_final,
+};
+
+
+// S -> a b : two terminal transitions in a chain; no state has more than one
+// outgoing or incoming transition, so batch mode finds no family candidates
+// (TC18).
+static const LG_CFL_rsm_transition LG_CFL_data_rsm_ab_tr[] = {
+    {0, 0, 0, 1},   // a: 0 -> 1
+    {0, 1, 1, 2},   // b: 1 -> 2
+};
+
+static const GrB_Index LG_CFL_data_rsm_ab_start[] = {0};
+static const uint64_t LG_CFL_data_rsm_ab_final[] = {1u << 2};
+
+const LG_CFL_rsm LG_CFL_data_rsm_ab = {
+    .state_count = 3,
+    .terminal_count = 2,
+    .nonterminal_count = 1,
+    .start_nonterminal = 0,
+    .transitions = LG_CFL_data_rsm_ab_tr,
+    .n_transitions = sizeof(LG_CFL_data_rsm_ab_tr) / sizeof(LG_CFL_data_rsm_ab_tr[0]),
+    .start_states = LG_CFL_data_rsm_ab_start,
+    .final_masks = LG_CFL_data_rsm_ab_final,
+};
+
+
+// S -> a b d | c c d : state 0 has two outgoing transitions (a, c) and state
+// 3 has two incoming ones (b, c), so batch mode builds one forward family
+// (anchor 0) and one dual family (anchor 3). The dual family's support holds
+// one key per (member, source vertex) pair of its members' label graphs; with
+// the LG_CFL_data_rsm_graph_dual fixture that is 25 + 24 = 49 keys, which
+// forces the support hash table to grow (TC15).
+static const LG_CFL_rsm_transition LG_CFL_data_rsm_dual_tr[] = {
+    {0, 0, 0, 1},   // a: 0 -> 1
+    {0, 2, 0, 2},   // c: 0 -> 2
+    {0, 1, 1, 3},   // b: 1 -> 3
+    {0, 2, 2, 3},   // c: 2 -> 3
+    {0, 3, 3, 4},   // d: 3 -> 4
+};
+
+static const GrB_Index LG_CFL_data_rsm_dual_start[] = {0};
+static const uint64_t LG_CFL_data_rsm_dual_final[] = {1u << 4};
+
+const LG_CFL_rsm LG_CFL_data_rsm_dual = {
+    .state_count = 5,
+    .terminal_count = 4,
+    .nonterminal_count = 1,
+    .start_nonterminal = 0,
+    .transitions = LG_CFL_data_rsm_dual_tr,
+    .n_transitions = sizeof(LG_CFL_data_rsm_dual_tr) / sizeof(LG_CFL_data_rsm_dual_tr[0]),
+    .start_states = LG_CFL_data_rsm_dual_start,
+    .final_masks = LG_CFL_data_rsm_dual_final,
+};
+
+
+// S -> a c | a d | b e | b f : states 0, 1, 2 each have exactly two outgoing
+// transitions, so batch mode produces three forward candidates with equal
+// degree and dual flag; the candidate sort falls back to the anchor-index
+// tie-break (TC16).
+static const LG_CFL_rsm_transition LG_CFL_data_rsm_tie_tr[] = {
+    {0, 0, 0, 1},   // a: 0 -> 1
+    {0, 1, 0, 2},   // b: 0 -> 2
+    {0, 2, 1, 3},   // c: 1 -> 3
+    {0, 3, 1, 4},   // d: 1 -> 4
+    {0, 4, 2, 3},   // e: 2 -> 3
+    {0, 5, 2, 4},   // f: 2 -> 4
+};
+
+static const GrB_Index LG_CFL_data_rsm_tie_start[] = {0};
+static const uint64_t LG_CFL_data_rsm_tie_final[] = {(1u << 3) | (1u << 4)};
+
+const LG_CFL_rsm LG_CFL_data_rsm_tie = {
+    .state_count = 5,
+    .terminal_count = 6,
+    .nonterminal_count = 1,
+    .start_nonterminal = 0,
+    .transitions = LG_CFL_data_rsm_tie_tr,
+    .n_transitions = sizeof(LG_CFL_data_rsm_tie_tr) / sizeof(LG_CFL_data_rsm_tie_tr[0]),
+    .start_states = LG_CFL_data_rsm_tie_start,
+    .final_masks = LG_CFL_data_rsm_tie_final,
+};
+
+
+// S -> a c | a d | a e | b : state 0 has two outgoing transitions and state
+// 1 has three, so batch mode produces two forward candidates with DIFFERENT
+// degrees; the candidate sort orders them by degree (TC25).
+static const LG_CFL_rsm_transition LG_CFL_data_rsm_deg_tr[] = {
+    {0, 0, 0, 1},   // a: 0 -> 1
+    {0, 1, 0, 2},   // b: 0 -> 2
+    {0, 2, 1, 3},   // c: 1 -> 3
+    {0, 3, 1, 4},   // d: 1 -> 4
+    {0, 4, 1, 5},   // e: 1 -> 5
+};
+
+static const GrB_Index LG_CFL_data_rsm_deg_start[] = {0};
+static const uint64_t LG_CFL_data_rsm_deg_final[] = {(1u << 3) | (1u << 4) | (1u << 5)};
+
+const LG_CFL_rsm LG_CFL_data_rsm_deg = {
+    .state_count = 6,
+    .terminal_count = 5,
+    .nonterminal_count = 1,
+    .start_nonterminal = 0,
+    .transitions = LG_CFL_data_rsm_deg_tr,
+    .n_transitions = sizeof(LG_CFL_data_rsm_deg_tr) / sizeof(LG_CFL_data_rsm_deg_tr[0]),
+    .start_states = LG_CFL_data_rsm_deg_start,
+    .final_masks = LG_CFL_data_rsm_deg_final,
+};
+
+
+// 6 vertices for the degree-order RSM (LG_CFL_data_rsm_deg): a: 0->1;
+// b: 0->2; c: 1->3; d: 1->4; e: 1->5. From source 0 the words ac, ad, ae
+// end at 3, 4, 5 respectively; b leads to the dead state 2.
+static const LG_CFL_edge LG_CFL_data_rsm_graph_deg_edges[] = {
+    {0, 1, 0},   // a
+    {0, 2, 1},   // b
+    {1, 3, 2},   // c
+    {1, 4, 3},   // d
+    {1, 5, 4},   // e
+};
+const LG_CFL_graph LG_CFL_data_rsm_graph_deg = {
+    .n = 6,
+    .n_labels = 5,
+    .edges = LG_CFL_data_rsm_graph_deg_edges,
+    .n_edges = sizeof(LG_CFL_data_rsm_graph_deg_edges) / sizeof(LG_CFL_data_rsm_graph_deg_edges[0]),
+};
+
+
+// S -> a c | b d : state 0 has two outgoing transitions (a, b), so batch mode
+// builds a forward family whose incidence rows (the source vertices of the
+// family labels' graph edges) miss the frontier's current vertex, yielding an
+// empty family product (TC23).
+static const LG_CFL_rsm_transition LG_CFL_data_rsm_empty_prod_tr[] = {
+    {0, 0, 0, 1},   // a: 0 -> 1
+    {0, 1, 0, 2},   // b: 0 -> 2
+    {0, 2, 1, 3},   // c: 1 -> 3
+    {0, 3, 2, 3},   // d: 2 -> 3
+};
+
+static const GrB_Index LG_CFL_data_rsm_empty_prod_start[] = {0};
+static const uint64_t LG_CFL_data_rsm_empty_prod_final[] = {1u << 3};
+
+const LG_CFL_rsm LG_CFL_data_rsm_empty_prod = {
+    .state_count = 4,
+    .terminal_count = 4,
+    .nonterminal_count = 1,
+    .start_nonterminal = 0,
+    .transitions = LG_CFL_data_rsm_empty_prod_tr,
+    .n_transitions = sizeof(LG_CFL_data_rsm_empty_prod_tr) / sizeof(LG_CFL_data_rsm_empty_prod_tr[0]),
+    .start_states = LG_CFL_data_rsm_empty_prod_start,
+    .final_masks = LG_CFL_data_rsm_empty_prod_final,
+};
+
+
+// 9 vertices, label a = the complete digraph (all 81 ordered pairs, including
+// self-loops), label b = the single edge 5 -> 6. The 81-entry label-a matrix
+// is larger than the tuple cache's initial capacity (64), so reading it grows
+// the cache (TC14).
+static const LG_CFL_edge LG_CFL_data_rsm_graph_big_edges[] = {
+    {0, 0, 0}, {0, 1, 0}, {0, 2, 0}, {0, 3, 0}, {0, 4, 0}, {0, 5, 0}, {0, 6, 0}, {0, 7, 0}, {0, 8, 0},
+    {1, 0, 0}, {1, 1, 0}, {1, 2, 0}, {1, 3, 0}, {1, 4, 0}, {1, 5, 0}, {1, 6, 0}, {1, 7, 0}, {1, 8, 0},
+    {2, 0, 0}, {2, 1, 0}, {2, 2, 0}, {2, 3, 0}, {2, 4, 0}, {2, 5, 0}, {2, 6, 0}, {2, 7, 0}, {2, 8, 0},
+    {3, 0, 0}, {3, 1, 0}, {3, 2, 0}, {3, 3, 0}, {3, 4, 0}, {3, 5, 0}, {3, 6, 0}, {3, 7, 0}, {3, 8, 0},
+    {4, 0, 0}, {4, 1, 0}, {4, 2, 0}, {4, 3, 0}, {4, 4, 0}, {4, 5, 0}, {4, 6, 0}, {4, 7, 0}, {4, 8, 0},
+    {5, 0, 0}, {5, 1, 0}, {5, 2, 0}, {5, 3, 0}, {5, 4, 0}, {5, 5, 0}, {5, 6, 0}, {5, 7, 0}, {5, 8, 0},
+    {6, 0, 0}, {6, 1, 0}, {6, 2, 0}, {6, 3, 0}, {6, 4, 0}, {6, 5, 0}, {6, 6, 0}, {6, 7, 0}, {6, 8, 0},
+    {7, 0, 0}, {7, 1, 0}, {7, 2, 0}, {7, 3, 0}, {7, 4, 0}, {7, 5, 0}, {7, 6, 0}, {7, 7, 0}, {7, 8, 0},
+    {8, 0, 0}, {8, 1, 0}, {8, 2, 0}, {8, 3, 0}, {8, 4, 0}, {8, 5, 0}, {8, 6, 0}, {8, 7, 0}, {8, 8, 0},
+    {5, 6, 1},   // b
+    {0, 1, 2}, {1, 2, 2},   // c
+    {2, 2, 3}, {8, 8, 3},   // d
+};
+const LG_CFL_graph LG_CFL_data_rsm_graph_big = {
+    .n = 9,
+    .n_labels = 4,
+    .edges = LG_CFL_data_rsm_graph_big_edges,
+    .n_edges = sizeof(LG_CFL_data_rsm_graph_big_edges) / sizeof(LG_CFL_data_rsm_graph_big_edges[0]),
+};
+
+
+// 25 vertices for the dual-family RSM (LG_CFL_data_rsm_dual):
+//   a: 0 -> 1
+//   b: the 25-cycle 0 -> 1 -> ... -> 24 -> 0
+//   c: the path 0 -> 1 -> ... -> 24
+//   d: self-loops at 2 and 24
+// With source 0 both accepted words ("abd" and "ccd") end at vertex 2, so the
+// expected reachable set is {2}. The dual family at state 3 (members b and c)
+// collects one support key per (member, source vertex) pair: 25 + 24 = 49
+// keys, which exceeds the initial support capacity's load threshold (48) and
+// forces the support hash table to grow (TC15).
+static const LG_CFL_edge LG_CFL_data_rsm_graph_dual_edges[] = {
+    {0, 1, 0},   // a
+    {0, 1, 1}, {1, 2, 1}, {2, 3, 1}, {3, 4, 1}, {4, 5, 1}, {5, 6, 1}, {6, 7, 1}, {7, 8, 1},
+    {8, 9, 1}, {9, 10, 1}, {10, 11, 1}, {11, 12, 1}, {12, 13, 1}, {13, 14, 1}, {14, 15, 1},
+    {15, 16, 1}, {16, 17, 1}, {17, 18, 1}, {18, 19, 1}, {19, 20, 1}, {20, 21, 1}, {21, 22, 1},
+    {22, 23, 1}, {23, 24, 1}, {24, 0, 1},   // b: 25-cycle on 0..24
+    {0, 1, 2}, {1, 2, 2}, {2, 3, 2}, {3, 4, 2}, {4, 5, 2}, {5, 6, 2}, {6, 7, 2}, {7, 8, 2},
+    {8, 9, 2}, {9, 10, 2}, {10, 11, 2}, {11, 12, 2}, {12, 13, 2}, {13, 14, 2}, {14, 15, 2},
+    {15, 16, 2}, {16, 17, 2}, {17, 18, 2}, {18, 19, 2}, {19, 20, 2}, {20, 21, 2}, {21, 22, 2},
+    {22, 23, 2}, {23, 24, 2},   // c: path 0..24
+    {2, 2, 3}, {24, 24, 3},   // d
+};
+const LG_CFL_graph LG_CFL_data_rsm_graph_dual = {
+    .n = 25,
+    .n_labels = 4,
+    .edges = LG_CFL_data_rsm_graph_dual_edges,
+    .n_edges = sizeof(LG_CFL_data_rsm_graph_dual_edges) / sizeof(LG_CFL_data_rsm_graph_dual_edges[0]),
+};
+
+
+// 4 vertices for the candidate-tie RSM (LG_CFL_data_rsm_tie): every word
+// (ac, ad, be, bf) ends at vertex 3, so the expected reachable set is {3}.
+static const LG_CFL_edge LG_CFL_data_rsm_graph_tie_edges[] = {
+    {0, 1, 0},   // a
+    {0, 2, 1},   // b
+    {1, 3, 2},   // c
+    {1, 3, 3},   // d
+    {2, 3, 4},   // e
+    {2, 3, 5},   // f
+};
+const LG_CFL_graph LG_CFL_data_rsm_graph_tie = {
+    .n = 4,
+    .n_labels = 6,
+    .edges = LG_CFL_data_rsm_graph_tie_edges,
+    .n_edges = sizeof(LG_CFL_data_rsm_graph_tie_edges) / sizeof(LG_CFL_data_rsm_graph_tie_edges[0]),
+};
+
+
+// 4 vertices for the empty-product RSM (LG_CFL_data_rsm_empty_prod): no edge
+// of any label touches vertex 0, so no word can be consumed from source 0 and
+// the expected reachable set is empty. In batch mode the forward family at
+// state 0 (labels a, b) has incidence rows 2 and 3 only, so its product with
+// the frontier (current vertex 0) is empty (TC23).
+static const LG_CFL_edge LG_CFL_data_rsm_graph_empty_prod_edges[] = {
+    {2, 2, 0},   // a
+    {2, 3, 1},   // b
+    {1, 1, 2},   // c
+    {2, 2, 3},   // d
+};
+const LG_CFL_graph LG_CFL_data_rsm_graph_empty_prod = {
+    .n = 4,
+    .n_labels = 4,
+    .edges = LG_CFL_data_rsm_graph_empty_prod_edges,
+    .n_edges = sizeof(LG_CFL_data_rsm_graph_empty_prod_edges) / sizeof(LG_CFL_data_rsm_graph_empty_prod_edges[0]),
+};
+
+
+// 3 vertices, labels a, b, c; label c has no edges (TC13 nulls the c matrix
+// out after building it).
+static const LG_CFL_edge LG_CFL_data_rsm_graph_abc_edges[] = {
+    {0, 1, 0},   // a
+    {1, 2, 1},   // b
+};
+const LG_CFL_graph LG_CFL_data_rsm_graph_abc = {
+    .n = 3,
+    .n_labels = 3,
+    .edges = LG_CFL_data_rsm_graph_abc_edges,
+    .n_edges = sizeof(LG_CFL_data_rsm_graph_abc_edges) / sizeof(LG_CFL_data_rsm_graph_abc_edges[0]),
+};
+
+
+// 2 vertices, labels a, b; label b has no edges, so no word of the aSb
+// grammar (all of which end in b) can be consumed (TC22).
+static const LG_CFL_edge LG_CFL_data_rsm_graph_a_only_edges[] = {
+    {0, 1, 0},   // a
+    {1, 0, 0},   // a
+};
+const LG_CFL_graph LG_CFL_data_rsm_graph_a_only = {
+    .n = 2,
+    .n_labels = 2,
+    .edges = LG_CFL_data_rsm_graph_a_only_edges,
+    .n_edges = sizeof(LG_CFL_data_rsm_graph_a_only_edges) / sizeof(LG_CFL_data_rsm_graph_a_only_edges[0]),
+};
+
 //------------------------------------------------------------------------------
 // AllPaths / AllPaths_adv test fixtures (test_CFL_AllPaths.c,
 // test_CFL_AllPaths_adv.c)
