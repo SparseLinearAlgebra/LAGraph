@@ -1,3 +1,26 @@
+//------------------------------------------------------------------------------
+// LAGraph/experimental/test/test_CFL_AllPaths_adv.c: test cases for the
+// optimized all-pairs CFL path information algorithm (EWCNF)
+//------------------------------------------------------------------------------
+//
+// LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
+// SPDX-License-Identifier: BSD-2-Clause
+
+// Contributed by Ilhom Kombaev (@homka122), Semyon Grigoriev (@gsvgit),
+// St. Petersburg State University.
+
+//------------------------------------------------------------------------------
+//
+// LAGraph_CFL_AllPaths_adv computes, for every symbol of an EWCNF grammar,
+// the matrix whose (i, j) element is an AllPathsElem listing the middle
+// vertices of the witness paths from i to j labeled by a word derivable from
+// the symbol. The correctness tests below anchor the result three ways:
+// hand-computed values, a differential comparison against the independent
+// WCNF-based LAGraph_CFL_AllPaths, and invariance under the optimization
+// mask (bits 0-3 are implementation hints and must not change the result).
+//
+//------------------------------------------------------------------------------
+
 #include <LAGraphX.h>
 #include <LAGraph_test.h>
 #include <LG_Xtest.h>
@@ -13,6 +36,398 @@ char msg[LAGRAPH_MSG_LEN];
 void setup() { LAGraph_Init(msg); }
 
 void teardown(void) { LAGraph_Finalize(msg); }
+
+//------------------------------------------------------------------------------
+// Compare two AllPathsElem matrices element by element: same structure and
+// same (sorted) middle-vertex lists at every position. The element arrays
+// belong to the matrices and are not freed here.
+//------------------------------------------------------------------------------
+static void check_allpaths_equal(const char *name, GrB_Matrix A, GrB_Matrix B)
+{
+    GrB_Index na = 0, nb = 0;
+    OK(GrB_Matrix_nvals(&na, A));
+    OK(GrB_Matrix_nvals(&nb, B));
+    TEST_CHECK(na == nb);
+    TEST_MSG("%s: nnz mismatch: %" PRIu64 " vs %" PRIu64, name,
+             (uint64_t)na, (uint64_t)nb);
+    if (na != nb || na == 0)
+    {
+        return;
+    }
+
+    GrB_Index *ra = NULL, *ca = NULL, *rb = NULL, *cb = NULL;
+    AllPathsElem *va = NULL, *vb = NULL;
+    OK(LAGraph_Malloc((void **)&ra, na, sizeof(GrB_Index), msg));
+    OK(LAGraph_Malloc((void **)&ca, na, sizeof(GrB_Index), msg));
+    OK(LAGraph_Malloc((void **)&va, na, sizeof(AllPathsElem), msg));
+    OK(LAGraph_Malloc((void **)&rb, na, sizeof(GrB_Index), msg));
+    OK(LAGraph_Malloc((void **)&cb, na, sizeof(GrB_Index), msg));
+    OK(LAGraph_Malloc((void **)&vb, na, sizeof(AllPathsElem), msg));
+    GrB_Index nna = na, nnb = nb;
+    OK(GrB_Matrix_extractTuples_UDT(ra, ca, va, &nna, A));
+    OK(GrB_Matrix_extractTuples_UDT(rb, cb, vb, &nnb, B));
+
+    // Sort both by (row, col); the element arrays are owned by the matrices,
+    // so swapping the structs only moves pointers.
+    for (GrB_Index i = 0; i < na; i++)
+    {
+        for (GrB_Index j = i + 1; j < na; j++)
+        {
+            if (ra[j] < ra[i] || (ra[j] == ra[i] && ca[j] < ca[i]))
+            {
+                GrB_Index t = ra[i]; ra[i] = ra[j]; ra[j] = t;
+                t = ca[i]; ca[i] = ca[j]; ca[j] = t;
+                AllPathsElem e = va[i]; va[i] = va[j]; va[j] = e;
+            }
+        }
+    }
+    for (GrB_Index i = 0; i < nb; i++)
+    {
+        for (GrB_Index j = i + 1; j < nb; j++)
+        {
+            if (rb[j] < rb[i] || (rb[j] == rb[i] && cb[j] < cb[i]))
+            {
+                GrB_Index t = rb[i]; rb[i] = rb[j]; rb[j] = t;
+                t = cb[i]; cb[i] = cb[j]; cb[j] = t;
+                AllPathsElem e = vb[i]; vb[i] = vb[j]; vb[j] = e;
+            }
+        }
+    }
+
+    for (GrB_Index i = 0; i < na; i++)
+    {
+        TEST_CHECK(ra[i] == rb[i] && ca[i] == cb[i]);
+        TEST_CHECK(va[i].n == vb[i].n);
+        if (ra[i] != rb[i] || ca[i] != cb[i] || va[i].n != vb[i].n)
+        {
+            TEST_MSG("%s: position (%" PRIu64 ", %" PRIu64 ") differs: n=%"
+                     PRIu64 " vs n=%" PRIu64, name, (uint64_t)ra[i],
+                     (uint64_t)ca[i], (uint64_t)va[i].n, (uint64_t)vb[i].n);
+            continue;
+        }
+        if (va[i].n == 1)
+        {
+            TEST_CHECK(va[i].data.single_elem == vb[i].data.single_elem);
+            if (va[i].data.single_elem != vb[i].data.single_elem)
+            {
+                TEST_MSG("%s: (%" PRIu64 ", %" PRIu64 ") single elem %"
+                         PRIu64 " vs %" PRIu64, name, (uint64_t)ra[i],
+                         (uint64_t)ca[i], (uint64_t)va[i].data.single_elem,
+                         (uint64_t)vb[i].data.single_elem);
+            }
+        }
+        else
+        {
+            for (size_t k = 0; k < va[i].n; k++)
+            {
+                TEST_CHECK(va[i].data.middle[k] == vb[i].data.middle[k]);
+            }
+            TEST_MSG("%s: (%" PRIu64 ", %" PRIu64 ") middle-vertex lists "
+                     "differ", name, (uint64_t)ra[i], (uint64_t)ca[i]);
+        }
+    }
+
+    LAGraph_Free((void **)&ra, msg);
+    LAGraph_Free((void **)&ca, msg);
+    LAGraph_Free((void **)&va, msg);
+    LAGraph_Free((void **)&rb, msg);
+    LAGraph_Free((void **)&cb, msg);
+    LAGraph_Free((void **)&vb, msg);
+}
+
+//------------------------------------------------------------------------------
+// Check the structure (positions only) of an AllPathsElem matrix: it must
+// contain exactly the given (row, col) pairs.
+//------------------------------------------------------------------------------
+static void check_udt_positions(const char *name, GrB_Matrix M,
+                                const GrB_Index *rows, const GrB_Index *cols,
+                                size_t n_expected)
+{
+    GrB_Index nvals = 0;
+    OK(GrB_Matrix_nvals(&nvals, M));
+    TEST_CHECK(nvals == (GrB_Index)n_expected);
+    TEST_MSG("%s: expected %" PRIu64 " entries, got %" PRIu64, name,
+             (uint64_t)n_expected, (uint64_t)nvals);
+    if (nvals != n_expected || nvals == 0)
+    {
+        return;
+    }
+    GrB_Index *r = NULL, *c = NULL;
+    AllPathsElem *v = NULL;
+    OK(LAGraph_Malloc((void **)&r, nvals, sizeof(GrB_Index), msg));
+    OK(LAGraph_Malloc((void **)&c, nvals, sizeof(GrB_Index), msg));
+    OK(LAGraph_Malloc((void **)&v, nvals, sizeof(AllPathsElem), msg));
+    GrB_Index nn = nvals;
+    OK(GrB_Matrix_extractTuples_UDT(r, c, v, &nn, M));
+    for (GrB_Index i = 0; i < nvals; i++)
+    {
+        for (GrB_Index j = i + 1; j < nvals; j++)
+        {
+            if (r[j] < r[i] || (r[j] == r[i] && c[j] < c[i]))
+            {
+                GrB_Index t = r[i]; r[i] = r[j]; r[j] = t;
+                t = c[i]; c[i] = c[j]; c[j] = t;
+            }
+        }
+    }
+    for (GrB_Index i = 0; i < nvals; i++)
+    {
+        TEST_CHECK(r[i] == rows[i] && c[i] == cols[i]);
+        TEST_MSG("%s: position (%" PRIu64 ", %" PRIu64 "), want (%" PRIu64
+                 ", %" PRIu64, name, (uint64_t)r[i], (uint64_t)c[i],
+                 (uint64_t)rows[i], (uint64_t)cols[i]);
+    }
+    LAGraph_Free((void **)&r, msg);
+    LAGraph_Free((void **)&c, msg);
+    LAGraph_Free((void **)&v, msg);
+}
+
+//------------------------------------------------------------------------------
+// Run LAGraph_CFL_AllPaths_adv on the given grammar/graph and return the
+// outputs (plus the element type); the caller frees them via
+// LAGraph_CFL_AllPaths_adv_free_outputs.
+//------------------------------------------------------------------------------
+static GrB_Info run_allpaths_adv(const LG_CFL_grammar_ewcnf *grammar,
+                                 const GrB_Matrix *adj_matrices,
+                                 int8_t mask, GrB_Matrix **outputs,
+                                 GrB_Type *all_paths_t)
+{
+    *outputs = NULL;
+    OK(LAGraph_Calloc((void **)outputs, grammar->symbols_amount,
+                      sizeof(GrB_Matrix), msg));
+    return LAGraph_CFL_AllPaths_adv(*outputs, all_paths_t, adj_matrices,
+                                    grammar->symbols_amount, grammar->rules,
+                                    grammar->rules_count, msg, mask);
+}
+
+//====================
+// Correctness
+//====================
+
+//------------------------------------------------------------------------------
+// Hand-computed: the two-edge line 0 -a-> 1 -b-> 2 with the aSb grammar
+// (EWCNF layout, nonterminals first: S=0, A=1, B=2, C=3, a=4, b=5).
+//
+//   S(0,2) = {1}        the only S-witness path is 0 -> 1 -> 2 ("ab");
+//                        its single middle vertex is 1
+//   A(0,1) = {INDEX_MAX}  A -> a is a terminal rule (no middle vertex)
+//   B(1,2) = {INDEX_MAX}  B -> b is a terminal rule (no middle vertex)
+//   C is empty; the terminal slots (4, 5) stay empty.
+//------------------------------------------------------------------------------
+void test_CFL_AllPaths_adv_hand_computed(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_ewcnf *grammar = &LG_CFL_data_grammar_aSb_ewcnf;
+    const size_t symbols_amount = grammar->symbols_amount;
+
+    // Nonterminals-first layout: the nonterminal slots [0, 4) stay empty,
+    // terminal a -> slot 4, terminal b -> slot 5.
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices_joint(&LG_CFL_data_graph_ab_line,
+                                       grammar->nonterms_count,
+                                       (int32_t)symbols_amount, &adj_matrices,
+                                       msg));
+
+    GrB_Type all_paths_t = NULL;
+    GrB_Matrix *outputs = NULL;
+    GrB_Info info = run_allpaths_adv(grammar, adj_matrices, 0, &outputs,
+                                     &all_paths_t);
+    TEST_CHECK(info == GrB_SUCCESS);
+    TEST_MSG("hand_computed: AllPaths_adv failed: %s", msg);
+    if (info == GrB_SUCCESS)
+    {
+        // S(0,2) = {1}
+        check_udt_positions("hand_computed S", outputs[0],
+                            (GrB_Index[]){0}, (GrB_Index[]){2}, 1);
+        {
+            GrB_Index row, col;
+            AllPathsElem val;
+            GrB_Index n = 1;
+            OK(GrB_Matrix_extractTuples_UDT(&row, &col, &val, &n, outputs[0]));
+            TEST_CHECK(val.n == 1 && val.data.single_elem == 1);
+            TEST_MSG("hand_computed: S(0,2) middle vertex (want 1): %s", msg);
+        }
+        // A(0,1) = {INDEX_MAX}, B(1,2) = {INDEX_MAX}
+        check_udt_positions("hand_computed A", outputs[1],
+                            (GrB_Index[]){0}, (GrB_Index[]){1}, 1);
+        check_udt_positions("hand_computed B", outputs[2],
+                            (GrB_Index[]){1}, (GrB_Index[]){2}, 1);
+        {
+            GrB_Index row, col;
+            AllPathsElem val;
+            GrB_Index n = 1;
+            OK(GrB_Matrix_extractTuples_UDT(&row, &col, &val, &n, outputs[1]));
+            TEST_CHECK(val.n == 1 && val.data.single_elem == GrB_INDEX_MAX);
+            n = 1;
+            OK(GrB_Matrix_extractTuples_UDT(&row, &col, &val, &n, outputs[2]));
+            TEST_CHECK(val.n == 1 && val.data.single_elem == GrB_INDEX_MAX);
+            TEST_MSG("hand_computed: A/B terminal-rule entries (want "
+                     "INDEX_MAX): %s", msg);
+        }
+        // C and the terminal slots are empty.
+        for (size_t s = 0; s < symbols_amount; s++)
+        {
+            if (s == 0 || s == 1 || s == 2)
+            {
+                continue;
+            }
+            GrB_Index nnz = 0;
+            OK(GrB_Matrix_nvals(&nnz, outputs[s]));
+            TEST_CHECK(nnz == 0);
+            TEST_MSG("hand_computed: symbol %" PRIu64 " should be empty",
+                     (uint64_t)s);
+        }
+    }
+
+    OK(LAGraph_CFL_AllPaths_adv_free_outputs(outputs, symbols_amount,
+                                             &all_paths_t));
+    outputs = NULL;
+    all_paths_t = NULL;
+    LG_CFL_free_adj_matrices(adj_matrices, (int32_t)symbols_amount);
+    teardown();
+#endif
+}
+
+//------------------------------------------------------------------------------
+// Differential: the EWCNF-based LAGraph_CFL_AllPaths_adv must agree with the
+// independent WCNF-based LAGraph_CFL_AllPaths (mode 0) on the same aSb
+// grammar, for every nonterminal, on several graphs.
+//
+// Symbol correspondence: WCNF nonterminal k <-> EWCNF symbol k (the aSb
+// EWCNF grammar is nonterminals-first: S=0, A=1, B=2, C=3, a=4, b=5).
+//------------------------------------------------------------------------------
+void test_CFL_AllPaths_adv_differential(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_wcnf *wcnf = &LG_CFL_data_grammar_aSb;
+    const LG_CFL_grammar_ewcnf *ewcnf = &LG_CFL_data_grammar_aSb_ewcnf;
+    const size_t symbols_amount = ewcnf->symbols_amount;
+    const LG_CFL_graph *graphs[] = {
+        &LG_CFL_data_graph_double_cycle,
+        &LG_CFL_data_graph_tree,
+        &LG_CFL_data_graph_line,
+    };
+
+    for (size_t g = 0; g < sizeof(graphs) / sizeof(graphs[0]); g++)
+    {
+        // Reference: WCNF-based AllPaths (mode 0).
+        GrB_Matrix *adj_ref = NULL;
+        OK(LG_CFL_build_adj_matrices(graphs[g], &adj_ref, msg));
+        GrB_Type ref_type = NULL;
+        GrB_Matrix *ref = NULL;
+        OK(LAGraph_Calloc((void **)&ref, wcnf->nonterms_count,
+                          sizeof(GrB_Matrix), msg));
+        GrB_Info ref_info = LAGraph_CFL_AllPaths(ref, &ref_type, adj_ref,
+                                                 wcnf->terms_count,
+                                                 wcnf->nonterms_count,
+                                                 wcnf->rules,
+                                                 wcnf->rules_count, msg, 0);
+        TEST_CHECK(ref_info == GrB_SUCCESS);
+        TEST_MSG("graph %zu: AllPaths: %s", g, msg);
+
+        // Optimized: EWCNF-based AllPaths_adv (mask 0). The aSb EWCNF
+        // grammar is nonterminals-first, so the terminal slots start at
+        // nonterms_count.
+        GrB_Matrix *adj = NULL;
+        OK(LG_CFL_build_adj_matrices_joint(graphs[g], ewcnf->nonterms_count,
+                                           (int32_t)symbols_amount, &adj, msg));
+        GrB_Type adv_type = NULL;
+        GrB_Matrix *adv = NULL;
+        GrB_Info adv_info = run_allpaths_adv(ewcnf, adj, 0, &adv, &adv_type);
+        TEST_CHECK(adv_info == GrB_SUCCESS);
+        TEST_MSG("graph %zu: AllPaths_adv: %s", g, msg);
+
+        if (ref_info == GrB_SUCCESS && adv_info == GrB_SUCCESS)
+        {
+            for (int64_t nt = 0; nt < wcnf->nonterms_count; nt++)
+            {
+                char name[32];
+                snprintf(name, sizeof(name), "graph %zu nt %" PRId64, g, nt);
+                check_allpaths_equal(name, ref[nt], adv[nt]);
+            }
+        }
+
+        OK(LAGraph_CFL_AllPaths_free_outputs(ref, wcnf->nonterms_count,
+                                             &ref_type));
+        ref = NULL;
+        ref_type = NULL;
+        OK(LAGraph_CFL_AllPaths_adv_free_outputs(adv, symbols_amount,
+                                                 &adv_type));
+        adv = NULL;
+        adv_type = NULL;
+        LG_CFL_free_adj_matrices(adj, (int32_t)symbols_amount);
+        LG_CFL_free_adj_matrices(adj_ref, graphs[g]->n_labels);
+    }
+    teardown();
+#endif
+}
+
+//------------------------------------------------------------------------------
+// Mask invariance: the optimizations bitmask (bits 0-3) consists of
+// implementation hints; the result must be identical for every mask. Run the
+// query with all 16 masks and compare each result against the mask-0 result.
+//------------------------------------------------------------------------------
+void test_CFL_AllPaths_adv_mask_invariance(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_ewcnf *grammar = &LG_CFL_data_grammar_aSb_ewcnf;
+    const size_t symbols_amount = grammar->symbols_amount;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_tree;
+
+    // Nonterminals-first layout: the terminal slots start at nonterms_count.
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count,
+                                       (int32_t)symbols_amount,
+                                       &adj_matrices, msg));
+
+    // Mask 0: the reference result, kept alive for the comparisons.
+    GrB_Type ref_type = NULL;
+    GrB_Matrix *ref = NULL;
+    GrB_Info info = run_allpaths_adv(grammar, adj_matrices, 0, &ref, &ref_type);
+    TEST_CHECK(info == GrB_SUCCESS);
+    TEST_MSG("mask_invariance: mask 0 failed: %s", msg);
+
+    if (info == GrB_SUCCESS)
+    {
+        for (int8_t mask = 1; mask < 16; mask++)
+        {
+            GrB_Type adv_type = NULL;
+            GrB_Matrix *adv = NULL;
+            info = run_allpaths_adv(grammar, adj_matrices, mask, &adv,
+                                    &adv_type);
+            TEST_CHECK(info == GrB_SUCCESS);
+            TEST_MSG("mask_invariance: mask %d failed: %s", (int)mask, msg);
+            if (info == GrB_SUCCESS)
+            {
+                for (size_t s = 0; s < symbols_amount; s++)
+                {
+                    char name[48];
+                    snprintf(name, sizeof(name), "mask %d symbol %" PRIu64,
+                             (int)mask, (uint64_t)s);
+                    check_allpaths_equal(name, ref[s], adv[s]);
+                }
+            }
+            OK(LAGraph_CFL_AllPaths_adv_free_outputs(adv, symbols_amount,
+                                                     &adv_type));
+            adv = NULL;
+            adv_type = NULL;
+        }
+    }
+
+    OK(LAGraph_CFL_AllPaths_adv_free_outputs(ref, symbols_amount, &ref_type));
+    ref = NULL;
+    ref_type = NULL;
+    LG_CFL_free_adj_matrices(adj_matrices, (int32_t)symbols_amount);
+    teardown();
+#endif
+}
+
+//====================
+// Regression
+//====================
 
 //------------------------------------------------------------------------------
 // Regression: a nonterminal with two terminal rules (EWCNF).
@@ -40,11 +455,13 @@ void test_CFL_AllPaths_adv_two_terminal_rules(void)
     // nonterminal slot A=2 stays empty.
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices_joint(&LG_CFL_data_graph_two_term_rules, 0,
-                                       (int32_t)symbols_amount, &adj_matrices, msg));
+                                       (int32_t)symbols_amount, &adj_matrices,
+                                       msg));
 
     GrB_Type all_paths_t = NULL;
     GrB_Matrix *outputs = NULL;
-    OK(LAGraph_Calloc((void **)&outputs, symbols_amount, sizeof(GrB_Matrix), msg));
+    OK(LAGraph_Calloc((void **)&outputs, symbols_amount, sizeof(GrB_Matrix),
+                      msg));
 
     GrB_Info info = LAGraph_CFL_AllPaths_adv(outputs, &all_paths_t, adj_matrices,
                                              symbols_amount, grammar->rules,
@@ -98,6 +515,9 @@ void test_CFL_AllPaths_adv_two_terminal_rules(void)
 }
 
 TEST_LIST = {
+    {"CFL_AllPaths_adv_hand_computed", test_CFL_AllPaths_adv_hand_computed},
+    {"CFL_AllPaths_adv_differential", test_CFL_AllPaths_adv_differential},
+    {"CFL_AllPaths_adv_mask_invariance", test_CFL_AllPaths_adv_mask_invariance},
     {"CFL_AllPaths_adv_two_terminal_rules",
      test_CFL_AllPaths_adv_two_terminal_rules},
     {NULL, NULL}};

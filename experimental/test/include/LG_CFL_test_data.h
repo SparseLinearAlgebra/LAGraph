@@ -260,6 +260,13 @@ extern const LG_CFL_rsm LG_CFL_data_rsm_complex;
 extern const LG_CFL_rsm LG_CFL_data_rsm_c_alias_big;
 
 //------------------------------------------------------------------------------
+// AllPaths_adv test fixtures (test_CFL_AllPaths_adv.c)
+//------------------------------------------------------------------------------
+
+// A two-edge line 0 -a-> 1 -b-> 2 (see the .c file).
+extern const LG_CFL_graph LG_CFL_data_graph_ab_line;
+
+//------------------------------------------------------------------------------
 // Kron test fixtures (test_CFL_AllPaths_Kronecker.c)
 //------------------------------------------------------------------------------
 

@@ -1903,6 +1903,23 @@ const LG_CFL_rsm LG_CFL_data_rsm_c_alias_big = {
 };
 
 //------------------------------------------------------------------------------
+// AllPaths_adv test fixtures (test_CFL_AllPaths_adv.c)
+//------------------------------------------------------------------------------
+
+// A two-edge line 0 -a-> 1 -b-> 2: with the aSb grammar the only S-witness
+// path is 0 -> 1 -> 2 (the word "ab"), whose single middle vertex is 1.
+static const LG_CFL_edge LG_CFL_data_graph_ab_line_edges[] = {
+    {0, 1, 0},   // a: 0 -> 1
+    {1, 2, 1},   // b: 1 -> 2
+};
+const LG_CFL_graph LG_CFL_data_graph_ab_line = {
+    .n = 3,
+    .n_labels = 2,
+    .edges = LG_CFL_data_graph_ab_line_edges,
+    .n_edges = sizeof(LG_CFL_data_graph_ab_line_edges) / sizeof(LG_CFL_data_graph_ab_line_edges[0]),
+};
+
+//------------------------------------------------------------------------------
 // Kron test fixtures (test_CFL_AllPaths_Kronecker.c)
 //------------------------------------------------------------------------------
 
