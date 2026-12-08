@@ -1,24 +1,24 @@
 #define LG_FREE_WORK                                                         \
 {                                                                            \
-    GrB_free (&v_diag);                                                      \
     GrB_free (&identity_matrix);                                             \
     GrB_free (&start_matrix);                                                \
     GrB_free (&final_column);                                                \
-    GrB_free (&Rblock);                                                      \
+    GrB_free (&row_block);                                                   \
     GrB_free (&delta);                                                       \
     GrB_free (&DeltaM);                                                      \
-    GrB_free (&M_work);                                                      \
+    GrB_free (&adj_work);                                                    \
+    GrB_free (&false_scalar);                                                \
     GrB_free (&Reach);                                                       \
     GrB_free (&Frontier);                                                    \
     GrB_free (&NextFrontier);                                                \
-    if (Sel != NULL)                                                         \
+    if (final_sel != NULL)                                                   \
     {                                                                        \
         for (int64_t k = 0; k < nt_count; ++k)                               \
         {                                                                    \
-            GrB_free (&Sel [k]);                                             \
+            GrB_free (&final_sel [k]);                                       \
         }                                                                    \
     }                                                                        \
-    LAGraph_Free ((void **) &Sel, NULL);                                     \
+    LAGraph_Free ((void **) &final_sel, NULL);                               \
 }
 
 #define LG_FREE_ALL                                                          \
@@ -31,166 +31,310 @@
     if (M_intersect_out != NULL) GrB_free (M_intersect_out);                 \
 }
 
+#include "LAGraph_CFL_Kronecker_internal.h"
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
-GrB_Info LAGraph_CFL_AllPaths_Kronecker
+//------------------------------------------------------------------------------
+// LAGraph_CFL_Kronecker_setup: shared setup for LAGraph_CFL_AllPaths_Kronecker
+// and LAGraph_CFL_AllPaths_Kronecker_incr
+//------------------------------------------------------------------------------
+
+GrB_Info LAGraph_CFL_Kronecker_setup
 (
-    GrB_Matrix *M_intersect_out,                                        
-    GrB_Matrix *outputs,                                                                                  
-    const GrB_Matrix *adj_matrices,                                    
-    int64_t terms_count,            
+    // In/out
+    GrB_Matrix *outputs,
+    // Out
+    int64_t *nt_count,
+    GrB_Index *g_dim,
+    GrB_Index *r_dim,
+    GrB_Index *kronecker_dim,
+    GrB_Matrix *identity_matrix,
+    GrB_Matrix *adj_work,
+    GrB_Matrix *row_block,
+    GrB_Matrix *delta,
+    GrB_Matrix *final_column,
+    GrB_Matrix **final_sel,
+    // In
+    const GrB_Matrix *adj_matrices,
+    int64_t terms_count,
     const RSM *rsm,
     char *msg
 )
 {
 #if LAGRAPH_SUITESPARSE
 
-    GrB_Vector v_diag = NULL;
-    GrB_Matrix identity_matrix = NULL, start_matrix = NULL, final_column = NULL;
-    GrB_Matrix M_work = NULL, DeltaM = NULL;
-    GrB_Matrix Reach = NULL;
-    GrB_Matrix Frontier = NULL, NextFrontier = NULL;
-    GrB_Matrix Rblock = NULL, delta = NULL;
-    GrB_Matrix *Sel = NULL;
-    int64_t nt_count = 0;
-    LG_CLEAR_MSG;
+    *nt_count = 0;
+    *g_dim = 0;
+    *r_dim = 0;
+    *kronecker_dim = 0;
+    *identity_matrix = NULL;
+    *adj_work = NULL;
+    *row_block = NULL;
+    *delta = NULL;
+    *final_column = NULL;
+    *final_sel = NULL;
+    GrB_Vector ones_diag = NULL;
+    GrB_Matrix *sel = NULL; // local alias for *final_sel (the array of
+                            // per-nonterminal selection matrices)
 
-    LG_ASSERT_MSG (M_intersect_out != NULL, GrB_NULL_POINTER,
-        "The output matrix pointer cannot be null.");
-    *M_intersect_out = NULL;
-    LG_ASSERT_MSG (outputs != NULL, GrB_NULL_POINTER,
+    // The file-level LG_FREE_ALL references the entry function's locals, so
+    // the helper manages its own workspace with local macros.
+#undef SETUP_TRY
+#undef SETUP_ASSERT_MSGF
+#undef SETUP_ASSERT_MSG
+#undef FREE_SETUP_WORK
+
+#define SETUP_TRY(expression)                                               \
+    {                                                                        \
+        GrB_Info LG_GrB_Info = expression;                                   \
+        if (LG_GrB_Info < GrB_SUCCESS)                                       \
+        {                                                                    \
+            FREE_SETUP_WORK ();                                              \
+            return (LG_GrB_Info);                                            \
+        }                                                                    \
+    }
+
+#define SETUP_ASSERT_MSGF(expression, error_status, expression_format, ...) \
+    {                                                                        \
+        if (!(expression))                                                   \
+        {                                                                    \
+            LG_ERROR_MSG ("LAGraph failure (file %s, line %d): "             \
+                expression_format, __FILE__, __LINE__, __VA_ARGS__);         \
+            FREE_SETUP_WORK ();                                              \
+            return (error_status);                                           \
+        }                                                                    \
+    }
+
+#define SETUP_ASSERT_MSG(expression, error_status, expression_message)      \
+    SETUP_ASSERT_MSGF (expression, error_status, "%s", expression_message)
+
+#define FREE_SETUP_WORK()                                                   \
+    {                                                                        \
+        GrB_free (&ones_diag);                                               \
+        GrB_free (identity_matrix);                                          \
+        GrB_free (adj_work);                                                 \
+        GrB_free (row_block);                                                \
+        GrB_free (delta);                                                    \
+        GrB_free (final_column);                                             \
+        if (sel != NULL)                                                     \
+        {                                                                    \
+            for (int64_t k = 0; k < *nt_count; ++k)                          \
+            {                                                                \
+                GrB_free (&sel [k]);                                         \
+            }                                                                \
+        }                                                                    \
+        LAGraph_Free ((void **) &sel, NULL);                                 \
+        for (int64_t k = 0; k < *nt_count; ++k)                              \
+        {                                                                    \
+            GrB_free (&outputs [k]);                                         \
+        }                                                                    \
+    }
+
+    SETUP_ASSERT_MSG (outputs != NULL, GrB_NULL_POINTER,
         "The outputs array cannot be null.");
-    LG_ASSERT_MSG (adj_matrices != NULL, GrB_NULL_POINTER,
+    SETUP_ASSERT_MSG (adj_matrices != NULL, GrB_NULL_POINTER,
         "The adjacency matrices array cannot be null.");
-    LG_ASSERT_MSG (rsm != NULL, GrB_NULL_POINTER, "The RSM cannot be null.");
-    LG_ASSERT_MSG (terms_count > 0, GrB_INVALID_VALUE,
+    SETUP_ASSERT_MSG (rsm != NULL, GrB_NULL_POINTER, "The RSM cannot be null.");
+    SETUP_ASSERT_MSG (terms_count > 0, GrB_INVALID_VALUE,
         "The number of terminals must be greater than zero.");
-    LG_ASSERT_MSG (rsm->nonterminal_count > 0, GrB_INVALID_VALUE,
+    SETUP_ASSERT_MSG (rsm->nonterminal_count > 0, GrB_INVALID_VALUE,
         "The number of non-terminals must be greater than zero.");
     for (int64_t t = 0; t < terms_count; ++t)
     {
-        LG_ASSERT_MSGF (adj_matrices [t] != NULL, GrB_NULL_POINTER,
+        SETUP_ASSERT_MSGF (adj_matrices [t] != NULL, GrB_NULL_POINTER,
             "Adjacency matrix with index %" PRId64 " is null.", t);
     }
 
     // The RSM and the graph must describe the same terminal alphabet, and the
     // RSM must be complete and well-formed.
-    LG_ASSERT_MSG (rsm->terminal_count == (GrB_Index)terms_count, GrB_INVALID_VALUE,
-        "terms_count must equal rsm->terminal_count.");
-    LG_ASSERT_MSG (rsm->terminal_matrices != NULL, GrB_NULL_POINTER,
+    SETUP_ASSERT_MSG (rsm->terminal_count == (GrB_Index)terms_count,
+        GrB_INVALID_VALUE, "terms_count must equal rsm->terminal_count.");
+    SETUP_ASSERT_MSG (rsm->terminal_matrices != NULL, GrB_NULL_POINTER,
         "The RSM terminal matrices array cannot be null.");
-    LG_ASSERT_MSG (rsm->nonterminal_matrices != NULL, GrB_NULL_POINTER,
+    SETUP_ASSERT_MSG (rsm->nonterminal_matrices != NULL, GrB_NULL_POINTER,
         "The RSM nonterminal matrices array cannot be null.");
-    LG_ASSERT_MSG (rsm->start_states != NULL, GrB_NULL_POINTER,
+    SETUP_ASSERT_MSG (rsm->start_states != NULL, GrB_NULL_POINTER,
         "The RSM start states array cannot be null.");
-    LG_ASSERT_MSG (rsm->final_states != NULL, GrB_NULL_POINTER,
+    SETUP_ASSERT_MSG (rsm->final_states != NULL, GrB_NULL_POINTER,
         "The RSM final states array cannot be null.");
     for (int64_t nt = 0; nt < rsm->nonterminal_count; ++nt)
     {
-        LG_ASSERT_MSGF (rsm->start_states [nt] < rsm->state_count,
+        SETUP_ASSERT_MSGF (rsm->start_states [nt] < rsm->state_count,
             GrB_INVALID_VALUE,
             "Start state of nonterminal %" PRId64 " is out of range [0, Q).", nt);
     }
     for (int64_t t = 0; t < terms_count; ++t)
     {
         GrB_Index r, c;
-        GRB_TRY (GrB_Matrix_nrows (&r, rsm->terminal_matrices [t]));
-        GRB_TRY (GrB_Matrix_ncols (&c, rsm->terminal_matrices [t]));
-        LG_ASSERT_MSGF (r == rsm->state_count && c == rsm->state_count,
+        SETUP_TRY (GrB_Matrix_nrows (&r, rsm->terminal_matrices [t]));
+        SETUP_TRY (GrB_Matrix_ncols (&c, rsm->terminal_matrices [t]));
+        SETUP_ASSERT_MSGF (r == rsm->state_count && c == rsm->state_count,
             GrB_INVALID_VALUE,
             "Terminal matrix with index %" PRId64 " must be Q x Q.", t);
     }
     for (int64_t nt = 0; nt < rsm->nonterminal_count; ++nt)
     {
         GrB_Index r, c;
-        GRB_TRY (GrB_Matrix_nrows (&r, rsm->nonterminal_matrices [nt]));
-        GRB_TRY (GrB_Matrix_ncols (&c, rsm->nonterminal_matrices [nt]));
-        LG_ASSERT_MSGF (r == rsm->state_count && c == rsm->state_count,
+        SETUP_TRY (GrB_Matrix_nrows (&r, rsm->nonterminal_matrices [nt]));
+        SETUP_TRY (GrB_Matrix_ncols (&c, rsm->nonterminal_matrices [nt]));
+        SETUP_ASSERT_MSGF (r == rsm->state_count && c == rsm->state_count,
             GrB_INVALID_VALUE,
             "Nonterminal matrix with index %" PRId64 " must be Q x Q.", nt);
     }
 
-    nt_count = rsm->nonterminal_count;
-    for (int64_t nt = 0; nt < nt_count; ++nt)
+    *nt_count = rsm->nonterminal_count;
+    for (int64_t nt = 0; nt < *nt_count; ++nt)
     {
         outputs [nt] = NULL;
     }
 
-    GrB_Index g_dim;
-    GRB_TRY (GrB_Matrix_ncols (&g_dim, adj_matrices [0]));
+    SETUP_TRY (GrB_Matrix_ncols (&(*g_dim), adj_matrices [0]));
     GrB_Index g_rows;
-    GRB_TRY (GrB_Matrix_nrows (&g_rows, adj_matrices [0]));
-    LG_ASSERT_MSG (g_rows == g_dim, GrB_INVALID_VALUE,
+    SETUP_TRY (GrB_Matrix_nrows (&g_rows, adj_matrices [0]));
+    SETUP_ASSERT_MSG (g_rows == *g_dim, GrB_INVALID_VALUE,
         "The adjacency matrices must be square.");
     for (int64_t t = 1; t < terms_count; ++t)
     {
         GrB_Index r, c;
-        GRB_TRY (GrB_Matrix_nrows (&r, adj_matrices [t]));
-        GRB_TRY (GrB_Matrix_ncols (&c, adj_matrices [t]));
-        LG_ASSERT_MSGF (r == g_dim && c == g_dim, GrB_INVALID_VALUE,
+        SETUP_TRY (GrB_Matrix_nrows (&r, adj_matrices [t]));
+        SETUP_TRY (GrB_Matrix_ncols (&c, adj_matrices [t]));
+        SETUP_ASSERT_MSGF (r == *g_dim && c == *g_dim, GrB_INVALID_VALUE,
             "Adjacency matrix with index %" PRId64 " has incompatible dimensions.",
             t);
     }
-    GrB_Index r_dim = rsm->state_count;
-    GrB_Index kronecker_dim = r_dim * g_dim;
-    GrB_Index sources_count = nt_count * g_dim;
+    *r_dim = rsm->state_count;
+    *kronecker_dim = *r_dim * *g_dim;
 
-    GRB_TRY (GrB_Vector_new (&v_diag, GrB_BOOL, g_dim));
-    GRB_TRY (GrB_Vector_assign_BOOL (v_diag, NULL, NULL, true, GrB_ALL, g_dim,
-        NULL));
-    GRB_TRY (GrB_Matrix_diag (&identity_matrix, v_diag, 0));
-    GRB_TRY (GrB_free (&v_diag));
+    SETUP_TRY (GrB_Vector_new (&ones_diag, GrB_BOOL, *g_dim));
+    SETUP_TRY (GrB_Vector_assign_BOOL (ones_diag, NULL, NULL, true, GrB_ALL,
+        *g_dim, NULL));
+    SETUP_TRY (GrB_Matrix_diag (identity_matrix, ones_diag, 0));
+    SETUP_TRY (GrB_free (&ones_diag));
 
-    GRB_TRY (GrB_Matrix_new (&M_work, GrB_BOOL, kronecker_dim, kronecker_dim));
+    SETUP_TRY (GrB_Matrix_new (adj_work, GrB_BOOL, *kronecker_dim,
+        *kronecker_dim));
+    SETUP_TRY (GrB_Matrix_new (row_block, GrB_BOOL, *g_dim, *kronecker_dim));
+    SETUP_TRY (GrB_Matrix_new (delta, GrB_BOOL, *g_dim, *g_dim));
+    SETUP_TRY (GrB_Matrix_new (final_column, GrB_BOOL, *r_dim, 1));
+    SETUP_TRY (LAGraph_Calloc ((void **) &sel, *nt_count,
+        sizeof (GrB_Matrix), msg));
+
+    for (int64_t t = 0; t < terms_count; ++t)
+    {
+        SETUP_TRY (GrB_kronecker (*adj_work, NULL, GxB_ANY_BOOL, GxB_PAIR_BOOL,
+            rsm->terminal_matrices [t], adj_matrices [t], NULL));
+    }
+
+    for (int64_t nt = 0; nt < *nt_count; ++nt)
+    {
+        GrB_Index s = rsm->start_states [nt];
+
+        bool is_final = false;
+        GrB_Info info = GrB_Vector_extractElement_BOOL (&is_final,
+            rsm->final_states [nt], s);
+        // GrB_NO_VALUE means the start state is not marked final; it is not
+        // an error. It is handled explicitly because GRB_TRY only catches
+        // negative codes and would silently let GrB_NO_VALUE through.
+        if (info == GrB_NO_VALUE)
+        {
+            is_final = false;
+        }
+        else if (info < GrB_SUCCESS)
+        {
+            FREE_SETUP_WORK ();
+            return (info);
+        }
+
+        if (is_final)
+        {
+            SETUP_TRY (GrB_Matrix_dup (&outputs [nt], *identity_matrix));
+            SETUP_TRY (GrB_kronecker (*adj_work, NULL, GxB_ANY_BOOL,
+                GxB_PAIR_BOOL, rsm->nonterminal_matrices [nt],
+                *identity_matrix, NULL));
+        }
+        else
+        {
+            SETUP_TRY (GrB_Matrix_new (&outputs [nt], GrB_BOOL, *g_dim,
+                *g_dim));
+        }
+
+        SETUP_TRY (GrB_Col_assign (*final_column, NULL, NULL,
+            rsm->final_states [nt], GrB_ALL, *r_dim, 0, NULL));
+        SETUP_TRY (GrB_Matrix_new (&sel [nt], GrB_BOOL, *kronecker_dim,
+            *g_dim));
+        SETUP_TRY (GrB_kronecker (sel [nt], NULL, NULL, GxB_PAIR_BOOL,
+            *final_column, *identity_matrix, NULL));
+    }
+
+    *final_sel = sel;
+
+#undef SETUP_TRY
+#undef SETUP_ASSERT_MSGF
+#undef SETUP_ASSERT_MSG
+#undef FREE_SETUP_WORK
+
+    return (GrB_SUCCESS);
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
+}
+
+GrB_Info LAGraph_CFL_AllPaths_Kronecker
+(
+    GrB_Matrix *M_intersect_out,
+    GrB_Matrix *outputs,
+    const GrB_Matrix *adj_matrices,
+    int64_t terms_count,
+    const RSM *rsm,
+    char *msg
+)
+{
+#if LAGRAPH_SUITESPARSE
+
+    GrB_Matrix identity_matrix = NULL, start_matrix = NULL, final_column = NULL;
+    GrB_Matrix adj_work = NULL, DeltaM = NULL; // DeltaM: new Kronecker
+                                               // transitions of the current sweep
+    GrB_Matrix Reach = NULL;
+    GrB_Matrix Frontier = NULL, NextFrontier = NULL;
+    GrB_Matrix row_block = NULL, delta = NULL; // delta: new (v -> v') pairs of
+                                               // one nonterminal in a sweep
+    GrB_Matrix *final_sel = NULL;
+    GrB_Scalar false_scalar = NULL; // identity of OR: makes GxB_eWiseUnion
+                                    // behave as a pure pattern union
+    int64_t nt_count = 0;
+    GrB_Index g_dim = 0, r_dim = 0, kronecker_dim = 0;
+    LG_CLEAR_MSG;
+
+    LG_ASSERT_MSG (M_intersect_out != NULL, GrB_NULL_POINTER,
+        "The output matrix pointer cannot be null.");
+    *M_intersect_out = NULL;
+
+    LG_TRY (LAGraph_CFL_Kronecker_setup (outputs, &nt_count, &g_dim, &r_dim,
+        &kronecker_dim, &identity_matrix, &adj_work, &row_block, &delta,
+        &final_column, &final_sel, adj_matrices, terms_count, rsm, msg));
+
+    GrB_Index sources_count = (GrB_Index)nt_count * g_dim;
+
+    GRB_TRY (GrB_Scalar_new (&false_scalar, GrB_BOOL));
+    GRB_TRY (GrB_Scalar_setElement_BOOL (false_scalar, false));
+
+    GRB_TRY (GrB_Matrix_new (&start_matrix, GrB_BOOL, nt_count, r_dim));
+    for (int64_t nt = 0; nt < nt_count; ++nt)
+    {
+        GRB_TRY (GrB_Matrix_setElement_BOOL (start_matrix, true, nt,
+            rsm->start_states [nt]));
+    }
     GRB_TRY (GrB_Matrix_new (&DeltaM, GrB_BOOL, kronecker_dim, kronecker_dim));
     GRB_TRY (GrB_Matrix_new (&Frontier, GrB_BOOL, sources_count,
         kronecker_dim));
     GRB_TRY (GrB_Matrix_new (&NextFrontier, GrB_BOOL, sources_count,
         kronecker_dim));
-    GRB_TRY (GrB_Matrix_new (&Rblock, GrB_BOOL, g_dim, kronecker_dim));
-    GRB_TRY (GrB_Matrix_new (&delta, GrB_BOOL, g_dim, g_dim));
-    GRB_TRY (GrB_Matrix_new (&start_matrix, GrB_BOOL, nt_count, r_dim));
-    GRB_TRY (GrB_Matrix_new (&final_column, GrB_BOOL, r_dim, 1));
-    LG_TRY (LAGraph_Calloc ((void **) &Sel, nt_count, sizeof (GrB_Matrix), msg));
-
-    for (int64_t t = 0; t < terms_count; ++t)
-    {
-        GRB_TRY (GrB_kronecker (M_work, NULL, GxB_ANY_BOOL, GxB_PAIR_BOOL,
-            rsm->terminal_matrices [t], adj_matrices [t], NULL));
-    }
-
-    for (int64_t nt = 0; nt < nt_count; ++nt)
-    {
-        GrB_Index s = rsm->start_states [nt];
-        GRB_TRY (GrB_Matrix_setElement_BOOL (start_matrix, true, nt, s));
-
-        bool is_final = false;
-        GRB_TRY (GrB_Vector_extractElement_BOOL (&is_final,
-            rsm->final_states [nt], s));
-
-        if (is_final)
-        {
-            GRB_TRY (GrB_Matrix_dup (&outputs [nt], identity_matrix));
-            GRB_TRY (GrB_kronecker (M_work, NULL, GxB_ANY_BOOL, GxB_PAIR_BOOL,
-                rsm->nonterminal_matrices [nt], identity_matrix, NULL));
-        }
-        else
-        {
-            GRB_TRY (GrB_Matrix_new (&outputs [nt], GrB_BOOL, g_dim, g_dim));
-        }
-
-        GRB_TRY (GrB_Col_assign (final_column, NULL, NULL,
-            rsm->final_states [nt], GrB_ALL, r_dim, 0, NULL));
-        GRB_TRY (GrB_Matrix_new (&Sel [nt], GrB_BOOL, kronecker_dim, g_dim));
-        GRB_TRY (GrB_kronecker (Sel [nt], NULL, NULL, GxB_PAIR_BOOL,
-            final_column, identity_matrix, NULL));
-    }
+    GRB_TRY (GrB_Matrix_new (&Reach, GrB_BOOL, sources_count, kronecker_dim));
 
     GRB_TRY (GrB_kronecker (Frontier, NULL, NULL, GxB_PAIR_BOOL, start_matrix,
         identity_matrix, NULL));
     GRB_TRY (GrB_Matrix_dup (&Reach, Frontier));
-
 
     GrB_Index frontier_nvals;
     GRB_TRY (GrB_Matrix_nvals (&frontier_nvals, Frontier));
@@ -200,18 +344,18 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
         for (int64_t nt = 0; nt < nt_count; ++nt)
         {
             GrB_Index rows [2] = { nt * g_dim, (nt + 1) * g_dim - 1 };
-            GRB_TRY (GrB_Matrix_extract (Rblock, NULL, NULL, Frontier, rows,
+            GRB_TRY (GrB_Matrix_extract (row_block, NULL, NULL, Frontier, rows,
                 GxB_RANGE, GrB_ALL, kronecker_dim, NULL));
 
             GRB_TRY (GrB_mxm (delta, outputs [nt], NULL, GxB_ANY_PAIR_BOOL,
-                Rblock, Sel [nt], GrB_DESC_RSC));
+                row_block, final_sel [nt], GrB_DESC_RSC));
 
             GrB_Index delta_nvals;
             GRB_TRY (GrB_Matrix_nvals (&delta_nvals, delta));
             if (delta_nvals > 0)
             {
-                GRB_TRY (GrB_eWiseAdd (outputs [nt], NULL, NULL, GxB_ANY_BOOL,
-                    outputs [nt], delta, NULL));
+                GRB_TRY (GxB_eWiseUnion (outputs [nt], NULL, NULL, GxB_ANY_BOOL,
+                    outputs [nt], false_scalar, delta, false_scalar, NULL));
                 GRB_TRY (GrB_kronecker (DeltaM, NULL, GxB_ANY_BOOL,
                     GxB_PAIR_BOOL, rsm->nonterminal_matrices [nt], delta,
                     NULL));
@@ -219,7 +363,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
         }
 
         GRB_TRY (GrB_mxm (NextFrontier, Reach, NULL, GxB_ANY_PAIR_BOOL,
-            Frontier, M_work, GrB_DESC_RSC));
+            Frontier, adj_work, GrB_DESC_RSC));
 
         GrB_Index new_edges;
         GRB_TRY (GrB_Matrix_nvals (&new_edges, DeltaM));
@@ -227,12 +371,12 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
         {
             GRB_TRY (GrB_mxm (NextFrontier, Reach, GxB_ANY_BOOL,
                 GxB_ANY_PAIR_BOOL, Reach, DeltaM, GrB_DESC_SC));
-            GRB_TRY (GrB_eWiseAdd (M_work, NULL, NULL, GxB_ANY_BOOL, M_work,
-                DeltaM, NULL));
+            GRB_TRY (GxB_eWiseUnion (adj_work, NULL, NULL, GxB_ANY_BOOL,
+                adj_work, false_scalar, DeltaM, false_scalar, NULL));
         }
 
-        GRB_TRY (GrB_eWiseAdd (Reach, NULL, NULL, GxB_ANY_BOOL, Reach,
-            NextFrontier, NULL));
+        GRB_TRY (GxB_eWiseUnion (Reach, NULL, NULL, GxB_ANY_BOOL, Reach,
+            false_scalar, NextFrontier, false_scalar, NULL));
 
         GrB_Matrix temp = Frontier;
         Frontier = NextFrontier;
@@ -240,8 +384,8 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
         GRB_TRY (GrB_Matrix_nvals (&frontier_nvals, Frontier));
     }
 
-    *M_intersect_out = M_work;
-    M_work = NULL;
+    *M_intersect_out = adj_work;
+    adj_work = NULL;
     LG_FREE_WORK;
     return (GrB_SUCCESS);
 #else
