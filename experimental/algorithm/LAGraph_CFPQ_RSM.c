@@ -39,7 +39,9 @@ static int check_inputs(const RSM *rsm, const GrB_Matrix *graph, const GrB_Index
     LG_ASSERT(rsm->terminal_count == 0 || (rsm->terminal_matrices && graph), GrB_NULL_POINTER);
     LG_ASSERT(rsm->nonterminal_matrices && rsm->start_states && rsm->final_states,
               GrB_NULL_POINTER);
-    LG_ASSERT(num_sources == 0 || sources != NULL, GrB_NULL_POINTER);
+    // A query with no sources is meaningless: require at least one.
+    LG_ASSERT(num_sources > 0, GrB_INVALID_VALUE);
+    LG_ASSERT(sources != NULL, GrB_NULL_POINTER);
     LG_ASSERT(rsm->start_nonterminal < rsm->nonterminal_count, GrB_INVALID_VALUE);
     LG_ASSERT(num_sources <= V, GrB_INVALID_VALUE);
 

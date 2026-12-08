@@ -1598,7 +1598,7 @@ typedef struct
 //              graph_term[t](i, j) is true if and only if there is an edge
 //              i -> j labeled with terminal t.
 //   sources: (input) array of source vertices.
-//   num_sources: (input) number of source vertices (may be 0).
+//   num_sources: (input) number of source vertices (must be > 0).
 //   V: (input) number of vertices in the graph.
 //   batch_terminal_transitions: (input) implementation hint; when true,
 //              terminal transitions are applied in batches.

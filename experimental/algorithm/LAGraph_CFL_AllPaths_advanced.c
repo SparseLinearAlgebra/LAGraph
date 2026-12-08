@@ -249,6 +249,10 @@ GrB_Info LAGraph_CFL_AllPaths_adv(
     GRB_TRY(GrB_Semiring_new(&AllPaths_semiring, AllPaths_monoid, AllPaths_mult));
     GRB_TRY(GrB_BinaryOp_new(&AllPaths_set, (void*)set_all_paths, AllPaths_type, AllPaths_type, GrB_BOOL));
 
+    LG_ASSERT_MSG(symbols_amount > 0, GrB_INVALID_VALUE,
+                  "The number of symbols must be greater than zero.");
+    LG_ASSERT_MSG(rules_count > 0, GrB_INVALID_VALUE,
+                  "The number of rules must be greater than zero.");
     LG_ASSERT_MSG(outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
     LG_CLEAR_MSG;
     msg_len = 0;

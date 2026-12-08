@@ -33,11 +33,16 @@
         GrB_free(&true_scalar);                                                          \
     }
 
+// T is only allocated after input validation, so T != NULL implies nonterms_count > 0
+// and the loop bound below is safe.
 #define LG_FREE_ALL                                                                      \
     {                                                                                    \
-        for (size_t i = 0; i < nonterms_count; i++) {                                    \
-            if (T != NULL) GrB_free(&T[i]);                                              \
-            if (TSrc != NULL) GrB_free(&TSrc[i]);                                        \
+        if (T != NULL)                                                                   \
+        {                                                                                \
+            for (size_t i = 0; i < (size_t)nonterms_count; i++) {                        \
+                if (T != NULL) GrB_free(&T[i]);                                          \
+                if (TSrc != NULL) GrB_free(&TSrc[i]);                                    \
+            }                                                                            \
         }                                                                                \
                                                                                          \
         LG_FREE_WORK;                                                                    \
@@ -45,32 +50,6 @@
 
 #include "LG_internal.h"
 #include <LAGraphX.h>
-
-#define ERROR_RULE(msg)                                                                  \
-    {                                                                                    \
-        LG_ASSERT_MSGF(false, GrB_INVALID_VALUE, "Rule with index %ld is invalid. " msg, \
-                       i);                                                               \
-    }
-
-#define ADD_TO_MSG(...)                                                                  \
-    {                                                                                    \
-        if (msg_len == 0) {                                                              \
-            msg_len +=                                                                   \
-                snprintf(msg, LAGRAPH_MSG_LEN,                                           \
-                         "LAGraph failure (file %s, line %d): ", __FILE__, __LINE__);    \
-        }                                                                                \
-        if (msg_len < LAGRAPH_MSG_LEN) {                                                 \
-            msg_len += snprintf(msg + msg_len, LAGRAPH_MSG_LEN - msg_len, __VA_ARGS__);  \
-        }                                                                                \
-    }
-
-#define ADD_INDEX_TO_ERROR_RULE(rule, i)                                                 \
-    {                                                                                    \
-        rule.len_indices_str += snprintf(rule.indices_str + rule.len_indices_str,        \
-                                         LAGRAPH_MSG_LEN - rule.len_indices_str,         \
-                                         rule.count == 0 ? "%ld" : ", %ld", i);          \
-        rule.count++;                                                                    \
-    }
 
 // LAGraph_CFL_reachability_multsrc: Multiple-Source Context-Free Language Reachability
 // Matrix-Based Algorithm
@@ -119,48 +98,44 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     GrB_Index *nnzs_TSrc_B = NULL;
     GrB_Index *nnzs_TSrc_C = NULL;
     LG_CLEAR_MSG;
-    size_t msg_len = 0; // For error formatting
     GrB_Scalar true_scalar = NULL;
     GrB_Vector ones_vec = NULL;
 
-    // Will change the interface and omit this check in the future
-    if (nonterms_count < 0 || terms_count < 0)
-        return GrB_INVALID_VALUE;
+    // multsrc-specific checks (the shared grammar/graph validation follows)
+    LG_ASSERT_MSG(output != NULL, GrB_NULL_POINTER,
+                  "The output matrix handle cannot be null.");
+    LG_ASSERT_MSG(src != NULL, GrB_NULL_POINTER,
+                  "The source vertices array cannot be null.");
+    LG_ASSERT_MSG(src_count > 0, GrB_INVALID_VALUE,
+                  "The number of source vertices must be greater than zero.");
 
-    if (!nonterms_count || !rules_count)
-        return GrB_INVALID_VALUE;
+    // Shared grammar/graph validation (counts, null matrices, rule well-formedness)
+    LG_TRY(LAGraph_CFL_check_base_inputs(adj_matrices, terms_count, nonterms_count,
+                                         rules_count, rules, msg));
+
+    // All adjacency matrices must be square and share the same dimensions
+    GrB_Index nrows;
+    GRB_TRY(GrB_Matrix_nrows(&nrows, adj_matrices[0]));
+    GRB_TRY(GrB_Matrix_ncols(&n, adj_matrices[0]));
+    LG_ASSERT_MSG(nrows == n, GrB_INVALID_VALUE, "The adjacency matrices must be square.");
+    for (int32_t i = 1; i < terms_count; i++) {
+        GrB_Index r, c;
+        GRB_TRY(GrB_Matrix_nrows(&r, adj_matrices[i]));
+        GRB_TRY(GrB_Matrix_ncols(&c, adj_matrices[i]));
+        LG_ASSERT_MSGF(r == n && c == n, GrB_INVALID_VALUE,
+                       "Adjacency matrix with index %d has incompatible dimensions.", i);
+    }
+
+    // Every source vertex must be in the graph
+    for (int32_t i = 0; i < src_count; i++) {
+        LG_ASSERT_MSGF(src[i] < n, GrB_INVALID_VALUE,
+                       "Source vertex %" PRIu64 " is out of range [0, %" PRIu64 ").", src[i],
+                       n);
+    }
 
     bool t_empty_flags[nonterms_count];     // t_empty_flags[i] == true <=> T[i] is empty
     bool t_src_empty_flags[nonterms_count]; // t_src_empty_flags[i] == true <=> TSrc[i] is
                                             // empty
-
-    if (!output || !rules || !adj_matrices || !src)
-        return GrB_NULL_POINTER;
-    if (src_count <= 0)
-        return GrB_INVALID_VALUE;
-
-    // Find null adjacency matrices
-    bool found_null = false;
-    for (int32_t i = 0; i < terms_count; i++) {
-        if (adj_matrices[i] != NULL)
-            continue;
-
-        if (!found_null) {
-            ADD_TO_MSG("Adjacency matrices with these indices are null: ");
-            ADD_TO_MSG("%d", i);
-        } else {
-            ADD_TO_MSG(", %d", i);
-        }
-
-        found_null = true;
-    }
-    if (found_null) {
-        return GrB_NULL_POINTER;
-    }
-
-    GRB_TRY(GrB_Matrix_ncols(&n, adj_matrices[0]));
-    if (n < src_count)
-        return GrB_INVALID_VALUE;
 
     GRB_TRY(GrB_Scalar_new(&true_scalar, GrB_BOOL));
     GRB_TRY(GrB_Scalar_setElement_BOOL(true_scalar, true));
@@ -201,83 +176,9 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     size_t term_rules[rules_count], term_rules_count = 0; // [Variable -> term]
     size_t bin_rules[rules_count], bin_rules_count = 0;   // [Variable -> AB]
 
-    // Process rules
-    typedef struct {
-        size_t count;
-        size_t len_indices_str;
-        char indices_str[LAGRAPH_MSG_LEN];
-    } rule_error_s;
-
-    rule_error_s term_err = {0};
-    rule_error_s nonterm_err = {0};
-    rule_error_s invalid_err = {0};
-
-    for (size_t i = 0; i < rules_count; i++) {
-        LAGraph_rule_WCNF rule = rules[i];
-
-        bool is_rule_eps = rule.prod_A == -1 && rule.prod_B == -1;
-        bool is_rule_term = rule.prod_A != -1 && rule.prod_B == -1;
-        bool is_rule_bin = rule.prod_A != -1 && rule.prod_B != -1;
-
-        // Check that all rules are well-formed
-        if (rule.nonterm < 0 || rule.nonterm >= nonterms_count) {
-            ADD_INDEX_TO_ERROR_RULE(nonterm_err, i);
-        }
-
-        // [Variable -> eps]
-        if (is_rule_eps) {
-            eps_rules[eps_rules_count++] = i;
-
-            continue;
-        }
-
-        // [Variable -> term]
-        if (is_rule_term) {
-            term_rules[term_rules_count++] = i;
-
-            if (rule.prod_A < -1 || rule.prod_A >= terms_count) {
-                ADD_INDEX_TO_ERROR_RULE(term_err, i);
-            }
-
-            continue;
-        }
-
-        // [Variable -> A B]
-        if (is_rule_bin) {
-            bin_rules[bin_rules_count++] = i;
-
-            if (rule.prod_A < -1 || rule.prod_A >= nonterms_count || rule.prod_B < -1 ||
-                rule.prod_B >= nonterms_count) {
-                ADD_INDEX_TO_ERROR_RULE(nonterm_err, i);
-            }
-
-            continue;
-        }
-
-        // [Variable -> _ B]
-        ADD_INDEX_TO_ERROR_RULE(invalid_err, i);
-    }
-
-    if (term_err.count + nonterm_err.count + invalid_err.count > 0) {
-        ADD_TO_MSG("Count of invalid rules: %ld.\n",
-                   term_err.count + nonterm_err.count + invalid_err.count);
-
-        if (nonterm_err.count > 0) {
-            ADD_TO_MSG("Non-terminals must be in range [0, nonterms_count). ");
-            ADD_TO_MSG("indices of invalid rules: %s\n", nonterm_err.indices_str)
-        }
-        if (term_err.count > 0) {
-            ADD_TO_MSG("Terminals must be in range [-1, nonterms_count). ");
-            ADD_TO_MSG("indices of invalid rules: %s\n", term_err.indices_str)
-        }
-        if (invalid_err.count > 0) {
-            ADD_TO_MSG("[Variable -> _ B] type of rule is not acceptable. ");
-            ADD_TO_MSG("indices of invalid rules: %.120s\n", invalid_err.indices_str)
-        }
-
-        LG_FREE_ALL;
-        return GrB_INVALID_VALUE;
-    }
+    // The rules are already validated by LAGraph_CFL_check_base_inputs
+    LAGraph_CFL_classify_rules(eps_rules, &eps_rules_count, term_rules, &term_rules_count,
+                               bin_rules, &bin_rules_count, rules, rules_count);
 
     // Rule [Variable -> term]
     for (size_t i = 0; i < term_rules_count; i++) {

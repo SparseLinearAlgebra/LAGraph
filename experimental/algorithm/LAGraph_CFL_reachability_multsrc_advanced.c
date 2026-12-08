@@ -132,6 +132,32 @@ typedef struct {
     int32_t count;
 } CFL_Symbol;
 
+// Constraint 1 of LAGraph_rule_EWCNF: a symbol indexed in one rule must be indexed in every
+// rule where it appears. Finds a symbol that is a member of an indexed family
+// (base .. base+count-1) and is also used alone; *mixed = -1 if there is none.
+static GrB_Info find_mixed_symbol(const LAGraph_rule_EWCNF *rules, size_t rules_count,
+                                  size_t symbols_amount, int64_t *mixed, char *msg) {
+    const int bit[3] = {LAGraph_EWNCF_INDEX_NONTERM, LAGraph_EWNCF_INDEX_PROD_A,
+                        LAGraph_EWNCF_INDEX_PROD_B};
+    uint8_t *use = NULL; // 1: used alone, 2: in an indexed family
+    *mixed = -1;
+    GrB_Info info = LAGraph_Calloc((void **)&use, symbols_amount, sizeof(uint8_t), msg);
+    if (info != GrB_SUCCESS) return info;
+    for (size_t i = 0; i < rules_count; i++) {
+        const int32_t s[3] = {rules[i].nonterm, rules[i].prod_A, rules[i].prod_B};
+        for (int j = 0; j < 3; j++) {
+            if (s[j] < 0) continue;
+            bool fam = rules[i].indexed_count > 0 && (rules[i].indexed & bit[j]);
+            size_t end = (size_t)s[j] + (fam ? rules[i].indexed_count : 1);
+            for (size_t k = s[j]; k < end && k < symbols_amount; k++) use[k] |= fam ? 2 : 1;
+        }
+    }
+    for (size_t k = 0; k < symbols_amount && *mixed < 0; k++) {
+        if (use[k] == 3) *mixed = (int64_t)k;
+    }
+    return LAGraph_Free((void **)&use, msg);
+}
+
 // When using the OPT_BLOCK optimization, indexed symbols must be grouped together.
 // This produces a mapping: [old_index -> (new_index, base_index, indexed_count)]
 //   - new_index:     the index of the symbol in the new numeration
@@ -693,10 +719,49 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
         return GrB_NULL_POINTER;
     }
 
+    // Validate original rules before grouping symbols or expanding indexed rules.
+    for (size_t i = 0; i < rules_count; i++) {
+        LAGraph_rule_EWCNF rule = rules[i];
+        LG_ASSERT_MSGF(rule.prod_A != -1 || rule.prod_B == -1, GrB_INVALID_VALUE,
+                       "Rule with index %zu has an invalid [Variable -> _ B] form.", i);
+
+        int32_t prods[3] = {rule.nonterm, rule.prod_A, rule.prod_B};
+        int bitmasks[3] = {LAGraph_EWNCF_INDEX_NONTERM, LAGraph_EWNCF_INDEX_PROD_A,
+                           LAGraph_EWNCF_INDEX_PROD_B};
+
+        for (size_t j = 0; j < 3; j++) {
+            if (j != 0 && prods[j] == -1) {
+                continue;
+            }
+
+            LG_ASSERT_MSGF(prods[j] >= 0 && (size_t)prods[j] < symbols_amount,
+                           GrB_INVALID_VALUE,
+                           "Rule with index %zu has an invalid symbol index %d.",
+                           i, prods[j]);
+
+            if (rule.indexed & bitmasks[j]) {
+                LG_ASSERT_MSGF(rule.indexed_count <= symbols_amount - (size_t)prods[j],
+                               GrB_INVALID_VALUE,
+                               "Rule with index %zu has an indexed group outside the "
+                               "symbol range.", i);
+            }
+        }
+    }
+
+    int64_t mixed;
+    TRY(find_mixed_symbol(rules, rules_count, symbols_amount, &mixed, msg));
+    LG_ASSERT_MSGF(mixed < 0, GrB_INVALID_VALUE,
+                   "Symbol %lld is used both in an indexed family and alone.",
+                   (long long)mixed);
+
     GrB_Index n;
     TRY(GrB_Matrix_ncols(&n, adj_matrices[0]));
-    if (n < src_count) {
-        return GrB_INVALID_VALUE;
+
+    // Every source vertex must be in the graph
+    for (size_t i = 0; i < src_count; i++) {
+        LG_ASSERT_MSGF(src[i] < n, GrB_INVALID_VALUE,
+                       "Source vertex %" PRIu64 " is out of range [0, %" PRIu64 ").",
+                       src[i], n);
     }
 
     TRY(get_new_symbols_map(rules, rules_count, symbols_amount, &to_new_symbols_map,
@@ -714,82 +779,21 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
     size_t unit_rules[new_rules_count], unit_rules_count = 0; // [Variable -> Variable]
     size_t bin_rules[new_rules_count], bin_rules_count = 0;   // [Variable -> AB]
 
-    // Process rules
-    typedef struct {
-        size_t count;
-        size_t len_indices_str;
-        char indices_str[LAGRAPH_MSG_LEN];
-    } rule_error_s;
-
-    rule_error_s term_err = {0};
-    rule_error_s nonterm_err = {0};
-    rule_error_s invalid_err = {0};
-
+    // Classify the mapped rules. They are guaranteed well-formed: the original
+    // rules were validated above and the symbol mapping preserves rule structure.
     for (size_t i = 0; i < new_rules_count; i++) {
         LAGraph_rule_EWCNF rule = new_rules[i];
 
-        bool is_rule_eps = rule.prod_A == -1 && rule.prod_B == -1;
-        bool is_rule_term = rule.prod_A != -1 && rule.prod_B == -1;
-        bool is_rule_bin = rule.prod_A != -1 && rule.prod_B != -1;
-
-        // Check that all rules are well-formed
-        if (rule.nonterm < 0 || (size_t)rule.nonterm >= new_symbols_amount) {
-            ADD_INDEX_TO_ERROR_RULE(nonterm_err, i);
-        }
-
-        // [Variable -> eps]
-        if (is_rule_eps) {
+        if (rule.prod_A == -1) {
+            // [Variable -> eps]
             eps_rules[eps_rules_count++] = i;
-
-            continue;
-        }
-
-        // [Variable -> term]
-        if (is_rule_term) {
+        } else if (rule.prod_B == -1) {
+            // [Variable -> term]
             term_rules[term_rules_count++] = i;
-
-            if (rule.prod_A < -1 || (size_t)rule.prod_A >= new_symbols_amount) {
-                ADD_INDEX_TO_ERROR_RULE(term_err, i);
-            }
-
-            continue;
-        }
-
-        // [Variable -> A B]
-        if (is_rule_bin) {
+        } else {
+            // [Variable -> A B]
             bin_rules[bin_rules_count++] = i;
-
-            if (rule.prod_A < -1 || (size_t)rule.prod_A >= new_symbols_amount ||
-                rule.prod_B < -1 || (size_t)rule.prod_B >= new_symbols_amount) {
-                ADD_INDEX_TO_ERROR_RULE(nonterm_err, i);
-            }
-
-            continue;
         }
-
-        // [Variable -> _ B]
-        ADD_INDEX_TO_ERROR_RULE(invalid_err, i);
-    }
-
-    if (term_err.count + nonterm_err.count + invalid_err.count > 0) {
-        ADD_TO_MSG("Count of invalid rules: %ld.\n",
-                   term_err.count + nonterm_err.count + invalid_err.count);
-
-        if (nonterm_err.count > 0) {
-            ADD_TO_MSG("Non-terminals must be in range [0, nonterms_count). ");
-            ADD_TO_MSG("Indexes of invalid rules: %s\n", nonterm_err.indices_str)
-        }
-        if (term_err.count > 0) {
-            ADD_TO_MSG("Terminals must be in range [-1, nonterms_count). ");
-            ADD_TO_MSG("Indexes of invalid rules: %s\n", term_err.indices_str)
-        }
-        if (invalid_err.count > 0) {
-            ADD_TO_MSG("[Variable -> _ B] type of rule is not acceptable. ");
-            ADD_TO_MSG("Indexes of invalid rules: %.120s\n", invalid_err.indices_str)
-        }
-
-        LG_FREE_ALL;
-        return GrB_INVALID_VALUE;
     }
 
     // A term rule whose symbol is produced by some rule is a unit rule [Variable -> Variable]
@@ -839,7 +843,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
     }
 
     for (int32_t i = 0; i < src_count; i++) {
-        GrB_Matrix_setElement(TSrc[new_S]->base, true, src[i], src[i]);
+        TRY(GrB_Matrix_setElement(TSrc[new_S]->base, true, src[i], src[i]));
     }
     TRY(CFL_matrix_update(TSrc[new_S]));
 

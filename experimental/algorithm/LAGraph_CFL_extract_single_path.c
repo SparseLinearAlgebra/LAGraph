@@ -103,9 +103,8 @@ GrB_Info LAGraph_CFL_extract_single_path(
 
     LG_TRY(LAGraph_CFL_check_base_inputs(adj_matrices, terms_count, nonterms_count,
                                          rules_count, rules, msg));
-    LG_ASSERT_MSG(
-        nonterm < nonterms_count, GrB_INVALID_VALUE,
-        "The start non-terminal must be no greater than the number of non-terminals.");
+    LG_ASSERT_MSG(nonterm >= 0 && nonterm < nonterms_count, GrB_INVALID_VALUE,
+                  "The start non-terminal must be in the range [0, nonterms_count).");
     LG_ASSERT_MSG(path_index_matrices != NULL, GrB_NULL_POINTER,
                   "The path_index_matrices array cannot be null.");
 
@@ -130,6 +129,11 @@ GrB_Info LAGraph_CFL_extract_single_path(
 
     GrB_Index n;
     GRB_TRY(GrB_Matrix_nrows(&n, adj_matrices[0]));
+
+    // An empty graph has no paths; return an empty PathArray (count = 0).
+    if (n == 0) {
+        return GrB_SUCCESS;
+    }
 
     GrB_Index start_begin = (start == NULL) ? 0 : *start;
     GrB_Index start_end = (start == NULL) ? n - 1 : *start;

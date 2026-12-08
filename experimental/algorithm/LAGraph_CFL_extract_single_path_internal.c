@@ -25,7 +25,9 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
                   // If the path is not found, it is equal to the empty path: len = 0,
                   // path = NULL and GrB_NO_VALUE is returned. If the path is empty, i.e.,
                   // formed by the rule: nonterminal -> eps, then the empty path: len = 0,
-                  // path = NULL and GrB_SUCCESS is returned.
+                  // path = NULL and GrB_SUCCESS is returned. If the path_index_matrices
+                  // are inconsistent with the grammar/graph (an entry exists but no rule
+                  // explains it), GrB_INVALID_VALUE is returned.
     // Input
     GrB_Index start,                // Source vertex of a graph path.
     GrB_Index end,                  // Destination vertex of a graph path.
@@ -106,11 +108,12 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
             }
             // If couldn't find rules for outputting an empty or terminal path,
             // then the input graph or grammar differs from those used to construct the
-            // path_index_matrices
+            // path_index_matrices. This is a hard error (not "no path"): the matrices
+            // are inconsistent with the grammar/graph.
             LG_FREE_WORK;
             ADD_TO_MSG(msg_len, "Path information matrices were constructed with "
                                 "different grammar/graph.");
-            return GrB_NO_VALUE;
+            return GrB_INVALID_VALUE;
         }
         // Rules of the form Nonterm -> Nonterm * Nonterm are traversed recursively and
         // merged
@@ -194,14 +197,14 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
             return GrB_SUCCESS;
         }
 
-        // If couldn't find rules for outputting an empty or terminal path,
-        // then the input graph or grammar differs from those used to construct the
-        // path_index_matrices
+        // If no binary rule explains the stored path index, then the input graph or
+        // grammar differs from those used to construct the path_index_matrices. This
+        // is a hard error (not "no path"): the matrices are inconsistent.
         LG_FREE_WORK;
         ADD_TO_MSG(
             msg_len,
             "Path information matrices were constructed with different grammar/graph.");
-        return GrB_NO_VALUE;
+        return GrB_INVALID_VALUE;
     }
     // Such a path doesn't exists - return an empty path and GrB_NO_VALUE
     else if (info == GrB_NO_VALUE) {

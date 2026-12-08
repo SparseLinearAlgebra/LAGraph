@@ -80,6 +80,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#if defined(GxB_SUITESPARSE_GRAPHBLAS)
+#define CFPQ_MAX_DIM ((GrB_Index)GxB_INDEX_MAX)
+#else
+#define CFPQ_MAX_DIM ((GrB_Index)(1ULL << 60))
+#endif
+
 //------------------------------------------------------------------------------
 // helper macros / functions
 //------------------------------------------------------------------------------
@@ -113,6 +119,41 @@ static inline GrB_Info replace_with_mask(GrB_Matrix C, GrB_Matrix A, GrB_Matrix 
                                          GrB_Index nrows, GrB_Index ncols)
 {
     return GrB_Matrix_assign(C, Mask, GrB_NULL, A, GrB_ALL, nrows, GrB_ALL, ncols, GrB_DESC_RSC);
+}
+
+// product_fits: true if a*b does not exceed the largest GraphBLAS dimension.
+// Mirrors the helper in LAGraph_CFPQ_RSM.
+static bool product_fits(GrB_Index a, GrB_Index b)
+{
+    return b == 0 || a <= CFPQ_MAX_DIM / b;
+}
+
+// check_square: true if matrix is size x size; a NULL matrix is treated as
+// empty and accepted. Mirrors the helper in LAGraph_CFPQ_RSM. Deliberately
+// macro-free: LG_TRY/LG_ASSERT_MSG would expand this file's LG_FREE_ALL,
+// which references the entry function's locals.
+static GrB_Info check_square(GrB_Matrix matrix, GrB_Index size)
+{
+    if (matrix == NULL)
+    {
+        return GrB_SUCCESS;
+    }
+    GrB_Index rows, cols;
+    GrB_Info info = GrB_Matrix_nrows(&rows, matrix);
+    if (info != GrB_SUCCESS)
+    {
+        return info;
+    }
+    info = GrB_Matrix_ncols(&cols, matrix);
+    if (info != GrB_SUCCESS)
+    {
+        return info;
+    }
+    if (rows != size || cols != size)
+    {
+        return GrB_DIMENSION_MISMATCH;
+    }
+    return GrB_SUCCESS;
 }
 
 // build_routing: K = (N)^T kron I_V, of size QV x QV, where N is the QxQ RSM
@@ -258,6 +299,8 @@ GrB_Info LAGraph_CFPQ_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
     GrB_Index QV = 0;
 
     LG_ASSERT(reachable != NULL, GrB_NULL_POINTER);
+    // Set before any check that can fail: on error return *reachable is NULL.
+    *reachable = GrB_NULL;
     LG_ASSERT(rsm != NULL, GrB_NULL_POINTER);
     LG_ASSERT(graph_term != NULL, GrB_NULL_POINTER);
     LG_ASSERT(sources != NULL, GrB_NULL_POINTER);
@@ -265,7 +308,6 @@ GrB_Info LAGraph_CFPQ_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
     Q = rsm->state_count;
     num_term = rsm->terminal_count;
     num_nonterm = rsm->nonterminal_count;
-    QV = Q * V;
 
     GrB_Index start_nonterm = rsm->start_nonterminal;
     GrB_Matrix *rsm_term = rsm->terminal_matrices;
@@ -281,7 +323,30 @@ GrB_Info LAGraph_CFPQ_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
     LG_ASSERT(num_sources > 0, GrB_INVALID_VALUE);
     LG_ASSERT(num_sources <= V, GrB_INVALID_VALUE);
 
-    *reachable = GrB_NULL;
+    // The flattened QV x V workspace must fit in a GraphBLAS matrix.
+    LG_ASSERT_MSG(product_fits(V, V) && product_fits(Q, V), GrB_INVALID_VALUE,
+                  "flattened matrix dimension exceeds the GraphBLAS limit");
+    for (size_t i = 0; i < num_sources; ++i)
+        LG_ASSERT_MSG(sources[i] < V, GrB_INVALID_INDEX, "source vertex out of range");
+    for (GrB_Index t = 0; t < num_term; ++t)
+    {
+        LG_TRY(check_square(rsm_term[t], Q));
+        LG_TRY(check_square(graph_term[t], V));
+    }
+    for (GrB_Index i = 0; i < num_nonterm; ++i)
+    {
+        if (i == start_nonterm || rsm_nonterm[i] != NULL)
+            LG_ASSERT_MSG(start_states[i] < Q, GrB_INVALID_INDEX, "start state out of range");
+        LG_TRY(check_square(rsm_nonterm[i], Q));
+        if (final_states[i] != NULL)
+        {
+            GrB_Index size;
+            GRB_TRY(GrB_Vector_size(&size, final_states[i]));
+            LG_ASSERT_MSG(size == Q, GrB_DIMENSION_MISMATCH, "final vector length must be Q");
+        }
+    }
+
+    QV = Q * V; // safe: product_fits(Q, V) verified above
 
     //--------------------------------------------------------------------------
     // precompute: routing matrices K_l and selector matrices

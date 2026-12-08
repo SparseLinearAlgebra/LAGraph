@@ -74,6 +74,43 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
             "Adjacency matrix with index %" PRId64 " is null.", t);
     }
 
+    // The RSM and the graph must describe the same terminal alphabet, and the
+    // RSM must be complete and well-formed.
+    LG_ASSERT_MSG (rsm->terminal_count == (GrB_Index)terms_count, GrB_INVALID_VALUE,
+        "terms_count must equal rsm->terminal_count.");
+    LG_ASSERT_MSG (rsm->terminal_matrices != NULL, GrB_NULL_POINTER,
+        "The RSM terminal matrices array cannot be null.");
+    LG_ASSERT_MSG (rsm->nonterminal_matrices != NULL, GrB_NULL_POINTER,
+        "The RSM nonterminal matrices array cannot be null.");
+    LG_ASSERT_MSG (rsm->start_states != NULL, GrB_NULL_POINTER,
+        "The RSM start states array cannot be null.");
+    LG_ASSERT_MSG (rsm->final_states != NULL, GrB_NULL_POINTER,
+        "The RSM final states array cannot be null.");
+    for (int64_t nt = 0; nt < rsm->nonterminal_count; ++nt)
+    {
+        LG_ASSERT_MSGF (rsm->start_states [nt] < rsm->state_count,
+            GrB_INVALID_VALUE,
+            "Start state of nonterminal %" PRId64 " is out of range [0, Q).", nt);
+    }
+    for (int64_t t = 0; t < terms_count; ++t)
+    {
+        GrB_Index r, c;
+        GRB_TRY (GrB_Matrix_nrows (&r, rsm->terminal_matrices [t]));
+        GRB_TRY (GrB_Matrix_ncols (&c, rsm->terminal_matrices [t]));
+        LG_ASSERT_MSGF (r == rsm->state_count && c == rsm->state_count,
+            GrB_INVALID_VALUE,
+            "Terminal matrix with index %" PRId64 " must be Q x Q.", t);
+    }
+    for (int64_t nt = 0; nt < rsm->nonterminal_count; ++nt)
+    {
+        GrB_Index r, c;
+        GRB_TRY (GrB_Matrix_nrows (&r, rsm->nonterminal_matrices [nt]));
+        GRB_TRY (GrB_Matrix_ncols (&c, rsm->nonterminal_matrices [nt]));
+        LG_ASSERT_MSGF (r == rsm->state_count && c == rsm->state_count,
+            GrB_INVALID_VALUE,
+            "Nonterminal matrix with index %" PRId64 " must be Q x Q.", nt);
+    }
+
     nt_count = rsm->nonterminal_count;
     for (int64_t nt = 0; nt < nt_count; ++nt)
     {
@@ -82,6 +119,19 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
 
     GrB_Index g_dim;
     GRB_TRY (GrB_Matrix_ncols (&g_dim, adj_matrices [0]));
+    GrB_Index g_rows;
+    GRB_TRY (GrB_Matrix_nrows (&g_rows, adj_matrices [0]));
+    LG_ASSERT_MSG (g_rows == g_dim, GrB_INVALID_VALUE,
+        "The adjacency matrices must be square.");
+    for (int64_t t = 1; t < terms_count; ++t)
+    {
+        GrB_Index r, c;
+        GRB_TRY (GrB_Matrix_nrows (&r, adj_matrices [t]));
+        GRB_TRY (GrB_Matrix_ncols (&c, adj_matrices [t]));
+        LG_ASSERT_MSGF (r == g_dim && c == g_dim, GrB_INVALID_VALUE,
+            "Adjacency matrix with index %" PRId64 " has incompatible dimensions.",
+            t);
+    }
     GrB_Index r_dim = rsm->state_count;
     GrB_Index kronecker_dim = r_dim * g_dim;
     GrB_Index sources_count = nt_count * g_dim;

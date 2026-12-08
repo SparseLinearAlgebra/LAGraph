@@ -675,7 +675,9 @@ void test_CFL_extract_single_path_inappropriate_grammar(void) {
     grammar = (grammar_t){0, 0, 0, NULL};
 
     init_grammar_aS();
-    check_path_array(0);
+    // The path_index_matrices were built with a different grammar: a hard error,
+    // not a silent "no path" result.
+    check_error(GrB_INVALID_VALUE);
     free_workspace();
     teardown();
 #endif
@@ -701,7 +703,9 @@ void test_CFL_extract_single_path_inappropriate_graph(void) {
     LAGraph_Free((void **)&adj_matrices, msg);
 
     init_graph_4();
-    check_path_array(0);
+    // The path_index_matrices were built with a different graph: a hard error,
+    // not a silent "no path" result.
+    check_error(GrB_INVALID_VALUE);
     free_workspace();
     teardown();
 #endif

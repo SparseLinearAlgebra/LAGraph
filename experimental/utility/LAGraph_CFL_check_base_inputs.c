@@ -97,7 +97,7 @@ LAGraph_CFL_check_grammar_input(int64_t terms_count,    // Number of terminal sy
                        nonterm_err.indexes_str);
         }
         if (term_err.count > 0) {
-            ADD_TO_MSG(msg_len, "Terminals must be in range [-1, nonterms_count). ");
+            ADD_TO_MSG(msg_len, "Terminals must be in range [0, terms_count). ");
             ADD_TO_MSG(msg_len, "Indexes of invalid rules: %s\n", term_err.indexes_str);
         }
         if (invalid_err.count > 0) {
@@ -139,7 +139,7 @@ GrB_Info LAGraph_CFL_check_graph_input(
             ADD_TO_MSG(msg_len, "Adjacency matrices with these indexes are null: ");
             ADD_TO_MSG(msg_len, "%" PRId64, i);
         } else {
-            ADD_TO_MSG(msg_len, " %" PRId64, i);
+            ADD_TO_MSG(msg_len, ", %" PRId64, i);
         }
 
         found_null = true;
