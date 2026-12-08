@@ -2,6 +2,8 @@
 #include <LAGraph_test.h>
 #include <LG_Xtest.h>
 #include <LG_test.h>
+#include <LG_CFL_test.h>
+#include <LG_CFL_test_data.h>
 #include <acutest.h>
 #include <inttypes.h>
 #include <stdio.h>
@@ -30,27 +32,23 @@ void test_CFL_AllPaths_adv_two_terminal_rules(void)
 {
 #if LAGRAPH_SUITESPARSE
     setup();
-    const size_t n = 2, symbols_amount = 3, rules_count = 2;
-    LAGraph_rule_EWCNF rules[] = {
-        {2, 0, -1, 0, 0}, // A -> a
-        {2, 1, -1, 0, 0}, // A -> b
-    };
+    const LG_CFL_grammar_ewcnf *grammar =
+        &LG_CFL_data_grammar_allpaths_adv_two_term_rules_ewcnf;
+    const size_t symbols_amount = grammar->symbols_amount;
 
-    GrB_Matrix adj_a = NULL, adj_b = NULL, adj_A = NULL;
-    OK(GrB_Matrix_new(&adj_a, GrB_BOOL, n, n));
-    OK(GrB_Matrix_new(&adj_b, GrB_BOOL, n, n));
-    OK(GrB_Matrix_new(&adj_A, GrB_BOOL, n, n));
-    OK(GrB_Matrix_setElement_BOOL(adj_a, true, 0, 1));
-    OK(GrB_Matrix_setElement_BOOL(adj_b, true, 1, 0));
-    const GrB_Matrix adj_matrices[3] = {adj_a, adj_b, adj_A};
+    // Joint layout: terminals a=0, b=1 at their own symbol indices, the
+    // nonterminal slot A=2 stays empty.
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices_joint(&LG_CFL_data_graph_two_term_rules, 0,
+                                       (int32_t)symbols_amount, &adj_matrices, msg));
 
     GrB_Type all_paths_t = NULL;
     GrB_Matrix *outputs = NULL;
     OK(LAGraph_Calloc((void **)&outputs, symbols_amount, sizeof(GrB_Matrix), msg));
 
     GrB_Info info = LAGraph_CFL_AllPaths_adv(outputs, &all_paths_t, adj_matrices,
-                                             symbols_amount, rules, rules_count,
-                                             msg, 0);
+                                             symbols_amount, grammar->rules,
+                                             grammar->rules_count, msg, 0);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS) {
         // All slots are allocated; terminal slots stay empty (no rule has a
@@ -94,9 +92,7 @@ void test_CFL_AllPaths_adv_two_terminal_rules(void)
     OK(LAGraph_CFL_AllPaths_adv_free_outputs(outputs, symbols_amount, &all_paths_t));
     outputs = NULL;
     all_paths_t = NULL;
-    GrB_free(&adj_a);
-    GrB_free(&adj_b);
-    GrB_free(&adj_A);
+    LG_CFL_free_adj_matrices(adj_matrices, (int32_t)symbols_amount);
     teardown();
 #endif
 }

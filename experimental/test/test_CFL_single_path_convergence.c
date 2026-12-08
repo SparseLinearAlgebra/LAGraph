@@ -21,6 +21,8 @@
 #include <LAGraph_test.h>
 #include <LG_Xtest.h>
 #include <LG_test.h>
+#include <LG_CFL_test.h>
+#include <LG_CFL_test_data.h>
 #include <acutest.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -431,36 +433,19 @@ void test_convergence_nasty(void)
 {
 #if LAGRAPH_SUITESPARSE
     setup();
-    const int n = 11, terms = 1, nonterms = 11;
-    // nonterminals: X=0, D=1, C1=2, C2=3, C3=4, C4=5, C5=6, B1=7, B2=8, B4=9, B8=10
-    LAGraph_rule_WCNF rules[] = {
-        {1, 0, -1, 0},  // D  -> a
-        {2, 0, -1, 0},  // C1 -> a
-        {7, 0, -1, 0},  // B1 -> a
-        {3, 2, 1, 0},   // C2 -> C1 D
-        {4, 3, 1, 0},   // C3 -> C2 D
-        {5, 4, 1, 0},   // C4 -> C3 D
-        {6, 5, 1, 0},   // C5 -> C4 D
-        {8, 7, 7, 0},   // B2 -> B1 B1
-        {9, 8, 8, 0},   // B4 -> B2 B2
-        {10, 9, 9, 0},  // B8 -> B4 B4
-        {0, 10, 1, 0},  // X  -> B8 D   (height 5, the minimum)
-        {0, 6, 5, 0},   // X  -> C5 C4  (height 6)
-    };
-    const int rules_count = 12;
+    const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_conv_nasty;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_conv_path;
+    const int nonterms = grammar->nonterms_count;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LAGraph_Malloc((void **) &adj_matrices, terms, sizeof (GrB_Matrix), msg));
-    OK(GrB_Matrix_new(&adj_matrices[0], GrB_BOOL, n, n));
-    for (int i = 0; i + 1 < n; i++) {
-        OK(GrB_Matrix_setElement_BOOL(adj_matrices[0], true, i, i + 1));
-    }
+    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
 
     GrB_Type path_index_t = NULL;
     GrB_Matrix *outputs = NULL;
-    OK(LAGraph_Calloc((void **) &outputs, nonterms, sizeof (GrB_Matrix), msg));
+    OK(LG_CFL_init_outputs(&outputs, nonterms, msg));
     GrB_Info info = LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices,
-                                            terms, nonterms, rules, rules_count, msg);
+                                            grammar->terms_count, nonterms,
+                                            grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS) {
         // X has exactly two entries: (0,9) and (1,10), both at height 5
@@ -485,13 +470,9 @@ void test_convergence_nasty(void)
         TEST_MSG("nasty: single_path failed: %s", msg);
     }
 
-    for (int a = 0; a < nonterms; a++) {
-        GrB_free(&outputs[a]);
-    }
-    LAGraph_Free((void **) &outputs, NULL);
     GrB_free(&path_index_t);
-    GrB_free(&adj_matrices[0]);
-    LAGraph_Free((void **) &adj_matrices, NULL);
+    LG_CFL_free_outputs(outputs, nonterms);
+    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -513,24 +494,19 @@ void test_convergence_two_terminal_rules(void)
 {
 #if LAGRAPH_SUITESPARSE
     setup();
-    const int n = 2, terms = 2, nonterms = 1, rules_count = 2;
-    LAGraph_rule_WCNF rules[] = {
-        {0, 0, -1, 0}, // A -> a
-        {0, 1, -1, 0}, // A -> b
-    };
+    const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_conv_two_term_rules;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_two_term_rules;
+    const int nonterms = grammar->nonterms_count;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LAGraph_Malloc((void **) &adj_matrices, terms, sizeof (GrB_Matrix), msg));
-    OK(GrB_Matrix_new(&adj_matrices[0], GrB_BOOL, n, n));
-    OK(GrB_Matrix_new(&adj_matrices[1], GrB_BOOL, n, n));
-    OK(GrB_Matrix_setElement_BOOL(adj_matrices[0], true, 0, 1));
-    OK(GrB_Matrix_setElement_BOOL(adj_matrices[1], true, 1, 0));
+    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
 
     GrB_Type path_index_t = NULL;
     GrB_Matrix *outputs = NULL;
-    OK(LAGraph_Calloc((void **) &outputs, nonterms, sizeof (GrB_Matrix), msg));
+    OK(LG_CFL_init_outputs(&outputs, nonterms, msg));
     GrB_Info info = LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices,
-                                            terms, nonterms, rules, rules_count, msg);
+                                            grammar->terms_count, nonterms,
+                                            grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS) {
         GrB_Index nnz = 0;
@@ -556,15 +532,9 @@ void test_convergence_two_terminal_rules(void)
         TEST_MSG("two_terminal_rules: single_path failed: %s", msg);
     }
 
-    for (int a = 0; a < nonterms; a++) {
-        GrB_free(&outputs[a]);
-    }
-    LAGraph_Free((void **) &outputs, NULL);
     GrB_free(&path_index_t);
-    for (int t = 0; t < terms; t++) {
-        GrB_free(&adj_matrices[t]);
-    }
-    LAGraph_Free((void **) &adj_matrices, NULL);
+    LG_CFL_free_outputs(outputs, nonterms);
+    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -587,28 +557,19 @@ void test_convergence_three_terminal_rules(void)
 {
 #if LAGRAPH_SUITESPARSE
     setup();
-    const int n = 3, terms = 3, nonterms = 2, rules_count = 4;
-    LAGraph_rule_WCNF rules[] = {
-        {0, 0, -1, 0}, // A -> a
-        {0, 1, -1, 0}, // A -> b
-        {0, 2, -1, 0}, // A -> c
-        {1, 0, 0, 0},  // S -> A A
-    };
+    const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_conv_three_term_rules;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_conv_three_term_rules;
+    const int nonterms = grammar->nonterms_count;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LAGraph_Malloc((void **) &adj_matrices, terms, sizeof (GrB_Matrix), msg));
-    for (int t = 0; t < terms; t++) {
-        OK(GrB_Matrix_new(&adj_matrices[t], GrB_BOOL, n, n));
-    }
-    OK(GrB_Matrix_setElement_BOOL(adj_matrices[0], true, 0, 1));
-    OK(GrB_Matrix_setElement_BOOL(adj_matrices[1], true, 1, 2));
-    OK(GrB_Matrix_setElement_BOOL(adj_matrices[2], true, 0, 2));
+    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
 
     GrB_Type path_index_t = NULL;
     GrB_Matrix *outputs = NULL;
-    OK(LAGraph_Calloc((void **) &outputs, nonterms, sizeof (GrB_Matrix), msg));
+    OK(LG_CFL_init_outputs(&outputs, nonterms, msg));
     GrB_Info info = LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices,
-                                            terms, nonterms, rules, rules_count, msg);
+                                            grammar->terms_count, nonterms,
+                                            grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS) {
         // A: exactly three height-1 entries
@@ -648,15 +609,9 @@ void test_convergence_three_terminal_rules(void)
         TEST_MSG("three_terminal_rules: single_path failed: %s", msg);
     }
 
-    for (int a = 0; a < nonterms; a++) {
-        GrB_free(&outputs[a]);
-    }
-    LAGraph_Free((void **) &outputs, NULL);
     GrB_free(&path_index_t);
-    for (int t = 0; t < terms; t++) {
-        GrB_free(&adj_matrices[t]);
-    }
-    LAGraph_Free((void **) &adj_matrices, NULL);
+    LG_CFL_free_outputs(outputs, nonterms);
+    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
