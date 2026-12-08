@@ -178,18 +178,23 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
 
             output->len = left.len + right.len;
 
-            GrB_Info calloc_info =
-                LAGraph_Calloc((void **)&output->edges, output->len, sizeof(Edge), msg);
-            if (calloc_info < GrB_SUCCESS) {
-                // Calloc failed: release the sub-path edges before bailing out.
-                LAGraph_Free((void **)&left.edges, msg);
-                LAGraph_Free((void **)&right.edges, msg);
-                LG_FREE_WORK;
-                return calloc_info;
-            }
+            // An empty result (both halves are eps paths) keeps edges == NULL per the
+            // documented contract; LAGraph_Calloc would clamp nitems to 1 and leave a
+            // dangling non-NULL pointer for a zero-length path.
+            if (output->len > 0) {
+                GrB_Info calloc_info =
+                    LAGraph_Calloc((void **)&output->edges, output->len, sizeof(Edge), msg);
+                if (calloc_info < GrB_SUCCESS) {
+                    // Calloc failed: release the sub-path edges before bailing out.
+                    LAGraph_Free((void **)&left.edges, msg);
+                    LAGraph_Free((void **)&right.edges, msg);
+                    LG_FREE_WORK;
+                    return calloc_info;
+                }
 
-            memcpy(output->edges, left.edges, left.len * sizeof(Edge));
-            memcpy(output->edges + left.len, right.edges, right.len * sizeof(Edge));
+                memcpy(output->edges, left.edges, left.len * sizeof(Edge));
+                memcpy(output->edges + left.len, right.edges, right.len * sizeof(Edge));
+            }
             // Release the sub-path edges (simple frees that effectively cannot fail).
             LAGraph_Free((void **)&left.edges, msg);
             LAGraph_Free((void **)&right.edges, msg);

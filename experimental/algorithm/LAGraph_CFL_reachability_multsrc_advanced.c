@@ -58,12 +58,6 @@
 #include "LAGraph_CFL_optimized_matrix_opt.h"
 #include <LAGraphX.h>
 
-#define ERROR_RULE(msg)                                                                  \
-    {                                                                                    \
-        LG_ASSERT_MSGF(false, GrB_INVALID_VALUE, "Rule with index %ld is invalid. " msg, \
-                       i);                                                               \
-    }
-
 #define ADD_TO_MSG(...)                                                                  \
     {                                                                                    \
         if (msg_len == 0) {                                                              \
@@ -272,7 +266,6 @@ static GrB_Info get_new_symbols(const LAGraph_rule_EWCNF *rules, size_t rules_co
 
         (*symbols)[(*size)++] = sym;
         checked[i] = true;
-        // printf("Inserted (%ld, %ld, %ld)\n", sym.index, sym.base_index, sym.count);
     }
 
     FREE_INNER_WORK();

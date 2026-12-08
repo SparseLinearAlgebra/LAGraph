@@ -164,7 +164,6 @@ GrB_Info LAGraph_CFL_check_base_inputs(
     char *msg                       // Message string for error reporting
 ) {
     LG_CLEAR_MSG;
-    size_t msg_len = 0;
     LG_TRY(LAGraph_CFL_check_graph_input(adj_matrices, terms_count, msg));
     LG_TRY(LAGraph_CFL_check_grammar_input(terms_count, nonterms_count, rules_count,
                                            rules, msg));

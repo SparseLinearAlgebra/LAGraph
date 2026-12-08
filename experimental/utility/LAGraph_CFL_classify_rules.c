@@ -47,7 +47,6 @@ void LAGraph_CFL_classify_rules(
         // [Variable -> A B]
         if (is_rule_bin) {
             bin_rules[(*bin_count)++] = i;
-            continue;
         }
     }
 }

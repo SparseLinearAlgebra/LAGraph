@@ -1,8 +1,10 @@
+#define LG_FREE_WORK
 #define LG_FREE_ALL                                                                      \
     {                                                                                    \
         LAGraph_Free((void **)&output->paths, NULL);                                     \
         output->count = 0;                                                               \
         output->capacity = 0;                                                            \
+        LG_FREE_WORK;                                                                    \
     }
 
 #include "LG_internal.h"

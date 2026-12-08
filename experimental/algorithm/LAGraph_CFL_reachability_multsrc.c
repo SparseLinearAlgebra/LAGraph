@@ -21,6 +21,9 @@
         LAGraph_Free((void **)&nnzs_T, msg);                                             \
         LAGraph_Free((void **)&nnzs_TSrc_B, msg);                                        \
         LAGraph_Free((void **)&nnzs_TSrc_C, msg);                                        \
+        LAGraph_Free((void **)&eps_rules, msg);                                          \
+        LAGraph_Free((void **)&term_rules, msg);                                         \
+        LAGraph_Free((void **)&bin_rules, msg);                                          \
         GrB_free(&ones_vec);                                                             \
         LAGraph_Free((void **)&T, msg);                                                  \
         LAGraph_Free((void **)&TSrc, msg);                                               \
@@ -97,6 +100,9 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     GrB_Index *nnzs_T = NULL;
     GrB_Index *nnzs_TSrc_B = NULL;
     GrB_Index *nnzs_TSrc_C = NULL;
+    size_t *eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
+    size_t *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
+    size_t *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
     LG_CLEAR_MSG;
     GrB_Scalar true_scalar = NULL;
     GrB_Vector ones_vec = NULL;
@@ -133,10 +139,6 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
                        n);
     }
 
-    bool t_empty_flags[nonterms_count];     // t_empty_flags[i] == true <=> T[i] is empty
-    bool t_src_empty_flags[nonterms_count]; // t_src_empty_flags[i] == true <=> TSrc[i] is
-                                            // empty
-
     GRB_TRY(GrB_Scalar_new(&true_scalar, GrB_BOOL));
     GRB_TRY(GrB_Scalar_setElement_BOOL(true_scalar, true));
 
@@ -155,15 +157,11 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     for (int32_t i = 0; i < nonterms_count; i++) {
         GRB_TRY(GrB_Matrix_new(&T[i], GrB_BOOL, n, n));
         GRB_TRY(GrB_Matrix_new(&TSrc[i], GrB_BOOL, n, n));
-        t_empty_flags[i] = true;
-        t_src_empty_flags[i] = true;
     }
 
     for (int32_t i = 0; i < src_count; i++) {
         GRB_TRY(GrB_Matrix_setElement(TSrc[0], true, src[i], src[i]));
     }
-
-    t_src_empty_flags[0] = false;
 
     GRB_TRY(GrB_Matrix_dup(&MSrc, TSrc[0]));
     GRB_TRY(GrB_Matrix_new(&A, GrB_BOOL, n, n));
@@ -171,10 +169,9 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     GRB_TRY(GrB_Vector_new(&a, GrB_BOOL, n));
     GRB_TRY(GrB_Matrix_new(&M, GrB_BOOL, n, n));
 
-    // Arrays for processing rules
-    size_t eps_rules[rules_count], eps_rules_count = 0;   // [Variable -> eps]
-    size_t term_rules[rules_count], term_rules_count = 0; // [Variable -> term]
-    size_t bin_rules[rules_count], bin_rules_count = 0;   // [Variable -> AB]
+    LG_TRY(LAGraph_Calloc((void **)&eps_rules, rules_count, sizeof(size_t), msg));
+    LG_TRY(LAGraph_Calloc((void **)&term_rules, rules_count, sizeof(size_t), msg));
+    LG_TRY(LAGraph_Calloc((void **)&bin_rules, rules_count, sizeof(size_t), msg));
 
     // The rules are already validated by LAGraph_CFL_check_base_inputs
     LAGraph_CFL_classify_rules(eps_rules, &eps_rules_count, term_rules, &term_rules_count,
@@ -187,8 +184,6 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
         GRB_TRY(GxB_eWiseUnion(T[term_rule.nonterm], GrB_NULL, GrB_NULL, GxB_PAIR_BOOL,
                                T[term_rule.nonterm], true_scalar,
                                adj_matrices[term_rule.prod_A], true_scalar, GrB_NULL));
-
-        t_empty_flags[term_rule.nonterm] = false;
     }
 
     // Rule [Variable -> eps]
@@ -198,8 +193,6 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
         GRB_TRY(GxB_eWiseUnion(T[eps_rule.nonterm], GrB_NULL, GxB_PAIR_BOOL,
                                GxB_PAIR_BOOL, T[eps_rule.nonterm], true_scalar,
                                identity_matrix, true_scalar, GrB_NULL));
-
-        t_empty_flags[eps_rule.nonterm] = false;
     }
 
     // Rule [Variable -> Variable1 Variable2]
@@ -227,9 +220,9 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
             GRB_TRY(
                 GrB_vxm(a, GrB_NULL, GrB_NULL, GxB_ANY_PAIR_BOOL, ones_vec, M, GrB_NULL));
             GrB_Matrix_free(&A);
-            GRB_TRY(GrB_Matrix_diag(&A, a, 0); GRB_TRY(
-                        GrB_eWiseAdd(TSrc[bin_rule.prod_B], GrB_NULL, GrB_NULL,
-                                     GxB_ANY_BOOL, TSrc[bin_rule.prod_B], A, GrB_NULL)));
+            GRB_TRY(GrB_Matrix_diag(&A, a, 0));
+            GRB_TRY(GrB_eWiseAdd(TSrc[bin_rule.prod_B], GrB_NULL, GrB_NULL, GxB_ANY_BOOL,
+                                 TSrc[bin_rule.prod_B], A, GrB_NULL));
 
             // Check if any of the matrices changed. If not, job is done.
             GrB_Index nnz_T, nnz_TSrc_B, nnz_TSrc_C;
@@ -237,13 +230,6 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
             GRB_TRY(GrB_Matrix_nvals(&nnz_T, T[bin_rule.nonterm]));
             GRB_TRY(GrB_Matrix_nvals(&nnz_TSrc_B, TSrc[bin_rule.prod_A]));
             GRB_TRY(GrB_Matrix_nvals(&nnz_TSrc_C, TSrc[bin_rule.prod_B]));
-
-            if (nnz_T != 0)
-                t_empty_flags[bin_rule.nonterm] = false;
-            if (nnz_TSrc_B != 0)
-                t_src_empty_flags[bin_rule.prod_A] = false;
-            if (nnz_TSrc_C != 0)
-                t_src_empty_flags[bin_rule.prod_B] = false;
 
             changed = changed || (nnzs_T[bin_rule.nonterm] != nnz_T);
             changed = changed || (nnzs_TSrc_B[bin_rule.prod_A] != nnz_TSrc_B);

@@ -5,7 +5,6 @@
         GrB_free(&identity_matrix);                                                      \
         GrB_free(&v_diag);                                                               \
         LAGraph_Free((void **)&T, NULL);                                                 \
-        LAGraph_Free((void **)&indexes, NULL);                                           \
         LAGraph_Free((void **)&t_empty_flags, NULL);                                     \
         LAGraph_Free((void **)&eps_rules, NULL);                                         \
         LAGraph_Free((void **)&term_rules, NULL);                                        \
@@ -67,7 +66,6 @@ GrB_Info LAGraph_CFPQ_core(
     uint64_t *nnzs = NULL;
     LG_CLEAR_MSG;
     size_t msg_len = 0; // For error formatting
-    GrB_Index *indexes = NULL;
 
     // Arrays for processing rules
     size_t *eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
