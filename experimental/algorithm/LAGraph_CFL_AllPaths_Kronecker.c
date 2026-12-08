@@ -368,8 +368,15 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
     GrB_Matrix row_block = NULL, delta = NULL; // delta: new (v -> v') pairs of
                                                // one nonterminal in a sweep
     GrB_Matrix *final_sel = NULL;
-    GrB_Scalar false_scalar = NULL; // identity of OR: makes GxB_eWiseUnion
-                                    // behave as a pure pattern union
+    GrB_Scalar false_scalar = NULL; // Used with GxB_LOR_BOOL in the
+                                    // GxB_eWiseUnion calls below: LOR with the
+                                    // false (additive identity) weights makes
+                                    // the union a pure pattern union that
+                                    // preserves values. GxB_ANY_BOOL must not
+                                    // be used there: it returns its second
+                                    // operand, so the positions present only
+                                    // in the first operand would be written as
+                                    // explicit false.
     int64_t nt_count = 0;
     GrB_Index g_dim = 0, r_dim = 0, kronecker_dim = 0;
     LG_CLEAR_MSG;
@@ -431,7 +438,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
             {
                 // Remember the accepted pairs and add the corresponding
                 // macro-transitions to DeltaM.
-                GRB_TRY (GxB_eWiseUnion (outputs [nt], NULL, NULL, GxB_ANY_BOOL,
+                GRB_TRY (GxB_eWiseUnion (outputs [nt], NULL, NULL, GxB_LOR_BOOL,
                     outputs [nt], false_scalar, delta, false_scalar, NULL));
                 GRB_TRY (GrB_kronecker (DeltaM, NULL, GxB_ANY_BOOL,
                     GxB_PAIR_BOOL, rsm->nonterminal_matrices [nt], delta,
@@ -455,12 +462,12 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
             // later sweeps can traverse them as ordinary transitions.
             GRB_TRY (GrB_mxm (NextFrontier, Reach, GxB_ANY_BOOL,
                 GxB_ANY_PAIR_BOOL, Reach, DeltaM, GrB_DESC_SC));
-            GRB_TRY (GxB_eWiseUnion (adj_work, NULL, NULL, GxB_ANY_BOOL,
+            GRB_TRY (GxB_eWiseUnion (adj_work, NULL, NULL, GxB_LOR_BOOL,
                 adj_work, false_scalar, DeltaM, false_scalar, NULL));
         }
 
         // Step 3: mark the new states as reached and make them the frontier.
-        GRB_TRY (GxB_eWiseUnion (Reach, NULL, NULL, GxB_ANY_BOOL, Reach,
+        GRB_TRY (GxB_eWiseUnion (Reach, NULL, NULL, GxB_LOR_BOOL, Reach,
             false_scalar, NextFrontier, false_scalar, NULL));
 
         GrB_Matrix temp = Frontier;
