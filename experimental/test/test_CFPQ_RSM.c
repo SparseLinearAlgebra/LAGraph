@@ -7,6 +7,15 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 //------------------------------------------------------------------------------
+//
+// LAGraph_CFPQ_RSM and LAGraph_CFPQ_RSM_blocked compute the same reachable
+// set with different internal architectures (per-configuration boxes vs
+// blocked frontier matrices); LAGraph_CFPQ_RSM additionally offers the
+// batch_terminal_transitions hint, which groups terminal transitions into
+// families. Every functional test below therefore runs the query with all
+// three implementations and expects the same reachable set from each.
+//
+//------------------------------------------------------------------------------
 
 #include <LAGraph.h>
 #include <LAGraphX.h>
@@ -34,7 +43,7 @@ static void teardown(void)
     LAGraph_Finalize(msg);
 }
 
-static void check_reachable(GrB_Vector result, GrB_Index V, GrB_Index *expected,
+static void check_reachable(GrB_Vector result, GrB_Index V, const GrB_Index *expected,
                             GrB_Index n_expected, const char *test_name)
 {
     GrB_Index nvals = 0;
@@ -85,6 +94,34 @@ static void check_reachable(GrB_Vector result, GrB_Index V, GrB_Index *expected,
     free(got);
 }
 
+// Run the query with all three implementations - LAGraph_CFPQ_RSM without
+// batching (impl 0), LAGraph_CFPQ_RSM with batch_terminal_transitions (impl
+// 1), and LAGraph_CFPQ_RSM_blocked (impl 2) - and check the reachable set
+// against the expectation for each.
+static void check_all_impls(const char *name, RSM *rsm, GrB_Matrix *graph_term,
+                            GrB_Index V, const GrB_Index *sources, size_t n_sources,
+                            const GrB_Index *expected, size_t n_expected)
+{
+    for (int impl = 0; impl < 3; impl++)
+    {
+        GrB_Vector result = GrB_NULL;
+        GrB_Info info = (impl == 2)
+            ? LAGraph_CFPQ_RSM_blocked(&result, rsm, graph_term, sources, n_sources,
+                                       V, msg)
+            : LAGraph_CFPQ_RSM(&result, rsm, graph_term, sources, n_sources, V,
+                               impl == 1, msg);
+        char tname[32];
+        snprintf(tname, sizeof(tname), "%s/impl%d", name, impl);
+        if (info == GrB_SUCCESS)
+        {
+            check_reachable(result, V, expected, n_expected, tname);
+        }
+        TEST_CHECK(info == GrB_SUCCESS);
+        TEST_MSG("%s: RSM failed: %s", tname, msg);
+        GrB_free(&result);
+    }
+}
+
 //==============================================================================
 // test cases
 //==============================================================================
@@ -104,20 +141,11 @@ void test_TC1_cyclic_ab(void)
     OK(LG_CFL_build_rsm(spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
-    GrB_Vector result = GrB_NULL;
 
     GrB_Index sources[] = {1};
-    GrB_Info info = LAGraph_CFPQ_RSM(&result, rsm, graph_term, sources, 1, graph->n, false,
-                                     msg);
-    if (info == GrB_SUCCESS)
-    {
-        GrB_Index expected[] = {0, 3};
-        check_reachable(result, graph->n, expected, /*n_expected=*/2, "TC1");
-    }
-    TEST_CHECK(info == GrB_SUCCESS);
-    TEST_MSG("TC1: RSM failed: %s", msg);
+    GrB_Index expected[] = {0, 3};
+    check_all_impls("TC1", rsm, graph_term, graph->n, sources, 1, expected, 2);
 
-    GrB_free(&result);
     LG_CFL_free_rsm(rsm);
     LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
     teardown();
@@ -138,20 +166,11 @@ void test_TC2_self_loops(void)
     OK(LG_CFL_build_rsm(spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
-    GrB_Vector result = GrB_NULL;
 
     GrB_Index sources[] = {0};
-    GrB_Info info = LAGraph_CFPQ_RSM(&result, rsm, graph_term, sources, 1, graph->n, false,
-                                     msg);
-    if (info == GrB_SUCCESS)
-    {
-        GrB_Index expected[] = {1};
-        check_reachable(result, graph->n, expected, /*n_expected=*/1, "TC2");
-    }
-    TEST_CHECK(info == GrB_SUCCESS);
-    TEST_MSG("TC2: RSM failed: %s", msg);
+    GrB_Index expected[] = {1};
+    check_all_impls("TC2", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    GrB_free(&result);
     LG_CFL_free_rsm(rsm);
     LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
     teardown();
@@ -172,20 +191,11 @@ void test_TC3_single_node(void)
     OK(LG_CFL_build_rsm(spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
-    GrB_Vector result = GrB_NULL;
 
     GrB_Index sources[] = {0};
-    GrB_Info info = LAGraph_CFPQ_RSM(&result, rsm, graph_term, sources, 1, graph->n, false,
-                                     msg);
-    if (info == GrB_SUCCESS)
-    {
-        GrB_Index expected[] = {0};
-        check_reachable(result, graph->n, expected, /*n_expected=*/1, "TC3");
-    }
-    TEST_CHECK(info == GrB_SUCCESS);
-    TEST_MSG("TC3: RSM failed: %s", msg);
+    GrB_Index expected[] = {0};
+    check_all_impls("TC3", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    GrB_free(&result);
     LG_CFL_free_rsm(rsm);
     LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
     teardown();
@@ -206,20 +216,11 @@ void test_TC4_aSb_c_loops(void)
     OK(LG_CFL_build_rsm(spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
-    GrB_Vector result = GrB_NULL;
 
     GrB_Index sources[] = {0};
-    GrB_Info info = LAGraph_CFPQ_RSM(&result, rsm, graph_term, sources, 1, graph->n, false,
-                                     msg);
-    if (info == GrB_SUCCESS)
-    {
-        GrB_Index expected[] = {1};
-        check_reachable(result, graph->n, expected, 1, "TC4");
-    }
-    TEST_CHECK(info == GrB_SUCCESS);
-    TEST_MSG("TC4: RSM failed: %s", msg);
+    GrB_Index expected[] = {1};
+    check_all_impls("TC4", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    GrB_free(&result);
     LG_CFL_free_rsm(rsm);
     LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
     teardown();
@@ -240,20 +241,11 @@ void test_TC5_aSb_c_cycle1(void)
     OK(LG_CFL_build_rsm(spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
-    GrB_Vector result = GrB_NULL;
 
     GrB_Index sources[] = {1};
-    GrB_Info info = LAGraph_CFPQ_RSM(&result, rsm, graph_term, sources, 1, graph->n, false,
-                                     msg);
-    if (info == GrB_SUCCESS)
-    {
-        GrB_Index expected[] = {3};
-        check_reachable(result, graph->n, expected, 1, "TC5");
-    }
-    TEST_CHECK(info == GrB_SUCCESS);
-    TEST_MSG("TC5: RSM failed: %s", msg);
+    GrB_Index expected[] = {3};
+    check_all_impls("TC5", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    GrB_free(&result);
     LG_CFL_free_rsm(rsm);
     LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
     teardown();
@@ -274,20 +266,11 @@ void test_TC6_aSb_c_cycle2(void)
     OK(LG_CFL_build_rsm(spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
-    GrB_Vector result = GrB_NULL;
 
     GrB_Index sources[] = {1};
-    GrB_Info info = LAGraph_CFPQ_RSM(&result, rsm, graph_term, sources, 1, graph->n, false,
-                                     msg);
-    if (info == GrB_SUCCESS)
-    {
-        GrB_Index expected[] = {2};
-        check_reachable(result, graph->n, expected, 1, "TC6");
-    }
-    TEST_CHECK(info == GrB_SUCCESS);
-    TEST_MSG("TC6: RSM failed: %s", msg);
+    GrB_Index expected[] = {2};
+    check_all_impls("TC6", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    GrB_free(&result);
     LG_CFL_free_rsm(rsm);
     LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
     teardown();
@@ -308,20 +291,11 @@ void test_TC7_aSb_c_cycle3(void)
     OK(LG_CFL_build_rsm(spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
-    GrB_Vector result = GrB_NULL;
 
     GrB_Index sources[] = {0};
-    GrB_Info info = LAGraph_CFPQ_RSM(&result, rsm, graph_term, sources, 1, graph->n, false,
-                                     msg);
-    if (info == GrB_SUCCESS)
-    {
-        GrB_Index expected[] = {2, 3, 4};
-        check_reachable(result, graph->n, expected, 3, "TC7");
-    }
-    TEST_CHECK(info == GrB_SUCCESS);
-    TEST_MSG("TC7: RSM failed: %s", msg);
+    GrB_Index expected[] = {2, 3, 4};
+    check_all_impls("TC7", rsm, graph_term, graph->n, sources, 1, expected, 3);
 
-    GrB_free(&result);
     LG_CFL_free_rsm(rsm);
     LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
     teardown();
@@ -342,20 +316,11 @@ void test_TC8_aSb_c_cycle4(void)
     OK(LG_CFL_build_rsm(spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
-    GrB_Vector result = GrB_NULL;
 
     GrB_Index sources[] = {1};
-    GrB_Info info = LAGraph_CFPQ_RSM(&result, rsm, graph_term, sources, 1, graph->n, false,
-                                     msg);
-    if (info == GrB_SUCCESS)
-    {
-        GrB_Index expected[] = {2, 3, 4};
-        check_reachable(result, graph->n, expected, 3, "TC8");
-    }
-    TEST_CHECK(info == GrB_SUCCESS);
-    TEST_MSG("TC8: RSM failed: %s", msg);
+    GrB_Index expected[] = {2, 3, 4};
+    check_all_impls("TC8", rsm, graph_term, graph->n, sources, 1, expected, 3);
 
-    GrB_free(&result);
     LG_CFL_free_rsm(rsm);
     LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
     teardown();
@@ -371,20 +336,11 @@ void test_TC9_mult_recursive_cycles(void)
     OK(LG_CFL_build_rsm(spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
-    GrB_Vector result = GrB_NULL;
 
     GrB_Index sources[] = {1};
-    GrB_Info info = LAGraph_CFPQ_RSM(&result, rsm, graph_term, sources, 1, graph->n, false,
-                                     msg);
-    if (info == GrB_SUCCESS)
-    {
-        GrB_Index expected[] = {2, 3, 5};
-        check_reachable(result, graph->n, expected, 3, "TC9");
-    }
-    TEST_CHECK(info == GrB_SUCCESS);
-    TEST_MSG("TC9: RSM failed: %s", msg);
+    GrB_Index expected[] = {2, 3, 5};
+    check_all_impls("TC9", rsm, graph_term, graph->n, sources, 1, expected, 3);
 
-    GrB_free(&result);
     LG_CFL_free_rsm(rsm);
     LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
     teardown();
