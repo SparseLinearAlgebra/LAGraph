@@ -990,6 +990,32 @@ void test_CFL_reachability_null_params(void) {
         grammar.terms_count + grammar.nonterms_count, grammar.rules, grammar.rules_count, \
         msg, opt_mask)
 
+// A valid adj_matrices array with individual NULL entries is rejected with
+// GrB_NULL_POINTER. Two NULL entries drive both the first-null and the
+// subsequent-null branches of the null-reporting loop.
+void test_CFL_reachability_null_adj_entry(void) {
+    setup();
+    GrB_Info retval;
+
+    GrB_Index _src[] = { 0, 1, 2 };
+    GrB_Index* src = _src;
+    int32_t src_count = sizeof(_src) / sizeof(GrB_Index);
+
+    init_grammar_aSb();
+    init_graph_double_cycle();
+
+    // Null out the two terminal adjacency matrices (the array stays valid).
+    GrB_free(&adj_matrices[grammar.nonterms_count + 0]);
+    adj_matrices[grammar.nonterms_count + 0] = NULL;
+    GrB_free(&adj_matrices[grammar.nonterms_count + 1]);
+    adj_matrices[grammar.nonterms_count + 1] = NULL;
+
+    check_error(0, GrB_NULL_POINTER);
+
+    free_workspace();
+    teardown();
+}
+
 
 TEST_LIST = {
              // Tests from LAGraph_CFL_reachability as special cases
@@ -1014,5 +1040,6 @@ TEST_LIST = {
              {"CFL_reachability_invalid_params", test_CFL_reachability_invalid_params},
              {"CFL_reachability_src_out_of_range", test_CFL_reachability_src_out_of_range},
              {"CFL_reachability_null_params", test_CFL_reachability_null_params},
+             {"CFL_reachability_null_adj_entry", test_CFL_reachability_null_adj_entry},
              {NULL, NULL}
             };

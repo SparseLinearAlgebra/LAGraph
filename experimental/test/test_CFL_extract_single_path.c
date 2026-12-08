@@ -848,6 +848,50 @@ void test_CFL_extract_single_path_null_pointers(void)
 #endif
 }
 
+// A path_index_matrices array whose entry is NULL (while the array itself is
+// valid) is rejected with GrB_NULL_POINTER. This drives the null-entry
+// reporting loop in LAGraph_CFL_extract_single_path.
+void test_CFL_extract_single_path_null_path_index(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
+    GrB_Index st = 1, en = 2;
+    GrB_Info info;
+
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    GrB_Matrix *outputs = NULL;
+    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    GrB_Type path_index_t = NULL;
+    PathArray paths = {0};
+
+    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+                               grammar->nonterms_count, grammar->rules,
+                               grammar->rules_count, msg));
+
+    // Null out one path-index matrix (the array itself stays valid).
+    GrB_free(&outputs[0]);
+    outputs[0] = NULL;
+
+    info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices, outputs,
+                                           grammar->terms_count, grammar->nonterms_count,
+                                           grammar->rules, grammar->rules_count, msg);
+    TEST_CHECK(info == GrB_NULL_POINTER);
+    TEST_MSG("Retval = %d (%s)", info, msg);
+    TEST_CHECK(is_path_array_correct(&paths, 0));
+    TEST_MSG("Path array invalid after error");
+
+    // Restore the slot so the shared free helper sees a valid (empty) matrix.
+    OK(GrB_Matrix_new(&outputs[0], path_index_t, graph->n, graph->n));
+    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
+    GrB_free(&path_index_t);
+    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    teardown();
+#endif
+}
+
 void test_CFL_extract_single_path_vertex_out_the_graph(void)
 {
 #if LAGRAPH_SUITESPARSE
@@ -1026,6 +1070,8 @@ TEST_LIST = {
      test_CFL_extract_single_path_inappropriate_graph},
     {"CFL_extract_single_path_invalid_rules", test_CFL_extract_single_path_invalid_rules},
     {"CFL_extract_single_path_null_pointers", test_CFL_extract_single_path_null_pointers},
+    {"CFL_extract_single_path_null_path_index",
+     test_CFL_extract_single_path_null_path_index},
     {"CFL_extract_single_path_vertex_out_the_graph",
      test_CFL_extract_single_path_vertex_out_the_graph},
     {"CFL_extract_single_path_negative_nonterm",

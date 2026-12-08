@@ -680,6 +680,43 @@ void test_CFL_reachability_null_params(void)
 #endif
 }
 
+// A grammar with an epsilon rule (S -> eps) drives the eps-rule seeding loop in
+// LAGraph_CFL_reachability_multsrc. On the line 0 -a-> 1 -b-> 2 the language
+// {eps} U {a^n b^n : n >= 1} accepts the diagonal (eps) and the path 0->2
+// ("ab"). Expected: (0,0) (0,2) (1,1) (2,2).
+void test_CFL_reachability_eps_rule(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb_eps;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_ab_line;
+    GrB_Index src[] = {0, 1, 2};
+    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    GrB_Matrix output = GrB_NULL;
+
+    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+                                                     grammar->terms_count,
+                                                     grammar->nonterms_count, grammar->rules,
+                                                     grammar->rules_count, msg);
+    TEST_CHECK(info == GrB_SUCCESS);
+    if (info == GrB_SUCCESS)
+    {
+        check_result(output, "(0, 0) (0, 2) (1, 1) (2, 2)");
+    }
+    else
+    {
+        TEST_MSG("eps_rule: multsrc failed: %s", msg);
+    }
+
+    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    GrB_free(&output);
+    teardown();
+#endif
+}
+
 TEST_LIST = {
     // Tests from LAGraph_CFL_reachability as special cases
     {"test_CFL_reachability_cycle_allsrc", test_CFL_reachability_cycle_allsrc},
@@ -699,6 +736,8 @@ TEST_LIST = {
     {"CFL_reachability_allin_1_4", test_CFL_reachability_allin_1_4},
     {"CFL_reachability_allout_0", test_CFL_reachability_allout_0},
     {"CFL_reachability_allout_1", test_CFL_reachability_allout_1},
+    //  Tests with an epsilon rule
+    {"CFL_reachability_eps_rule", test_CFL_reachability_eps_rule},
     //  Tests with invalid parameters
     {"CFL_reachability_invalid_rules", test_CFL_reachability_invalid_rules},
     {"CFL_reachability_invalid_params", test_CFL_reachability_invalid_params},

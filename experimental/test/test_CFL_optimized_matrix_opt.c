@@ -615,6 +615,64 @@ static void test_CFL_format_wise_when_both(void) {
 #endif
 }
 
+// An mxm whose output already holds both orientations drops the redundant
+// format (matrix_drop_other_format), leaving the output in a single format.
+static void test_CFL_mxm_drops_other_format(void) {
+#if LAGRAPH_SUITESPARSE
+    setup();
+
+    Matrix *A, *B, *C;
+    make_simple_matrix(&A, 2);
+    make_simple_matrix(&B, 2);
+    CFL_matrix_create(&C, 2, 2);
+
+    // First mxm: the output holds both orientations with base == base_col, so
+    // the drop frees base_row.
+    OK(matrix_to_format(C, GrB_COLMAJOR, true));
+    TEST_CHECK(C->is_both == true);
+    OK(CFL_mxm(C, A, B, false, false, 0));
+    TEST_CHECK(C->is_both == false);
+    TEST_MSG("mxm did not drop the redundant format (col-major base)");
+
+    // Second mxm: re-establish both orientations with base == base_row, so the
+    // drop frees base_col (the other branch of matrix_drop_other_format).
+    OK(matrix_to_format(C, GrB_ROWMAJOR, true));
+    TEST_CHECK(C->is_both == true);
+    OK(CFL_mxm(C, A, B, false, false, 0));
+    TEST_CHECK(C->is_both == false);
+    TEST_MSG("mxm did not drop the redundant format (row-major base)");
+
+    free_matrix(&A);
+    free_matrix(&B);
+    free_matrix(&C);
+
+    teardown();
+#endif
+}
+
+// Duplicating a lazy matrix into a non-lazy output is rejected with
+// GrB_INVALID_OBJECT (matrix_dup_lazy requires a lazy destination).
+static void test_CFL_dup_lazy_into_nonlazy(void) {
+#if LAGRAPH_SUITESPARSE
+    setup();
+
+    Matrix *input, *output;
+    OK(CFL_matrix_create_lazy(&input, 5, 5));
+    TEST_CHECK(input->is_lazy == true);
+    OK(CFL_matrix_create(&output, 5, 5));
+    TEST_CHECK(output->is_lazy == false);
+
+    GrB_Info info = CFL_dup(output, input, OPT_LAZY);
+    TEST_CHECK(info == GrB_INVALID_OBJECT);
+    TEST_MSG("dup lazy into non-lazy: expected GrB_INVALID_OBJECT, got %d", (int)info);
+
+    OK(CFL_matrix_free(&input));
+    OK(CFL_matrix_free(&output));
+
+    teardown();
+#endif
+}
+
 //------------------------------------------------------------------------------
 // Empty optimization
 //------------------------------------------------------------------------------
@@ -1636,6 +1694,8 @@ static void test_CFL_block_to_reduce(void) {
 
 TEST_LIST = {
     {"test_CFL_format_wise_when_both", test_CFL_format_wise_when_both},
+    {"test_CFL_mxm_drops_other_format", test_CFL_mxm_drops_other_format},
+    {"test_CFL_dup_lazy_into_nonlazy", test_CFL_dup_lazy_into_nonlazy},
     {"test_compare_matrices_function", test_compare_matrices_function},
     {"test CFL create and free", test_CFL_create_free},
     {"test CFL mxm", test_CFL_mxm},
