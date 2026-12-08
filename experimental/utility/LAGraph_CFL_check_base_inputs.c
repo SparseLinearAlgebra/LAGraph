@@ -1,22 +1,6 @@
+#include "LAGraph_CFL_rule_error.h"
 #include "LG_internal.h"
 #include <LAGraphX.h>
-
-// Structure for collecting rule check errors
-// Used by grammar check macros to accumulate error information
-typedef struct {
-    size_t count;
-    size_t len_indexes_str;
-    char indexes_str[LAGRAPH_MSG_LEN];
-} LAGraph_rule_error_s;
-
-#define ADD_INDEX_TO_ERROR_RULE(rule, i)                                                 \
-    {                                                                                    \
-        rule.len_indexes_str +=                                                          \
-            snprintf(rule.indexes_str + rule.len_indexes_str,                            \
-                     LAGRAPH_MSG_LEN - rule.len_indexes_str,                             \
-                     rule.count == 0 ? "%" PRId64 : ", %" PRId64, i);                    \
-        rule.count++;                                                                    \
-    }
 
 // LAGraph_CFL_check_grammar_input: Checks the input CFL grammar
 //
@@ -94,16 +78,16 @@ LAGraph_CFL_check_grammar_input(int64_t terms_count,    // Number of terminal sy
         if (nonterm_err.count > 0) {
             ADD_TO_MSG(msg_len, "Non-terminals must be in range [0, nonterms_count). ");
             ADD_TO_MSG(msg_len, "Indexes of invalid rules: %s\n",
-                       nonterm_err.indexes_str);
+                       nonterm_err.indices_str);
         }
         if (term_err.count > 0) {
             ADD_TO_MSG(msg_len, "Terminals must be in range [0, terms_count). ");
-            ADD_TO_MSG(msg_len, "Indexes of invalid rules: %s\n", term_err.indexes_str);
+            ADD_TO_MSG(msg_len, "Indexes of invalid rules: %s\n", term_err.indices_str);
         }
         if (invalid_err.count > 0) {
             ADD_TO_MSG(msg_len, "[Variable -> _ B] type of rule is not acceptable. ");
             ADD_TO_MSG(msg_len, "Indexes of invalid rules: %.120s\n",
-                       invalid_err.indexes_str);
+                       invalid_err.indices_str);
         }
         return GrB_INVALID_VALUE;
     }

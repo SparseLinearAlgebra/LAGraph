@@ -70,14 +70,6 @@
         }                                                                                \
     }
 
-#define ADD_INDEX_TO_ERROR_RULE(rule, i)                                                \
-    {                                                                                   \
-        rule.len_indices_str += snprintf(rule.indices_str + rule.len_indices_str,       \
-        LAGRAPH_MSG_LEN - rule.len_indices_str,                                         \
-                                         rule.count == 0 ? "%ld" : ", %ld", i);         \
-        rule.count++;                                                                   \
-    }
-
 #define TRY(GrB_method)                                                                  \
     {                                                                                    \
         GrB_Info LG_GrB_Info = GrB_method;                                               \

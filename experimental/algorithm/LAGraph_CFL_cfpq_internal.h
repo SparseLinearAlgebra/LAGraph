@@ -1,0 +1,52 @@
+//----------------------------------------------------------------------------
+// LAGraph_CFL_cfpq_internal.h: internal helpers shared by the WCNF-family
+// CFL algorithms
+//----------------------------------------------------------------------------
+//
+// LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
+// SPDX-License-Identifier: BSD-2-Clause
+//
+// For additional details (including references to third party source code and
+// other files) see the LICENSE file or contact permission@sei.cmu.edu. See
+// Contributors.txt for a full list of contributors. Created, in part, with
+// funding and support from the U.S. Government (see Acknowledgments.txt file).
+// DM22-0790
+
+#ifndef LAGRAPH_CFL_CFPQ_INTERNAL_H
+#define LAGRAPH_CFL_CFPQ_INTERNAL_H
+
+#include <LAGraphX.h>
+
+// LAGraph_CFL_cfpq_setup_seeded: shared WCNF setup for LAGraph_CFPQ_core and
+// LAGraph_CFL_AllPaths (mode 0).
+//
+// Creates the per-nonterminal result matrices T[i] (of type semiring->type,
+// sized n x n where n is the number of columns of adj_matrices[0]),
+// classifies the rules with LAGraph_CFL_classify_rules, and seeds the
+// terminal and epsilon rules into the matrices. On return,
+// t_empty_flags[i] is true if and only if T[i] is still empty.
+//
+// The inputs must have been validated beforehand (e.g. by
+// LAGraph_CFL_check_base_inputs). The caller must allocate T and
+// t_empty_flags (nonterms_count elements each) and the three rule-index
+// arrays (rules_count elements each) before the call, and is responsible
+// for freeing them on error, including any partially created T[i] matrices.
+// The helper frees its own temporaries on every path.
+GrB_Info LAGraph_CFL_cfpq_setup_seeded(
+    // In/out
+    GrB_Matrix *T, // T[i] is created for i in [0, nonterms_count)
+    bool *t_empty_flags, // t_empty_flags[i] == true <=> T[i] is empty
+    size_t *eps_rules, size_t *eps_rules_count,
+    size_t *term_rules, size_t *term_rules_count,
+    size_t *bin_rules, size_t *bin_rules_count,
+    // Input
+    const GrB_Matrix *adj_matrices, // Adjacency matrices of the terminals
+    int64_t terms_count, // Number of terminal symbols
+    int64_t nonterms_count, // Number of non-terminal symbols
+    const LAGraph_rule_WCNF *rules, // Rules of the CFG
+    int64_t rules_count, // Number of rules
+    const CFL_Semiring *semiring, // Semiring bundle defining the operations
+    char *msg // Message string for error reporting
+);
+
+#endif
