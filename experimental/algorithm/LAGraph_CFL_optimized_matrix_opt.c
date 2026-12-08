@@ -21,12 +21,25 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
+// FREE_INNER: per-function cleanup hook, invoked by TRY on error. It frees every
+// resource the enclosing function may have allocated. The free primitives used
+// (LAGraph_Free / GrB_free / CFL_matrix_free) are null-safe, so listing all
+// possibly-allocated resources is correct even when an early allocation failed.
+// The default is a no-op; a function that allocates resources #defines FREE_INNER
+// (after its local declarations) and #undefs it before the next function.
+// This mirrors the LAGraph LG_TRY/LG_FREE_ALL and GraphBLAS GB_OK/GB_FREE_ALL
+// idioms.
+#ifndef FREE_INNER
+#define FREE_INNER()
+#endif
+
 #define TRY(GrB_method)                                                                  \
     {                                                                                    \
         GrB_Info LG_GrB_Info = GrB_method;                                               \
         if (LG_GrB_Info < GrB_SUCCESS) {                                                 \
             fprintf(stderr, "LAGraph failure (file %s, line %d): (%d) \n", __FILE__,     \
                     __LINE__, LG_GrB_Info);                                              \
+            FREE_INNER();                                                                \
             return (LG_GrB_Info);                                                        \
         }                                                                                \
     }
@@ -77,6 +90,19 @@ GrB_Info matrix_to_format(Matrix *matrix, int32_t format, bool is_both) {
 
     // Matrix contain just one matrix and format is not same
     GrB_Matrix new_matrix, old_matrix;
+    bool fresh_allocated = false; // true while `new_matrix` holds a fresh allocation
+
+    // Frees `new_matrix` only while it holds a fresh allocation that has not
+    // yet been transferred to `matrix` (once transferred, the matrix owns it;
+    // in the non-is_both branch `new_matrix` merely aliases an existing base).
+#undef FREE_INNER
+#define FREE_INNER()                                                                     \
+    {                                                                                    \
+        if (fresh_allocated) {                                                           \
+            GrB_free(&new_matrix);                                                       \
+        }                                                                                \
+    }
+
     if (matrix->format == GrB_ROWMAJOR) {
         new_matrix = matrix->base_col;
         old_matrix = matrix->base_row;
@@ -87,6 +113,7 @@ GrB_Info matrix_to_format(Matrix *matrix, int32_t format, bool is_both) {
 
     if (is_both) {
         TRY(GrB_Matrix_new(&new_matrix, GrB_BOOL, matrix->nrows, matrix->ncols));
+        fresh_allocated = true;
         TRY(GrB_set(new_matrix, format, GrB_STORAGE_ORIENTATION_HINT))
         TRY(GrB_Matrix_assign(new_matrix, GrB_NULL, GrB_NULL, old_matrix, GrB_ALL,
                               matrix->nrows, GrB_ALL, matrix->ncols, GrB_NULL));
@@ -99,6 +126,7 @@ GrB_Info matrix_to_format(Matrix *matrix, int32_t format, bool is_both) {
         }
         matrix->is_both = true;
         matrix->base = new_matrix;
+        fresh_allocated = false; // ownership transferred to `matrix`
     } else {
         if (format == GrB_ROWMAJOR) {
             matrix->base_row = matrix->base;
@@ -116,6 +144,9 @@ GrB_Info matrix_to_format(Matrix *matrix, int32_t format, bool is_both) {
     TRY(CFL_matrix_update(matrix));
 
     return GrB_SUCCESS;
+
+#undef FREE_INNER
+#define FREE_INNER()
 }
 
 // clear methods
@@ -229,6 +260,12 @@ GrB_Info matrix_dup_lazy(Matrix *output, Matrix *input, int8_t optimizations) {
         return GrB_SUCCESS;
     }
 
+    // output must be a lazy matrix; is_lazy guarantees base_matrices is
+    // allocated (with capacity >= base_matrices_count, grown as needed).
+    if (!output->is_lazy) {
+        return GrB_INVALID_OBJECT;
+    }
+
     for (size_t i = 0; i < input->base_matrices_count; i++) {
         TRY(matrix_dup_empty(output->base_matrices[i], input->base_matrices[i],
                              optimizations));
@@ -276,14 +313,28 @@ GrB_Info block_matrix_hyper_rotate_i(Matrix *matrix, enum CFL_Matrix_block forma
         return GrB_SUCCESS;
     }
 
-    GrB_Scalar scalar_true;
+    GrB_Scalar scalar_true = NULL;
+    GrB_Index *nrows = NULL;
+    GrB_Index *ncols = NULL;
+
+    // NOTE: the temporary `new` matrix is deliberately NOT freed here: once it is
+    // built it is transferred to `matrix` (base/base_row/base_col), so freeing it
+    // on error would leave the matrix with dangling pointers (or double-free it).
+    // If a failure occurs before the transfer, `new` leaks; that is an acceptable
+    // trade-off on the rare OOM/error path.
+#undef FREE_INNER
+#define FREE_INNER()                                                                     \
+    {                                                                                    \
+        LAGraph_Free((void **)&nrows, NULL);                                             \
+        LAGraph_Free((void **)&ncols, NULL);                                             \
+        GrB_free(&scalar_true);                                                          \
+    }
+
     TRY(GrB_Scalar_new(&scalar_true, GrB_BOOL));
     TRY(GrB_Scalar_setElement_BOOL(scalar_true, true));
 
     TRY(CFL_matrix_update(matrix));
 
-    GrB_Index *nrows;
-    GrB_Index *ncols;
     TRY(LAGraph_Calloc((void **)&nrows, matrix->nvals, sizeof(GrB_Index), NULL));
     TRY(LAGraph_Calloc((void **)&ncols, matrix->nvals, sizeof(GrB_Index), NULL));
 
@@ -329,14 +380,13 @@ GrB_Info block_matrix_hyper_rotate_i(Matrix *matrix, enum CFL_Matrix_block forma
         matrix->format = matrix->base_row != NULL ? GrB_ROWMAJOR : GrB_COLMAJOR;
     }
     TRY(CFL_matrix_update(matrix));
-    // TRY(CFL_matrix_free(matrix_p));
-    // TRY(CFL_matrix_from_base(matrix_p, new));
 
-    TRY(LAGraph_Free((void **)&nrows, NULL));
-    TRY(LAGraph_Free((void **)&ncols, NULL));
-    TRY(GrB_free(&scalar_true));
+    FREE_INNER();
 
     return GrB_SUCCESS;
+
+#undef FREE_INNER
+#define FREE_INNER()
 }
 
 GrB_Info block_matrix_to_diag(Matrix *diag, Matrix *input) {
@@ -344,14 +394,23 @@ GrB_Info block_matrix_to_diag(Matrix *diag, Matrix *input) {
         return GrB_SUCCESS;
     }
 
-    GrB_Scalar scalar_true;
+    GrB_Scalar scalar_true = NULL;
+    GrB_Index *rows = NULL;
+    GrB_Index *cols = NULL;
+
+#undef FREE_INNER
+#define FREE_INNER()                                                                     \
+    {                                                                                    \
+        LAGraph_Free((void **)&rows, NULL);                                              \
+        LAGraph_Free((void **)&cols, NULL);                                              \
+        GrB_free(&scalar_true);                                                          \
+    }
+
     TRY(GrB_Scalar_new(&scalar_true, GrB_BOOL));
     TRY(GrB_Scalar_setElement_BOOL(scalar_true, true));
 
     TRY(CFL_matrix_update(input));
 
-    GrB_Index *rows;
-    GrB_Index *cols;
     TRY(LAGraph_Calloc((void **)&rows, input->nvals, sizeof(GrB_Index), NULL));
     TRY(LAGraph_Calloc((void **)&cols, input->nvals, sizeof(GrB_Index), NULL));
     TRY(GrB_Matrix_extractTuples_BOOL(rows, cols, NULL, &input->nvals, input->base));
@@ -371,11 +430,12 @@ GrB_Info block_matrix_to_diag(Matrix *diag, Matrix *input) {
     TRY(GxB_Matrix_build_Scalar(diag->base, rows, cols, scalar_true, input->nvals));
     TRY(CFL_matrix_update(diag));
 
-    TRY(LAGraph_Free((void **)&rows, NULL));
-    TRY(LAGraph_Free((void **)&cols, NULL));
-    TRY(GrB_free(&scalar_true));
+    FREE_INNER();
 
     return GrB_SUCCESS;
+
+#undef FREE_INNER
+#define FREE_INNER()
 }
 
 GrB_Info block_matrix_reduce(Matrix *matrix, Matrix *input, int8_t optimizations) {
@@ -384,14 +444,23 @@ GrB_Info block_matrix_reduce(Matrix *matrix, Matrix *input, int8_t optimizations
         return GrB_SUCCESS;
     }
 
-    GrB_Scalar scalar_true;
+    GrB_Scalar scalar_true = NULL;
+    GrB_Index *rows = NULL;
+    GrB_Index *cols = NULL;
+
+#undef FREE_INNER
+#define FREE_INNER()                                                                     \
+    {                                                                                    \
+        LAGraph_Free((void **)&rows, NULL);                                              \
+        LAGraph_Free((void **)&cols, NULL);                                              \
+        GrB_free(&scalar_true);                                                          \
+    }
+
     TRY(GrB_Scalar_new(&scalar_true, GrB_BOOL));
     TRY(GrB_Scalar_setElement_BOOL(scalar_true, true));
 
     TRY(CFL_matrix_update(input));
 
-    GrB_Index *rows;
-    GrB_Index *cols;
     TRY(LAGraph_Calloc((void **)&rows, input->nvals, sizeof(GrB_Index), NULL));
     TRY(LAGraph_Calloc((void **)&cols, input->nvals, sizeof(GrB_Index), NULL));
     TRY(GrB_Matrix_extractTuples_BOOL(rows, cols, NULL, &input->nvals, input->base));
@@ -411,16 +480,24 @@ GrB_Info block_matrix_reduce(Matrix *matrix, Matrix *input, int8_t optimizations
     TRY(GxB_Matrix_build_Scalar(matrix->base, rows, cols, scalar_true, input->nvals));
     TRY(CFL_matrix_update(matrix));
 
-    TRY(LAGraph_Free((void **)&rows, NULL));
-    TRY(LAGraph_Free((void **)&cols, NULL));
-    TRY(GrB_free(&scalar_true));
+    FREE_INNER();
 
     return GrB_SUCCESS;
+
+#undef FREE_INNER
+#define FREE_INNER()
 }
 
 GrB_Info block_matrix_repeat_into_vector(Matrix *matrix, Matrix *input,
                                          GrB_Index block_count) {
-    GrB_Matrix *tiles;
+    GrB_Matrix *tiles = NULL;
+
+#undef FREE_INNER
+#define FREE_INNER()                                                                     \
+    {                                                                                    \
+        LAGraph_Free((void **)&tiles, NULL);                                             \
+    }
+
     TRY(LAGraph_Calloc((void **)&tiles, block_count, sizeof(GrB_Matrix), NULL));
     for (size_t i = 0; i < block_count; i++) {
         tiles[i] = input->base;
@@ -432,9 +509,13 @@ GrB_Info block_matrix_repeat_into_vector(Matrix *matrix, Matrix *input,
         TRY(GxB_Matrix_concat(matrix->base, tiles, 1, block_count, GrB_NULL));
     }
     TRY(CFL_matrix_update(matrix));
-    TRY(LAGraph_Free((void **)&tiles, NULL));
+
+    FREE_INNER();
 
     return GrB_SUCCESS;
+
+#undef FREE_INNER
+#define FREE_INNER()
 }
 
 // lazy optimization specific methods
@@ -462,22 +543,35 @@ GrB_Info matrix_sort_lazy(Matrix *A, bool reverse) {
 }
 
 GrB_Info CFL_matrix_to_base(Matrix **matrix_p, Matrix *input, int8_t optimizations) {
+    Matrix *result = NULL;
+    Matrix *matrix = NULL;
+    Matrix *acc = NULL;
+
+    // `matrix` owns its base_matrices (freed transitively by CFL_matrix_free);
+    // `result`/`acc` are nulled once ownership is transferred to the caller.
+#undef FREE_INNER
+#define FREE_INNER()                                                                     \
+    {                                                                                    \
+        CFL_matrix_free(&result);                                                        \
+        CFL_matrix_free(&matrix);                                                        \
+        CFL_matrix_free(&acc);                                                           \
+    }
+
     if (!input->is_lazy) {
-        Matrix *result;
         TRY(CFL_matrix_create(&result, input->nrows, input->ncols));
         TRY(CFL_dup(result, input, optimizations));
         *matrix_p = result;
+        result = NULL; // ownership transferred to the caller
 
         return GrB_SUCCESS;
     }
 
-    Matrix *matrix;
     TRY(CFL_matrix_create_lazy(&matrix, input->nrows, input->ncols));
     GrB_Info info = LAGraph_Realloc((void **)&matrix->base_matrices,
                                     input->base_matrices_count,
                                     matrix->base_matrices_count, sizeof(Matrix *), NULL);
     if (info < GrB_SUCCESS) {
-        TRY(CFL_matrix_free(&matrix));
+        FREE_INNER();
         return info;
     }
     TRY(CFL_matrix_free(&matrix->base_matrices[0]));
@@ -494,7 +588,6 @@ GrB_Info CFL_matrix_to_base(Matrix **matrix_p, Matrix *input, int8_t optimizatio
     TRY(CFL_dup(matrix, input, optimizations));
     TRY(matrix_sort_lazy(matrix, false));
 
-    Matrix *acc;
     TRY(CFL_matrix_create(&acc, input->nrows, input->ncols));
     for (size_t j = 0; j < matrix->base_matrices_count; j++) {
         TRY(CFL_wise(acc, acc, matrix->base_matrices[j], false, optimizations));
@@ -503,8 +596,12 @@ GrB_Info CFL_matrix_to_base(Matrix **matrix_p, Matrix *input, int8_t optimizatio
     TRY(CFL_matrix_free(&matrix));
 
     *matrix_p = acc;
+    acc = NULL; // ownership transferred to the caller
 
     return GrB_SUCCESS;
+
+#undef FREE_INNER
+#define FREE_INNER()
 }
 
 GrB_Info CFL_matrix_extract_base(GrB_Matrix *base, Matrix *matrix, int8_t optimizations) {
@@ -548,7 +645,20 @@ GrB_Info CFL_matrix_extract_base(GrB_Matrix *base, Matrix *matrix, int8_t optimi
 }
 
 GrB_Info matrix_combine_lazy(Matrix *A, size_t threshold, int8_t optimizations) {
-    Matrix **new_matrices;
+    Matrix **new_matrices = NULL;
+    bool swapped = false;
+
+    // Frees the staging array only while `A->base_matrices` still owns the
+    // matrices it points to (after the swap, the array itself is
+    // A->base_matrices and must not be freed here).
+#undef FREE_INNER
+#define FREE_INNER()                                                                     \
+    {                                                                                    \
+        if (!swapped) {                                                                  \
+            LAGraph_Free((void **)&new_matrices, NULL);                                  \
+        }                                                                                \
+    }
+
     TRY(LAGraph_Calloc((void **)&new_matrices, A->base_matrices_count,
                        sizeof(Matrix *), NULL));
 
@@ -571,9 +681,13 @@ GrB_Info matrix_combine_lazy(Matrix *A, size_t threshold, int8_t optimizations) 
     TRY(LAGraph_Free((void **)&A->base_matrices, NULL));
     A->base_matrices = new_matrices;
     A->base_matrices_count = new_size;
+    swapped = true;
     TRY(CFL_matrix_update(A));
 
     return GrB_SUCCESS;
+
+#undef FREE_INNER
+#define FREE_INNER()
 }
 
 // create and update methods
@@ -611,7 +725,16 @@ GrB_Info CFL_matrix_update(Matrix *matrix) {
 // Input: base
 // Output: matrix
 GrB_Info CFL_matrix_from_base(Matrix **matrix, GrB_Matrix base) {
-    Matrix *result;
+    Matrix *result = NULL;
+
+    // On failure only the wrapper struct is freed; `base` remains owned by the
+    // caller (see CFL_matrix_create / CFL_matrix_from_base_lazy).
+#undef FREE_INNER
+#define FREE_INNER()                                                                     \
+    {                                                                                    \
+        LAGraph_Free((void **)&result, NULL);                                            \
+    }
+
     TRY(LAGraph_Calloc((void **)&result, 1, sizeof(Matrix), NULL));
 
     result->base = base;
@@ -635,8 +758,12 @@ GrB_Info CFL_matrix_from_base(Matrix **matrix, GrB_Matrix base) {
 
     TRY(CFL_matrix_update(result));
     *matrix = result;
+    result = NULL; // ownership transferred to the caller
 
     return GrB_SUCCESS;
+
+#undef FREE_INNER
+#define FREE_INNER()
 }
 
 // Create optimizied lazy matrix from base GrB_Matrix
@@ -645,26 +772,49 @@ GrB_Info CFL_matrix_from_base(Matrix **matrix, GrB_Matrix base) {
 //
 // Base matrix will be in array of lazy matrix
 GrB_Info CFL_matrix_from_base_lazy(Matrix **matrix_p, GrB_Matrix base) {
-    Matrix *result;
-    TRY(CFL_matrix_from_base(&result, base));
+    // Takes ownership of base on every path: on success base is stored in the
+    // lazy matrix (base_matrices[0]->base); on any failure base is freed here.
+    Matrix *result = NULL;
+    GrB_Info info = CFL_matrix_from_base(&result, base);
+    if (info < GrB_SUCCESS) {
+        GrB_Matrix_free(&base);
+        return info;
+    }
 
-    TRY(CFL_matrix_from_base(matrix_p, base));
+    info = CFL_matrix_from_base(matrix_p, base);
+    if (info < GrB_SUCCESS) {
+        CFL_matrix_free(&result); // frees base
+        return info;
+    }
 
     Matrix *matrix = *matrix_p;
+    // base is owned by result (stored in base_matrices[0] below); detach it
+    // from matrix so it is never freed twice.
+    matrix->base = NULL;
     matrix->is_lazy = true;
-    TRY(LAGraph_Calloc(
+    info = LAGraph_Calloc(
         (void **)&matrix->base_matrices, 40, sizeof(CFL_Matrix *),
-        NULL)); // Initial storage; addition and copying resize it as needed.
+        NULL); // Initial storage; addition and copying resize it as needed.
+    if (info < GrB_SUCCESS) {
+        // base_matrices not allocated; result still owns base
+        CFL_matrix_free(&result);
+        CFL_matrix_free(matrix_p);
+        return info;
+    }
     matrix->base_matrices[0] = result;
     matrix->base_matrices_count = 1;
-    matrix->base = NULL;
-    TRY(CFL_matrix_update(matrix));
+    info = CFL_matrix_update(matrix);
+    if (info < GrB_SUCCESS) {
+        // matrix owns result via base_matrices[0]; freeing matrix frees result+base
+        CFL_matrix_free(matrix_p);
+        return info;
+    }
 
     return GrB_SUCCESS;
 }
 
 GrB_Info CFL_matrix_create(Matrix **matrix, GrB_Index nrows, GrB_Index ncols) {
-    GrB_Matrix _result;
+    GrB_Matrix _result = NULL;
     TRY(GrB_Matrix_new(&_result, GrB_BOOL, nrows, ncols));
     GrB_Info info = CFL_matrix_from_base(matrix, _result);
     if (info < GrB_SUCCESS) {
@@ -675,8 +825,10 @@ GrB_Info CFL_matrix_create(Matrix **matrix, GrB_Index nrows, GrB_Index ncols) {
 }
 
 GrB_Info CFL_matrix_create_lazy(Matrix **matrix, GrB_Index nrows, GrB_Index ncols) {
-    GrB_Matrix _result;
+    GrB_Matrix _result = NULL;
     TRY(GrB_Matrix_new(&_result, GrB_BOOL, nrows, ncols));
+    // Unlike CFL_matrix_create, _result is NOT freed here on failure:
+    // CFL_matrix_from_base_lazy takes ownership of it on every path.
     TRY(CFL_matrix_from_base_lazy(matrix, _result))
 
     return GrB_SUCCESS;
@@ -702,8 +854,6 @@ GrB_Info CFL_matrix_free(Matrix **matrix_p) {
     TRY(LAGraph_Free((void **)matrix_p, NULL));
 
     return GrB_SUCCESS;
-
-    GrB_Matrix_free(&matrix->base);
 }
 
 // mxm operations
@@ -797,16 +947,43 @@ GrB_Info matrix_mxm_lazy(Matrix *output, Matrix *first, Matrix *second, bool acc
     TRY(matrix_combine_lazy(first, second->nvals, optimizations));
     TRY(matrix_sort_lazy(first, false));
 
-    GrB_Matrix *accs;
+    GrB_Matrix *accs = NULL;
+    Matrix **acc_matrices = NULL;
+    size_t acc_matrices_filled = 0; // number of wrappers created in acc_matrices
+    GrB_Matrix acc = NULL;
+    Matrix *acc_matrix = NULL;
+
+    // accs[i] is owned by acc_matrices[i] once wrapped; the arrays are freed
+    // null-safely (LAGraph_Free nulls them); `acc` is nulled once wrapped into
+    // acc_matrix, so it is freed here only if it was never wrapped.
+#undef FREE_INNER
+#define FREE_INNER()                                                                     \
+    {                                                                                    \
+        if (acc_matrices != NULL) {                                                      \
+            for (size_t i = 0; i < acc_matrices_filled; i++) {                           \
+                CFL_matrix_free(&acc_matrices[i]);                                       \
+            }                                                                            \
+        }                                                                                \
+        LAGraph_Free((void **)&accs, NULL);                                              \
+        LAGraph_Free((void **)&acc_matrices, NULL);                                      \
+        CFL_matrix_free(&acc_matrix);                                                    \
+        GrB_free(&acc);                                                                  \
+    }
+
     TRY(LAGraph_Calloc((void **)&accs, first->base_matrices_count, sizeof(GrB_Matrix),
                        NULL));
-    Matrix **acc_matrices;
     TRY(LAGraph_Calloc((void **)&acc_matrices, first->base_matrices_count,
                        sizeof(Matrix *), NULL));
     for (size_t i = 0; i < first->base_matrices_count; i++) {
         TRY(GrB_Matrix_new(&accs[i], GrB_BOOL, swap ? second->nrows : first->nrows,
                            swap ? first->ncols : second->ncols));
-        TRY(CFL_matrix_from_base(&acc_matrices[i], accs[i]))
+        GrB_Info info = CFL_matrix_from_base(&acc_matrices[i], accs[i]);
+        if (info < GrB_SUCCESS) {
+            GrB_free(&accs[i]); // not wrapped; free the bare matrix
+            FREE_INNER();
+            return info;
+        }
+        acc_matrices_filled = i + 1;
     }
 
     for (size_t i = 0; i < first->base_matrices_count; i++) {
@@ -814,11 +991,10 @@ GrB_Info matrix_mxm_lazy(Matrix *output, Matrix *first, Matrix *second, bool acc
                              swap, optimizations));
     }
 
-    GrB_Matrix acc;
-    GrB_Matrix_new(&acc, GrB_BOOL, swap ? second->nrows : first->nrows,
-                   swap ? first->ncols : second->ncols);
-    Matrix *acc_matrix;
-    CFL_matrix_from_base(&acc_matrix, acc);
+    TRY(GrB_Matrix_new(&acc, GrB_BOOL, swap ? second->nrows : first->nrows,
+                       swap ? first->ncols : second->ncols));
+    TRY(CFL_matrix_from_base(&acc_matrix, acc));
+    acc = NULL; // ownership transferred to acc_matrix
 
     for (size_t i = 0; i < first->base_matrices_count; i++) {
         TRY(matrix_wise_empty(acc_matrix, acc_matrix, acc_matrices[i], false,
@@ -837,6 +1013,9 @@ GrB_Info matrix_mxm_lazy(Matrix *output, Matrix *first, Matrix *second, bool acc
     TRY(CFL_matrix_free(&acc_matrix));
 
     return GrB_SUCCESS;
+
+#undef FREE_INNER
+#define FREE_INNER()
 }
 
 GrB_Info matrix_wise_block(Matrix *output, Matrix *first, Matrix *second, bool accum,
@@ -849,6 +1028,16 @@ GrB_Info matrix_mxm_block(Matrix *output, Matrix *first, Matrix *second, bool ac
         return GrB_SUCCESS;
     }
 
+    Matrix *temp = NULL;
+    Matrix *diag = NULL;
+
+#undef FREE_INNER
+#define FREE_INNER()                                                                     \
+    {                                                                                    \
+        CFL_matrix_free(&temp);                                                          \
+        CFL_matrix_free(&diag);                                                          \
+    }
+
     if (first->block_type == CELL && second->block_type == CELL) {
         if (output->block_type == CELL) {
             TRY(matrix_mxm_lazy(output, first, second, accum, swap, optimizations));
@@ -856,7 +1045,6 @@ GrB_Info matrix_mxm_block(Matrix *output, Matrix *first, Matrix *second, bool ac
         }
 
         // N_i -> A B: compute the square product and add it to every output block.
-        Matrix *temp;
         TRY(CFL_matrix_create(&temp, swap ? second->nrows : first->nrows,
                               swap ? first->ncols : second->ncols));
         GrB_Info info = matrix_mxm_lazy(temp, first, second, false, swap, optimizations);
@@ -874,7 +1062,6 @@ GrB_Info matrix_mxm_block(Matrix *output, Matrix *first, Matrix *second, bool ac
         TRY(block_matrix_hyper_rotate_i(second, swap ? VEC_VERT : VEC_HORIZ));
         TRY(block_matrix_hyper_rotate_i(output, swap ? VEC_VERT : VEC_HORIZ));
 
-        Matrix *temp;
         TRY(CFL_matrix_create(&temp, swap ? second->nrows : first->nrows,
                               swap ? first->ncols : second->ncols));
         TRY(matrix_mxm_lazy(temp, first, second, accum, swap, optimizations));
@@ -891,7 +1078,6 @@ GrB_Info matrix_mxm_block(Matrix *output, Matrix *first, Matrix *second, bool ac
         TRY(block_matrix_hyper_rotate_i(first, swap ? VEC_HORIZ : VEC_VERT));
         TRY(block_matrix_hyper_rotate_i(output, swap ? VEC_HORIZ : VEC_VERT));
 
-        Matrix *temp;
         TRY(CFL_matrix_create(&temp, swap ? second->nrows : first->nrows,
                               swap ? first->ncols : first->ncols));
         TRY(matrix_mxm_lazy(temp, first, second, accum, swap, optimizations));
@@ -906,7 +1092,6 @@ GrB_Info matrix_mxm_block(Matrix *output, Matrix *first, Matrix *second, bool ac
 
     GrB_Index size = first->nrows > first->ncols ? first->nrows : first->ncols;
 
-    Matrix *diag;
     TRY(CFL_matrix_create(&diag, size, size));
     TRY(block_matrix_to_diag(diag, second));
     TRY(CFL_matrix_update(diag));
@@ -914,7 +1099,6 @@ GrB_Info matrix_mxm_block(Matrix *output, Matrix *first, Matrix *second, bool ac
     TRY(block_matrix_hyper_rotate_i(first, swap ? VEC_VERT : VEC_HORIZ));
     TRY(block_matrix_hyper_rotate_i(output, swap ? VEC_VERT : VEC_HORIZ));
 
-    Matrix *temp;
     TRY(CFL_matrix_create(&temp, first->nrows, first->ncols));
     TRY(matrix_mxm_lazy(temp, first, diag, false, swap, optimizations));
     if (!accum) {
@@ -926,6 +1110,9 @@ GrB_Info matrix_mxm_block(Matrix *output, Matrix *first, Matrix *second, bool ac
     TRY(CFL_matrix_free(&diag));
 
     return GrB_SUCCESS;
+
+#undef FREE_INNER
+#define FREE_INNER()
 }
 
 // wise operations
@@ -1065,7 +1252,19 @@ GrB_Info matrix_wise_lazy(Matrix *output, Matrix *first, Matrix *second, bool ac
         return GrB_SUCCESS;
     }
 
-    Matrix *other;
+    Matrix *other = NULL;
+    bool other_merged = false;
+
+    // Frees `other` only while it has not been merged into first->base_matrices
+    // (once merged, `first` owns it).
+#undef FREE_INNER
+#define FREE_INNER()                                                                     \
+    {                                                                                    \
+        if (!other_merged) {                                                             \
+            CFL_matrix_free(&other);                                                     \
+        }                                                                                \
+    }
+
     TRY(CFL_matrix_create(&other, output->nrows, output->ncols));
     TRY(matrix_dup_empty(other, second, optimizations));
 
@@ -1074,7 +1273,7 @@ GrB_Info matrix_wise_lazy(Matrix *output, Matrix *first, Matrix *second, bool ac
                                     first->base_matrices_count + 1,
                                     first->base_matrices_count, sizeof(Matrix *), NULL);
     if (info < GrB_SUCCESS) {
-        TRY(CFL_matrix_free(&other));
+        FREE_INNER();
         return info;
     }
 
@@ -1107,6 +1306,7 @@ GrB_Info matrix_wise_lazy(Matrix *output, Matrix *first, Matrix *second, bool ac
         }
 
         first->base_matrices[first->base_matrices_count++] = other;
+        other_merged = true; // ownership transferred to `first`
         break;
     }
 
@@ -1114,6 +1314,9 @@ GrB_Info matrix_wise_lazy(Matrix *output, Matrix *first, Matrix *second, bool ac
     TRY(CFL_matrix_update(output));
 
     return GrB_SUCCESS;
+
+#undef FREE_INNER
+#define FREE_INNER()
 }
 
 // - Any operation on two hyper vectors is performed block-wise
@@ -1133,6 +1336,16 @@ GrB_Info matrix_wise_block(Matrix *output, Matrix *first, Matrix *second, bool a
         return GrB_INVALID_VALUE;
     }
 
+    Matrix *temp_reduced = NULL;
+    Matrix *temp_vector = NULL;
+
+#undef FREE_INNER
+#define FREE_INNER()                                                                     \
+    {                                                                                    \
+        CFL_matrix_free(&temp_reduced);                                                  \
+        CFL_matrix_free(&temp_vector);                                                   \
+    }
+
     if (first->block_type == CELL && second->block_type == CELL) {
         TRY(matrix_wise_lazy(output, first, second, accum, optimizations));
         return GrB_SUCCESS;
@@ -1140,7 +1353,6 @@ GrB_Info matrix_wise_block(Matrix *output, Matrix *first, Matrix *second, bool a
 
     // second is vector
     if (first->block_type == CELL) {
-        Matrix *temp_reduced;
         TRY(CFL_matrix_create(&temp_reduced, first->nrows, first->ncols));
         TRY(block_matrix_reduce(temp_reduced, second, optimizations));
 
@@ -1153,7 +1365,6 @@ GrB_Info matrix_wise_block(Matrix *output, Matrix *first, Matrix *second, bool a
     // first is vector
     if (second->block_type == CELL) {
         // LG_SET_BURBLE(true);
-        Matrix *temp_vector;
         TRY(CFL_matrix_create(&temp_vector, first->nrows, first->ncols));
 
         GrB_Index block_count = 0;
@@ -1176,6 +1387,9 @@ GrB_Info matrix_wise_block(Matrix *output, Matrix *first, Matrix *second, bool a
     TRY(matrix_wise_lazy(output, first, second, accum, optimizations));
 
     return GrB_SUCCESS;
+
+#undef FREE_INNER
+#define FREE_INNER()
 }
 
 // rsub methods

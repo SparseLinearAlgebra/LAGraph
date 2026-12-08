@@ -848,6 +848,11 @@ static GrB_Info make_lazy_matrix(Matrix **M, size_t base_matrices_count) {
     Matrix *result = *M;
     OK(CFL_matrix_create_lazy(&result, n, n));
 
+    // CFL_matrix_create_lazy installs a wrapper (owning a fresh empty base
+    // matrix) in base_matrices[0]; release it before installing the test's
+    // own wrappers, or that wrapper and its base matrix would be orphaned.
+    OK(CFL_matrix_free(&result->base_matrices[0]));
+
     result->base_matrices_count = base_matrices_count;
     for (size_t i = 0; i < base_matrices_count; i++) {
         result->base_matrices[i] = base_matrices[i];

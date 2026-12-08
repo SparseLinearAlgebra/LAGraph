@@ -70,6 +70,7 @@ typedef struct {
 GrB_Matrix *adj_matrices = NULL;
 int n_adj_matrices = 0;
 GrB_Matrix *outputs = NULL;
+int outputs_count = 0;
 GrB_Type path_index_t = NULL;
 grammar_t grammar = {0, 0, 0, NULL};
 PathArray paths;
@@ -88,6 +89,7 @@ void setup() { LAGraph_Init(msg); }
 void teardown(void) { LAGraph_Finalize(msg); }
 
 void init_outputs() {
+    outputs_count = grammar.nonterms_count;
     LAGraph_Calloc((void **)&outputs, grammar.nonterms_count, sizeof(GrB_Matrix), msg);
 }
 
@@ -148,12 +150,15 @@ void free_workspace() {
 
     GrB_free(&path_index_t);
 
+    // Free by outputs_count, not grammar.nonterms_count: the grammar may have
+    // been re-initialized after init_outputs (see inappropriate_grammar).
     if (outputs != NULL) {
-        for (size_t i = 0; i < grammar.nonterms_count; i++) {
+        for (size_t i = 0; i < outputs_count; i++) {
             GrB_free(&outputs[i]);
         }
     }
     LAGraph_Free((void **)&outputs, msg);
+    outputs_count = 0;
 
     LAGraph_Free((void **)&grammar.rules, msg);
     grammar = (grammar_t){0, 0, 0, NULL};

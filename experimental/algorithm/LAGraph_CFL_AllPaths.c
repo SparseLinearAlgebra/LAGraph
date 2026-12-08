@@ -4,7 +4,7 @@
         if (outputs_reachability != NULL) { \
             for (size_t i = 0; i < nonterms_count; i++) { \
                 GrB_free(&outputs_reachability[i]); \
-            } \            
+            } \
         } \
         LAGraph_Free((void**)&outputs_reachability, NULL); \
         LAGraph_Free((void **)&T, NULL); \
@@ -47,9 +47,13 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
-//Merging two ordered arrays of internal vertices in the add function
+//Merging two ordered arrays of internal vertices in the add function.
+// Ownership: consumes its inputs. Frees a and b and returns a freshly
+// allocated merged array; the caller transfers ownership of a and b here.
+// Invariant: na >= 1 and nb >= 1 (the first elements a[0]/b[0] are read
+// unconditionally below).
 static GrB_Index* merge_all_paths(size_t* n, GrB_Index* a, const size_t na, GrB_Index* b, const size_t nb)
-{  
+{
   GrB_Index *tmp = malloc((na + nb) * sizeof(GrB_Index));
   
   size_t ia = 0, ib = 0, outn = 0;
@@ -109,6 +113,10 @@ static GrB_Index* merge_all_paths(size_t* n, GrB_Index* a, const size_t na, GrB_
   return tmp;
 }
 
+// Inserts value into the ordered array arr, keeping it sorted.
+// Ownership: grows arr in place via realloc, or returns it unchanged when
+// value is already present. The caller transfers ownership of arr here.
+// Handles len == 0 (produces a one-element array).
 static GrB_Index* insert_all_paths(size_t* n, GrB_Index* arr, const size_t len, const GrB_Index value)
 {
   size_t l = 0, r = len, m = 0;
@@ -135,9 +143,17 @@ static void add_all_paths(AllPathsElem *z, AllPathsElem *x, AllPathsElem *y)
 {
     // temp is needed to avoid freeing the memory of z in case z == x or z == y
     AllPathsElem temp;
+    temp.n = 0;
+    temp.data.middle = NULL;
 
-    // x->n and y->n are not equal to zero
-    if (x->n == 1 && y->n == 1) {
+    // The bottom element (n == 0) is the additive identity: the result is the
+    // other operand. Take ownership of its array (no copy) to match the
+    // ownership-transfer model used by merge_all_paths/insert_all_paths.
+    if (x->n == 0) {
+        temp = *y;
+    } else if (y->n == 0) {
+        temp = *x;
+    } else if (x->n == 1 && y->n == 1) {
         if (x->data.single_elem == y->data.single_elem) {
             temp.n = 1;
             temp.data.single_elem = x->data.single_elem;
@@ -354,6 +370,7 @@ GrB_Info LAGraph_CFL_AllPaths(
   }
   else {
     ADD_TO_MSG_ALL_PATHS("Mode must be 0(postprocessing) or 1(CFPQ Core)");
+    LG_FREE_WORK;
     return GrB_INVALID_VALUE;
   }
 
@@ -405,7 +422,7 @@ GrB_Info LAGraph_CFL_AllPaths(
     LG_CLEAR_MSG;
     msg_len = 0;
 
-    LAGraph_Calloc((void**)&outputs_reachability, nonterms_count, sizeof(GrB_Matrix), msg);
+    LG_TRY(LAGraph_Calloc((void**)&outputs_reachability, nonterms_count, sizeof(GrB_Matrix), msg));
     LG_TRY(LAGraph_CFL_reachability(outputs_reachability, adj_matrices, terms_count, \
       nonterms_count, rules, rules_count, \
       msg));
@@ -497,7 +514,7 @@ GrB_Info LAGraph_CFL_AllPaths(
     for (size_t i = 0; i < nonterms_count; i++)
     {
       GrB_Index temp_nvals = 0;
-      GrB_Matrix_nvals(&temp_nvals, outputs_reachability[i]);
+      GRB_TRY(GrB_Matrix_nvals(&temp_nvals, outputs_reachability[i]));
       if (temp_nvals != 0) {
         t_empty_flags[i] = false;
       }
@@ -531,10 +548,20 @@ GrB_Info LAGraph_CFL_AllPaths(
 // Helper function to free the output matrix of LAGraph_CFL_AllPaths, which contains elements of type AllPathsElem with dynamically allocated arrays of intermediate vertices. 
 static void free_AllPaths_matrix(GrB_Matrix* ptr_output) 
 {
-  GxB_Iterator iterator;
-  GxB_Iterator_new(&iterator);
-  GrB_Info info = GxB_Matrix_Iterator_attach(iterator, *ptr_output, NULL);
-  info = GxB_Matrix_Iterator_seek(iterator, 0);
+  GxB_Iterator iterator = NULL;
+  GrB_Info info = GxB_Iterator_new(&iterator);
+  if (info == GrB_SUCCESS) {
+    info = GxB_Matrix_Iterator_attach(iterator, *ptr_output, NULL);
+  }
+  if (info == GrB_SUCCESS) {
+    info = GxB_Matrix_Iterator_seek(iterator, 0);
+  }
+  if (info != GrB_SUCCESS && info != GxB_EXHAUSTED) {
+    // The iterator is unusable: skip the element cleanup and free what we have.
+    GrB_free(&iterator);
+    GrB_free(ptr_output);
+    return;
+  }
   AllPathsElem val;
 
   while (info != GxB_EXHAUSTED)

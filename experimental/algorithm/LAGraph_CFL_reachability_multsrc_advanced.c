@@ -17,9 +17,9 @@
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \
         for (size_t i = 0; i < new_symbols_amount; i++) {                                \
-            CFL_matrix_free(&T[i]);                                                      \
-            CFL_matrix_free(&Adj[i]);                                                    \
-            CFL_matrix_free(&TSrc[i]);                                                   \
+            if (T != NULL) CFL_matrix_free(&T[i]);                                       \
+            if (Adj != NULL) CFL_matrix_free(&Adj[i]);                                   \
+            if (TSrc != NULL) CFL_matrix_free(&TSrc[i]);                                 \
         }                                                                                \
         CFL_matrix_free(&iden);                                                          \
         CFL_matrix_free(&MSrc);                                                          \
@@ -198,6 +198,12 @@ static GrB_Info get_new_symbols(const LAGraph_rule_EWCNF *rules, size_t rules_co
                 continue;
             }
 
+            // Out-of-range symbols are rejected later by the rule validation;
+            // skip them here to keep the checked[] accesses in bounds.
+            if ((size_t)prods[j] >= symbols_amount) {
+                continue;
+            }
+
             if (checked[prods[j]])
                 continue;
 
@@ -208,7 +214,8 @@ static GrB_Info get_new_symbols(const LAGraph_rule_EWCNF *rules, size_t rules_co
             sym.index = *size;
             sym.count = rule.indexed & bitmasks[j] ? rule.indexed_count : 0;
 
-            for (size_t k = sym.base_index; k < sym.base_index + sym.count; k++) {
+            for (size_t k = sym.base_index; k < sym.base_index + sym.count &&
+                                          k < symbols_amount; k++) {
                 checked[k] = true;
             }
 
@@ -357,7 +364,7 @@ static GrB_Info explode_rules(const LAGraph_rule_EWCNF *rules, size_t rules_coun
 static GrB_Info split_CFL_matrix(GrB_Matrix *outputs, CFL_Matrix *matrix,
                                  int8_t optimizations) {
     char msg[LAGRAPH_MSG_LEN];
-    CFL_Matrix *base_matrix;
+    CFL_Matrix *base_matrix = NULL;
     GrB_Index *nrows = NULL, *ncols = NULL;
 
 #undef FREE_INNER
@@ -370,10 +377,15 @@ static GrB_Info split_CFL_matrix(GrB_Matrix *outputs, CFL_Matrix *matrix,
     }
 
     if (matrix->block_type == CELL) {
-        CFL_Matrix *result;
+        CFL_Matrix *result = NULL;
         TRY_INNER(CFL_matrix_to_base(&result, matrix, optimizations));
-        TRY_INNER(GrB_Matrix_dup(outputs, result->base));
-        TRY_INNER(CFL_matrix_free(&result));
+        GrB_Info info = GrB_Matrix_dup(outputs, result->base);
+        // result is not covered by FREE_INNER; release it before the cleanup.
+        CFL_matrix_free(&result);
+        if (info < GrB_SUCCESS) {
+            FREE_INNER();
+            return info;
+        }
         return GrB_SUCCESS;
     }
 
@@ -454,9 +466,17 @@ static GrB_Info get_new_adj_matrices(const GrB_Matrix *adj_matrices, CFL_Symbol 
                                      char *msg, int8_t optimizations) {
 #undef FREE_INNER
 
+// Frees the matrices created so far together with the array itself.
+// *new_adj_matrices_p is NULL until the array is allocated; the aliased
+// (non-OPT_BLOCK) case returns before any allocation.
 #define FREE_INNER()                                                                     \
     {                                                                                    \
-        LAGraph_Free((void **)new_adj_matrices_p, msg);                                  \
+        if (*new_adj_matrices_p != NULL) {                                               \
+            for (size_t i = 0; i < map_size; i++) {                                      \
+                GrB_Matrix_free(&(*new_adj_matrices_p)[i]);                              \
+            }                                                                            \
+            LAGraph_Free((void **)new_adj_matrices_p, msg);                              \
+        }                                                                                \
     }
 
     GrB_Index n;
@@ -479,11 +499,13 @@ static GrB_Info get_new_adj_matrices(const GrB_Matrix *adj_matrices, CFL_Symbol 
             continue;
         }
 
-        GrB_Matrix new_col_matrix;
+        GrB_Matrix new_col_matrix = NULL;
         TRY_INNER(GrB_Matrix_new(&new_col_matrix, GrB_BOOL, n * sym.count, n));
+        // Register the matrix in the array before the concat so that a
+        // failure there is covered by FREE_INNER.
+        (*new_adj_matrices_p)[i] = new_col_matrix;
         GrB_Matrix *Tiles = (GrB_Matrix *)adj_matrices + sym.base_index;
         TRY_INNER(GxB_Matrix_concat(new_col_matrix, Tiles, sym.count, 1, GrB_NULL));
-        (*new_adj_matrices_p)[i] = new_col_matrix;
     }
 
     return GrB_SUCCESS;
@@ -766,6 +788,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
             ADD_TO_MSG("Indexes of invalid rules: %.120s\n", invalid_err.indices_str)
         }
 
+        LG_FREE_ALL;
         return GrB_INVALID_VALUE;
     }
 
@@ -781,8 +804,8 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
         }
     }
 
-    GrB_Scalar_new(&true_scalar, GrB_BOOL);
-    GrB_Scalar_setElement_BOOL(true_scalar, true);
+    TRY(GrB_Scalar_new(&true_scalar, GrB_BOOL));
+    TRY(GrB_Scalar_setElement_BOOL(true_scalar, true));
 
     TRY(LAGraph_Calloc((void **) &T, new_symbols_amount, sizeof(CFL_Matrix), msg));
     TRY(LAGraph_Calloc((void **) &Adj, new_symbols_amount, sizeof(CFL_Matrix), msg));
@@ -805,7 +828,9 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
 
         TRY(GrB_Matrix_dup(&new_adj_matrix, new_adj_matrices[i]));
         if (opt_mask & OPT_LAZY) {
-            CFL_matrix_from_base_lazy(&T[i], new_adj_matrix);
+            // CFL_matrix_from_base_lazy takes ownership of new_adj_matrix on
+            // every path (frees it on failure), so TRY's cleanup is safe.
+            TRY(CFL_matrix_from_base_lazy(&T[i], new_adj_matrix));
         } else {
             CFL_matrix_from_base(&T[i], new_adj_matrix);
         }
@@ -859,8 +884,6 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
     long iter = 0;
     while (changed) {
         iter++;
-        GrB_Index curr;
-        GrB_Matrix_nvals(&curr, T[new_S]->base);
 
         changed = false;
 
@@ -911,8 +934,8 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
         for (size_t i = 0; i < new_symbols_amount; i++) {
             GrB_Index nnz_T, nnz_TSrc;
 
-            CFL_matrix_update(T[i]);
-            CFL_matrix_update(TSrc[i]);
+            TRY(CFL_matrix_update(T[i]));
+            TRY(CFL_matrix_update(TSrc[i]));
 
             nnz_T = T[i]->nvals;
             nnz_TSrc = TSrc[i]->nvals;
@@ -931,10 +954,15 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
     if (MSrc2->base_matrices_count == 0) {
         TRY(GrB_Matrix_dup(output, MSrc2->base));
     } else {
-        CFL_Matrix *res;
-        CFL_matrix_to_base(&res, MSrc2, opt_mask);
-        TRY(GrB_Matrix_dup(output, res->base));
+        CFL_Matrix *res = NULL;
+        TRY(CFL_matrix_to_base(&res, MSrc2, opt_mask));
+        GrB_Info info = GrB_Matrix_dup(output, res->base);
+        // res is not covered by LG_FREE_WORK; release it before the cleanup.
         CFL_matrix_free(&res);
+        if (info < GrB_SUCCESS) {
+            LG_FREE_ALL;
+            return info;
+        }
     }
 
     LG_FREE_ALL;

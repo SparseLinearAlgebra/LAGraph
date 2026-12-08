@@ -3,6 +3,7 @@
         LAGraph_Free((void **)&nnzs, NULL);                                              \
         GrB_free(&false_scalar);                                                         \
         GrB_free(&identity_matrix);                                                      \
+        GrB_free(&v_diag);                                                               \
         LAGraph_Free((void **)&T, NULL);                                                 \
         LAGraph_Free((void **)&indexes, NULL);                                           \
         LAGraph_Free((void **)&t_empty_flags, NULL);                                     \
@@ -13,8 +14,10 @@
 
 #define LG_FREE_ALL                                                                      \
     {                                                                                    \
-        for (int64_t i = 0; i < nonterms_count; i++) {                                   \
-            GrB_free(&T[i]);                                                             \
+        if (T != NULL) {                                                                 \
+            for (int64_t i = 0; i < nonterms_count; i++) {                               \
+                GrB_free(&T[i]);                                                         \
+            }                                                                            \
         }                                                                                \
                                                                                          \
         LG_FREE_WORK;                                                                    \
@@ -57,9 +60,10 @@ GrB_Info LAGraph_CFPQ_core(
 
 #if LAGRAPH_SUITESPARSE
     // Declare workspace and clear the msg string, if not NULL
-    GrB_Matrix *T;
+    GrB_Matrix *T = NULL;
     bool *t_empty_flags = NULL; // t_empty_flags[i] == true <=> T[i] is empty
     GrB_Matrix identity_matrix = NULL;
+    GrB_Vector v_diag = NULL;
     uint64_t *nnzs = NULL;
     LG_CLEAR_MSG;
     size_t msg_len = 0; // For error formatting
@@ -70,7 +74,7 @@ GrB_Info LAGraph_CFPQ_core(
     size_t *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
     size_t *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
 
-    GrB_Scalar false_scalar;
+    GrB_Scalar false_scalar = NULL;
     GRB_TRY(GrB_Scalar_new(&false_scalar, GrB_BOOL));
     GRB_TRY(GrB_Scalar_setElement_BOOL(false_scalar, false));
 
@@ -123,7 +127,6 @@ GrB_Info LAGraph_CFPQ_core(
         t_empty_flags[term_rule.nonterm] = false;
     }
 
-    GrB_Vector v_diag;
     GRB_TRY(GrB_Vector_new(&v_diag, GrB_BOOL, n));
     GRB_TRY(GrB_Vector_assign_BOOL(v_diag, GrB_NULL, GrB_NULL, true, GrB_ALL, n, NULL));
     GRB_TRY(GrB_Matrix_diag(&identity_matrix, v_diag, 0));

@@ -42,6 +42,7 @@
         char *expected = output_to_str(0);                                               \
         TEST_CHECK(strcmp(result, expected) == 0);                                       \
         TEST_MSG("Wrong result. Actual: %s", expected);                                  \
+        LAGraph_Free((void **)&expected, msg);                                           \
     }
 
 typedef struct {
@@ -52,6 +53,7 @@ typedef struct {
 } grammar_t;
 
 GrB_Matrix *adj_matrices = NULL;
+size_t adj_matrices_count = 0;
 GrB_Matrix output = NULL;
 grammar_t grammar = {0, 0, 0, NULL};
 char msg[LAGRAPH_MSG_LEN];
@@ -92,10 +94,13 @@ char *output_to_str(size_t nonterm) {
 }
 
 void free_workspace() {
-    for (size_t i = 0; i < grammar.terms_count; i++) {
+    // Free by the actual number of adjacency matrices, not grammar.terms_count:
+    // a test may provide more label matrices than the grammar has terminals.
+    for (size_t i = 0; i < adj_matrices_count; i++) {
         GrB_free(&adj_matrices[i]);
     }
     LAGraph_Free((void **)&adj_matrices, msg);
+    adj_matrices_count = 0;
 
     GrB_free(&output);
 
@@ -256,6 +261,7 @@ void init_grammar_complex() {
 void init_graph_double_cycle() {
     //  adj_matrices = calloc(2, sizeof(GrB_Matrix));
     LAGraph_Calloc((void **)&adj_matrices, 2, sizeof(GrB_Matrix), msg);
+    adj_matrices_count = 2;
 
     GrB_Matrix adj_matrix_a, adj_matrix_b;
     OK(GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, 4, 4));
@@ -285,6 +291,7 @@ void init_graph_double_cycle() {
 void init_graph_1() {
     //  adj_matrices = calloc(2, sizeof(GrB_Matrix));
     LAGraph_Calloc((void **)&adj_matrices, 2, sizeof(GrB_Matrix), msg);
+    adj_matrices_count = 2;
 
     GrB_Matrix adj_matrix_a, adj_matrix_b;
     OK(GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, 8, 8));
@@ -321,6 +328,7 @@ void init_graph_1() {
 void init_graph_tree() {
     //  adj_matrices = calloc(2, sizeof(GrB_Matrix));
     LAGraph_Calloc((void **)&adj_matrices, 2, sizeof(GrB_Matrix), msg);
+    adj_matrices_count = 2;
 
     GrB_Matrix adj_matrix_a, adj_matrix_b;
     OK(GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, 7, 7));
@@ -352,6 +360,7 @@ void init_graph_tree() {
 void init_graph_one_cycle() {
     //  adj_matrices = calloc(1, sizeof(GrB_Matrix));
     LAGraph_Calloc((void **)&adj_matrices, 1, sizeof(GrB_Matrix), msg);
+    adj_matrices_count = 1;
 
     GrB_Matrix adj_matrix_a;
     GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, 3, 3);
@@ -372,6 +381,7 @@ void init_graph_one_cycle() {
 void init_graph_line() {
     //  adj_matrices = calloc(2, sizeof(GrB_Matrix));
     LAGraph_Calloc((void **)&adj_matrices, 2, sizeof(GrB_Matrix), msg);
+    adj_matrices_count = 2;
 
     GrB_Matrix adj_matrix_a, adj_matrix_b;
     GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, 5, 5);
@@ -395,6 +405,7 @@ void init_graph_line() {
 void init_graph_2() {
     //  adj_matrices = calloc(3, sizeof(GrB_Matrix));
     LAGraph_Calloc((void **)&adj_matrices, 3, sizeof(GrB_Matrix), msg);
+    adj_matrices_count = 3;
 
     GrB_Matrix adj_matrix_a, adj_matrix_b, adj_matrix_c;
     GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, 3, 3);
@@ -418,6 +429,7 @@ void init_graph_2() {
 void init_graph_3() {
     //  adj_matrices = calloc(2, sizeof(GrB_Matrix));
     LAGraph_Calloc((void **)&adj_matrices, 2, sizeof(GrB_Matrix), msg);
+    adj_matrices_count = 2;
 
     GrB_Matrix adj_matrix_a, adj_matrix_b;
     GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, 2, 2);
@@ -446,6 +458,7 @@ void init_graph_3() {
 void init_graph_whirlpool() {
     //  adj_matrices = calloc(2, sizeof(GrB_Matrix));
     LAGraph_Calloc((void **)&adj_matrices, 1, sizeof(GrB_Matrix), msg);
+    adj_matrices_count = 1;
 
     GrB_Matrix adj_matrix_a;
     OK(GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, 6, 6));
@@ -475,6 +488,7 @@ void init_graph_whirlpool() {
 void init_graph_allout() {
     //  adj_matrices = calloc(2, sizeof(GrB_Matrix));
     LAGraph_Calloc((void **)&adj_matrices, 1, sizeof(GrB_Matrix), msg);
+    adj_matrices_count = 1;
 
     GrB_Matrix adj_matrix_a, adj_matrix_b;
     OK(GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, 5, 5));

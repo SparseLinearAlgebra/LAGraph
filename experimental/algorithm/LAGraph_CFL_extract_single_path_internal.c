@@ -175,13 +175,21 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
 
             output->len = left.len + right.len;
 
-            LG_TRY(
-                LAGraph_Calloc((void **)&output->edges, output->len, sizeof(Edge), msg));
+            GrB_Info calloc_info =
+                LAGraph_Calloc((void **)&output->edges, output->len, sizeof(Edge), msg);
+            if (calloc_info < GrB_SUCCESS) {
+                // Calloc failed: release the sub-path edges before bailing out.
+                LAGraph_Free((void **)&left.edges, msg);
+                LAGraph_Free((void **)&right.edges, msg);
+                LG_FREE_WORK;
+                return calloc_info;
+            }
 
             memcpy(output->edges, left.edges, left.len * sizeof(Edge));
             memcpy(output->edges + left.len, right.edges, right.len * sizeof(Edge));
-            LG_TRY(LAGraph_Free((void **)&left.edges, msg));
-            LG_TRY(LAGraph_Free((void **)&right.edges, msg));
+            // Release the sub-path edges (simple frees that effectively cannot fail).
+            LAGraph_Free((void **)&left.edges, msg);
+            LAGraph_Free((void **)&right.edges, msg);
             LG_FREE_WORK;
             return GrB_SUCCESS;
         }

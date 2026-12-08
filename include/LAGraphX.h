@@ -1666,6 +1666,8 @@ GrB_Info LAGraph_CFL_reachability_multsrc
 (
     // Output
     GrB_Matrix *output, // A handle for the matrix containing results.
+                        // The function creates the matrix; the handle must be
+                        // NULL on entry and is freed by the caller.
                         //
                         // output: (i, j) = true if and only if there is a path
                         // from node i to node j whose edge labels form a word
@@ -2029,6 +2031,8 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
 (
     // Output
     GrB_Matrix *output, // A handle for the matrix containing results.
+                        // The function creates the matrix; the handle must be
+                        // NULL on entry and is freed by the caller.
                         //
                         // output: (i, j) = true if and only if there is a path
                         // from node i to node j whose edge labels form a word

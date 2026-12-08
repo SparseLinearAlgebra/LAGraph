@@ -181,6 +181,9 @@ GrB_Info LAGraph_CFL_single_path(
     GrB_Scalar Theta = NULL;
     GrB_Scalar bottom_scalar = NULL;
 
+    // Release a stale type from a previous call (the caller is expected to
+    // pass a NULL handle; see LAGraph_CFL_AllPaths for the same idiom).
+    GrB_free(path_index_t);
     GRB_TRY(GrB_Type_new(path_index_t, sizeof(PathIndex)));
     GrB_Type PathIndex_type = *path_index_t;
 

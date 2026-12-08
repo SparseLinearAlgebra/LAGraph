@@ -36,8 +36,8 @@
 #define LG_FREE_ALL                                                                      \
     {                                                                                    \
         for (size_t i = 0; i < nonterms_count; i++) {                                    \
-            GrB_free(&T[i]);                                                             \
-            GrB_free(&TSrc[i]);                                                          \
+            if (T != NULL) GrB_free(&T[i]);                                              \
+            if (TSrc != NULL) GrB_free(&TSrc[i]);                                        \
         }                                                                                \
                                                                                          \
         LG_FREE_WORK;                                                                    \
@@ -106,8 +106,8 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     char *msg                       // Message string for error reporting.
 ) {
     // Declare workspace and clear the msg string, if not NULL
-    GrB_Matrix *T;
-    GrB_Matrix *TSrc;
+    GrB_Matrix *T = NULL;
+    GrB_Matrix *TSrc = NULL;
     GrB_Matrix MSrc = NULL;
     GrB_Matrix M = NULL;
     GrB_Matrix A = NULL;
@@ -162,8 +162,8 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     if (n < src_count)
         return GrB_INVALID_VALUE;
 
-    GrB_Scalar_new(&true_scalar, GrB_BOOL);
-    GrB_Scalar_setElement_BOOL(true_scalar, true);
+    GRB_TRY(GrB_Scalar_new(&true_scalar, GrB_BOOL));
+    GRB_TRY(GrB_Scalar_setElement_BOOL(true_scalar, true));
 
     LG_TRY(LAGraph_Calloc((void **)&T, nonterms_count, sizeof(GrB_Matrix), msg));
     LG_TRY(LAGraph_Calloc((void **)&TSrc, nonterms_count, sizeof(GrB_Matrix), msg));
@@ -185,7 +185,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     }
 
     for (int32_t i = 0; i < src_count; i++) {
-        GrB_Matrix_setElement(TSrc[0], true, src[i], src[i]);
+        GRB_TRY(GrB_Matrix_setElement(TSrc[0], true, src[i], src[i]));
     }
 
     t_src_empty_flags[0] = false;
@@ -283,9 +283,9 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     for (size_t i = 0; i < term_rules_count; i++) {
         LAGraph_rule_WCNF term_rule = rules[term_rules[i]];
 
-        GxB_eWiseUnion(T[term_rule.nonterm], GrB_NULL, GrB_NULL, GxB_PAIR_BOOL,
-                       T[term_rule.nonterm], true_scalar, adj_matrices[term_rule.prod_A],
-                       true_scalar, GrB_NULL);
+        GRB_TRY(GxB_eWiseUnion(T[term_rule.nonterm], GrB_NULL, GrB_NULL, GxB_PAIR_BOOL,
+                               T[term_rule.nonterm], true_scalar,
+                               adj_matrices[term_rule.prod_A], true_scalar, GrB_NULL));
 
         t_empty_flags[term_rule.nonterm] = false;
     }
@@ -294,9 +294,9 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     for (size_t i = 0; i < eps_rules_count; i++) {
         LAGraph_rule_WCNF eps_rule = rules[eps_rules[i]];
 
-        GxB_eWiseUnion(T[eps_rule.nonterm], GrB_NULL, GxB_PAIR_BOOL, GxB_PAIR_BOOL,
-                       T[eps_rule.nonterm], true_scalar, identity_matrix, true_scalar,
-                       GrB_NULL);
+        GRB_TRY(GxB_eWiseUnion(T[eps_rule.nonterm], GrB_NULL, GxB_PAIR_BOOL,
+                               GxB_PAIR_BOOL, T[eps_rule.nonterm], true_scalar,
+                               identity_matrix, true_scalar, GrB_NULL));
 
         t_empty_flags[eps_rule.nonterm] = false;
     }

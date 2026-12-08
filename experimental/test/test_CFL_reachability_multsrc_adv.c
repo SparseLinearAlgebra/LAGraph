@@ -38,11 +38,15 @@
         TEST_MSG("%d (retval) != %d (error) (%s)", retval, error, msg);                                       \
     }
 
+// The algorithm creates the output matrix on every call; check_result releases it so
+// the next call in the mask loop starts from a NULL handle.
 #define check_result(result)                                                             \
     {                                                                                    \
         char *expected = output_to_str(0);                                               \
         TEST_CHECK(strcmp(result, expected) == 0);                                       \
         TEST_MSG("Wrong result. Actual: %s", expected);                                  \
+        LAGraph_Free((void **)&expected, msg);                                           \
+        GrB_free(&output);                                                               \
     }
 
 typedef struct {
@@ -94,10 +98,13 @@ char *output_to_str(size_t nonterm) {
 }
 
 void free_workspace() {
-    for (size_t i = 0; i < grammar.terms_count; i++) {
+    // Free by n_adj_matrices, not grammar.terms_count: the advanced API numbers
+    // terminals and nonterminals jointly, so the array holds both.
+    for (size_t i = 0; i < n_adj_matrices; i++) {
         GrB_free(&adj_matrices[i]);
     }
     LAGraph_Free ((void **) &adj_matrices, msg);
+    n_adj_matrices = 0;
 
     GrB_free(&output);
 
@@ -444,7 +451,10 @@ void init_graph_line() {
 // 0 -b-> 1
 // 1 -c-> 2
 void init_graph_2() {
-    n_adj_matrices = grammar.nonterms_count + grammar.terms_count;
+    // The graph provides 3 label matrices although the grammar may have fewer
+    // terminals; size the array to fit the labels (the extra matrix is never
+    // accessed by the algorithm).
+    n_adj_matrices = grammar.nonterms_count + 3;
     LAGraph_Calloc((void **)&adj_matrices, n_adj_matrices, sizeof(GrB_Matrix), msg);
     size_t N = 3;
 
@@ -539,7 +549,10 @@ void init_graph_whirlpool() {
 // 0 -a-> 4
 // 0 -b-> 0
 void init_graph_allout() {
-    n_adj_matrices = grammar.nonterms_count + grammar.terms_count;
+    // The graph provides 2 label matrices although the grammar may have fewer
+    // terminals; size the array to fit the labels (the extra matrix is never
+    // accessed by the algorithm).
+    n_adj_matrices = grammar.nonterms_count + 2;
     LAGraph_Calloc ((void **) &adj_matrices, n_adj_matrices, sizeof (GrB_Matrix), msg) ;
 
     size_t N = 5;
@@ -820,10 +833,6 @@ void test_CFL_reachability_indexed_msrc(void) {
         check_result("(0, 2)");
     }
 
-    // free_workspace frees only the first terms_count matrices
-    for (size_t i = grammar.terms_count; i < n_adj_matrices; i++) {
-        GrB_free(&adj_matrices[i]);
-    }
     free_workspace();
     teardown();
 }
@@ -855,24 +864,28 @@ void test_CFL_reachability_invalid_rules(void) {
     init_grammar_aSb();
     init_graph_double_cycle();
 
-    grammar.rules[0] =
-        (LAGraph_rule_EWCNF){.nonterm = 0, .prod_A = -1, .prod_B = 1, .indexed_count = 0};
-    check_error(0, GrB_INVALID_VALUE);
+    // Run every invalid-rule case under all optimization masks: the OPT_BLOCK
+    // path maps symbols before validation and must stay in bounds.
+    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+        grammar.rules[0] =
+            (LAGraph_rule_EWCNF){.nonterm = 0, .prod_A = -1, .prod_B = 1, .indexed_count = 0};
+        check_error(mask, GrB_INVALID_VALUE);
 
-    // Rule [_ -> A B]
-    grammar.rules[0] =
-        (LAGraph_rule_EWCNF){.nonterm = -1, .prod_A = 1, .prod_B = 2, .indexed_count = 0};
-    check_error(0, GrB_INVALID_VALUE);
+        // Rule [_ -> A B]
+        grammar.rules[0] =
+            (LAGraph_rule_EWCNF){.nonterm = -1, .prod_A = 1, .prod_B = 2, .indexed_count = 0};
+        check_error(mask, GrB_INVALID_VALUE);
 
-    // Rule [C -> A B], where C >= nonterms_count
-    grammar.rules[0] =
-        (LAGraph_rule_EWCNF){.nonterm = 10, .prod_A = 1, .prod_B = 2, .indexed_count = 0};
-    check_error(0, GrB_INVALID_VALUE);
+        // Rule [C -> A B], where C >= nonterms_count
+        grammar.rules[0] =
+            (LAGraph_rule_EWCNF){.nonterm = 10, .prod_A = 1, .prod_B = 2, .indexed_count = 0};
+        check_error(mask, GrB_INVALID_VALUE);
 
-    // Rule [C -> t], where t >= terms_count
-    grammar.rules[0] =
-        (LAGraph_rule_EWCNF){.nonterm = 0, .prod_A = 10, .prod_B = -1, .indexed_count = 0};
-    check_error(0, GrB_INVALID_VALUE);
+        // Rule [C -> t], where t >= terms_count
+        grammar.rules[0] =
+            (LAGraph_rule_EWCNF){.nonterm = 0, .prod_A = 10, .prod_B = -1, .indexed_count = 0};
+        check_error(mask, GrB_INVALID_VALUE);
+    }
 
     free_workspace();
     teardown();
@@ -890,18 +903,24 @@ void test_CFL_reachability_invalid_params(void) {
     init_grammar_aSb();
     init_graph_double_cycle();
 
-    check_error(0, GrB_INVALID_VALUE);
-    src_count = sizeof(src) / sizeof(GrB_Index);
+    // Run under all optimization masks: with nonterms_count = 0 the rules
+    // reference symbols beyond symbols_amount, which must be rejected without
+    // out-of-bounds accesses in the OPT_BLOCK symbol mapping.
+    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+        src_count = 0;
+        check_error(mask, GrB_INVALID_VALUE);
+        src_count = sizeof(src) / sizeof(GrB_Index);
 
-    int32_t temp = grammar.nonterms_count;
-    grammar.nonterms_count = 0;
-    check_error(0, GrB_INVALID_VALUE);
-    grammar.nonterms_count = temp;
+        int32_t temp = grammar.nonterms_count;
+        grammar.nonterms_count = 0;
+        check_error(mask, GrB_INVALID_VALUE);
+        grammar.nonterms_count = temp;
 
-    temp = grammar.rules_count;
-    grammar.rules_count = 0;
-    check_error(0, GrB_INVALID_VALUE);
-    grammar.rules_count = temp;
+        temp = grammar.rules_count;
+        grammar.rules_count = 0;
+        check_error(mask, GrB_INVALID_VALUE);
+        grammar.rules_count = temp;
+    }
 
     free_workspace();
     teardown();
@@ -948,7 +967,7 @@ void test_CFL_reachability_null_params(void) {
 #undef run_algorithm
 #define run_algorithm(opt_mask)                                                                  \
     LAGraph_CFL_reachability_multsrc_adv(&output, adj_matrices, src, src_count,              \
-        grammar.terms_count, grammar.nonterms_count, grammar.rules, grammar.rules_count, \
+        grammar.terms_count + grammar.nonterms_count, grammar.rules, grammar.rules_count, \
         msg, opt_mask)
 
 
