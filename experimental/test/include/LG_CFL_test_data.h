@@ -260,11 +260,23 @@ extern const LG_CFL_rsm LG_CFL_data_rsm_complex;
 extern const LG_CFL_rsm LG_CFL_data_rsm_c_alias_big;
 
 //------------------------------------------------------------------------------
-// AllPaths_adv test fixtures (test_CFL_AllPaths_adv.c)
+// AllPaths / AllPaths_adv test fixtures (test_CFL_AllPaths.c,
+// test_CFL_AllPaths_adv.c)
 //------------------------------------------------------------------------------
 
 // A two-edge line 0 -a-> 1 -b-> 2 (see the .c file).
 extern const LG_CFL_graph LG_CFL_data_graph_ab_line;
+
+// Multi-witness graph for the abcd grammar: nine components engineered so
+// the two binary rules contribute different numbers of split vertices to the
+// same S pair (see the .c file for the expected S values).
+extern const LG_CFL_graph LG_CFL_data_graph_multi_witness;
+// S -> AB | CD, A -> a, B -> b, C -> c, D -> d (WCNF; a=0..d=3, S=0..D=4).
+extern const LG_CFL_grammar_wcnf LG_CFL_data_grammar_abcd;
+// The same grammar in EWCNF (nonterminals first: S=0..D=4, a=5..d=8).
+extern const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_abcd_ewcnf;
+// Two disjoint "a then b" lines for the indexed grammar (see the .c file).
+extern const LG_CFL_graph LG_CFL_data_graph_indexed;
 
 //------------------------------------------------------------------------------
 // Kron test fixtures (test_CFL_AllPaths_Kronecker.c)

@@ -425,6 +425,177 @@ void test_CFL_AllPaths_adv_mask_invariance(void)
 #endif
 }
 
+//------------------------------------------------------------------------------
+// Multi-witness: the abcd grammar (EWCNF, nonterminals first: S=0..D=4,
+// a=5..d=8) on the multi-witness fixture, where eight components make the two
+// binary rules contribute different numbers of split vertices to the same S
+// pair. This drives every branch of the AllPathsElem combination helpers
+// (merge / insert / equal / different). The expected S value is shared with
+// the WCNF-based multi-witness test (LG_CFL_MULTI_WITNESS_S_EXPECTED), which
+// also anchors the adv result against the independent WCNF implementation.
+//------------------------------------------------------------------------------
+void test_CFL_AllPaths_adv_multi_witness(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_ewcnf *grammar = &LG_CFL_data_grammar_abcd_ewcnf;
+    const size_t symbols_amount = grammar->symbols_amount;
+
+    // Nonterminals-first layout: the terminal slots start at nonterms_count.
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices_joint(&LG_CFL_data_graph_multi_witness,
+                                       grammar->nonterms_count,
+                                       (int32_t)symbols_amount, &adj_matrices,
+                                       msg));
+
+    GrB_Type all_paths_t = NULL;
+    GrB_Matrix *outputs = NULL;
+    GrB_Info info = run_allpaths_adv(grammar, adj_matrices, 0, &outputs,
+                                     &all_paths_t);
+    TEST_CHECK(info == GrB_SUCCESS);
+    TEST_MSG("multi_witness: AllPaths_adv failed: %s", msg);
+    if (info == GrB_SUCCESS)
+    {
+        TEST_CHECK(LG_CFL_check_allpaths_expected(outputs[0],
+                                                  LG_CFL_MULTI_WITNESS_S_EXPECTED,
+                                                  msg));
+        TEST_MSG("multi_witness: %s", msg);
+    }
+
+    OK(LAGraph_CFL_AllPaths_adv_free_outputs(outputs, symbols_amount,
+                                             &all_paths_t));
+    outputs = NULL;
+    all_paths_t = NULL;
+    LG_CFL_free_adj_matrices(adj_matrices, (int32_t)symbols_amount);
+    teardown();
+#endif
+}
+
+//------------------------------------------------------------------------------
+// Epsilon rules: the aS grammar (S -> SS | a | eps; EWCNF: S=0, a=1) on the
+// one-cycle graph. The eps rule seeds the diagonal with INDEX_MAX, and the
+// binary rule S -> SS then adds every split vertex k with an S-path i -> k
+// and k -> j (eps counts as a path, so the diagonal splits in too). The
+// result is anchored two ways: against the hand-computed values (identical to
+// the WCNF-based Post_cycle expectation) and differentially against the
+// independent WCNF-based LAGraph_CFL_AllPaths (mode 0).
+//------------------------------------------------------------------------------
+void test_CFL_AllPaths_adv_eps(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_wcnf *wcnf = &LG_CFL_data_grammar_aS;
+    const LG_CFL_grammar_ewcnf *ewcnf = &LG_CFL_data_grammar_aS_ewcnf;
+    const size_t symbols_amount = ewcnf->symbols_amount;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_one_cycle;
+
+    // Reference: WCNF-based AllPaths (mode 0).
+    GrB_Matrix *adj_ref = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &adj_ref, msg));
+    GrB_Type ref_type = NULL;
+    GrB_Matrix *ref = NULL;
+    OK(LAGraph_Calloc((void **)&ref, wcnf->nonterms_count,
+                      sizeof(GrB_Matrix), msg));
+    GrB_Info ref_info = LAGraph_CFL_AllPaths(ref, &ref_type, adj_ref,
+                                             wcnf->terms_count,
+                                             wcnf->nonterms_count, wcnf->rules,
+                                             wcnf->rules_count, msg, 0);
+    TEST_CHECK(ref_info == GrB_SUCCESS);
+    TEST_MSG("eps: AllPaths: %s", msg);
+
+    // Optimized: EWCNF-based AllPaths_adv (mask 0). Nonterminals-first
+    // layout: the terminal slot starts at nonterms_count.
+    GrB_Matrix *adj = NULL;
+    OK(LG_CFL_build_adj_matrices_joint(graph, ewcnf->nonterms_count,
+                                       (int32_t)symbols_amount, &adj, msg));
+    GrB_Type adv_type = NULL;
+    GrB_Matrix *adv = NULL;
+    GrB_Info adv_info = run_allpaths_adv(ewcnf, adj, 0, &adv, &adv_type);
+    TEST_CHECK(adv_info == GrB_SUCCESS);
+    TEST_MSG("eps: AllPaths_adv: %s", msg);
+
+    if (ref_info == GrB_SUCCESS && adv_info == GrB_SUCCESS)
+    {
+        check_allpaths_equal("eps S", ref[0], adv[0]);
+        TEST_CHECK(LG_CFL_check_allpaths_expected(
+            adv[0],
+            "(0, 0):[0,1,2,INDEX_MAX] (0, 1):[0,1,2,INDEX_MAX] (0, 2):[0,1,2] "
+            "(1, 0):[0,1,2] (1, 1):[0,1,2,INDEX_MAX] (1, 2):[0,1,2,INDEX_MAX] "
+            "(2, 0):[0,1,2,INDEX_MAX] (2, 1):[0,1,2] (2, 2):[0,1,2,INDEX_MAX]",
+            msg));
+        TEST_MSG("eps: %s", msg);
+    }
+
+    OK(LAGraph_CFL_AllPaths_free_outputs(ref, wcnf->nonterms_count, &ref_type));
+    ref = NULL;
+    ref_type = NULL;
+    OK(LAGraph_CFL_AllPaths_adv_free_outputs(adv, symbols_amount, &adv_type));
+    adv = NULL;
+    adv_type = NULL;
+    LG_CFL_free_adj_matrices(adj, (int32_t)symbols_amount);
+    LG_CFL_free_adj_matrices(adj_ref, graph->n_labels);
+    teardown();
+#endif
+}
+
+//------------------------------------------------------------------------------
+// Indexed rules: the indexed grammar (S -> A_i b_i, A_i -> a_i, i = 0, 1;
+// symbols S=0, A_1=1, A_2=2, a_3=3, a_4=4, b_5=5, b_6=6) on the indexed
+// fixture. The two indexed rules explode into four ordinary rules covering
+// all three index flags (NONTERM, PROD_A, PROD_B). Expected:
+//   S(0,2) = {1,3}, A_1(0,1) = {INDEX_MAX}, A_2(0,3) = {INDEX_MAX},
+//   all other symbols empty.
+//------------------------------------------------------------------------------
+void test_CFL_AllPaths_adv_indexed(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_ewcnf *grammar = &LG_CFL_data_grammar_indexed_ewcnf;
+    const size_t symbols_amount = grammar->symbols_amount;
+
+    // Joint layout: nonterminals S=0, A_1=1, A_2=2 first, then the terminal
+    // slots a_3=3, a_4=4, b_5=5, b_6=6 (graph labels 0..3).
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices_joint(&LG_CFL_data_graph_indexed, 3,
+                                       (int32_t)symbols_amount, &adj_matrices,
+                                       msg));
+
+    GrB_Type all_paths_t = NULL;
+    GrB_Matrix *outputs = NULL;
+    GrB_Info info = run_allpaths_adv(grammar, adj_matrices, 0, &outputs,
+                                     &all_paths_t);
+    TEST_CHECK(info == GrB_SUCCESS);
+    TEST_MSG("indexed: AllPaths_adv failed: %s", msg);
+    if (info == GrB_SUCCESS)
+    {
+        TEST_CHECK(LG_CFL_check_allpaths_expected(outputs[0], "(0, 2):[1,3]",
+                                                  msg));
+        TEST_MSG("indexed: S: %s", msg);
+        TEST_CHECK(LG_CFL_check_allpaths_expected(outputs[1],
+                                                  "(0, 1):[INDEX_MAX]", msg));
+        TEST_MSG("indexed: A_1: %s", msg);
+        TEST_CHECK(LG_CFL_check_allpaths_expected(outputs[2],
+                                                  "(0, 3):[INDEX_MAX]", msg));
+        TEST_MSG("indexed: A_2: %s", msg);
+        for (size_t s = 3; s < symbols_amount; s++)
+        {
+            GrB_Index nnz = 0;
+            OK(GrB_Matrix_nvals(&nnz, outputs[s]));
+            TEST_CHECK(nnz == 0);
+            TEST_MSG("indexed: symbol %" PRIu64 " should be empty",
+                     (uint64_t)s);
+        }
+    }
+
+    OK(LAGraph_CFL_AllPaths_adv_free_outputs(outputs, symbols_amount,
+                                             &all_paths_t));
+    outputs = NULL;
+    all_paths_t = NULL;
+    LG_CFL_free_adj_matrices(adj_matrices, (int32_t)symbols_amount);
+    teardown();
+#endif
+}
+
 //====================
 // Regression
 //====================
@@ -514,10 +685,38 @@ void test_CFL_AllPaths_adv_two_terminal_rules(void)
 #endif
 }
 
+//------------------------------------------------------------------------------
+// free_outputs must tolerate NULL slots in the outputs array (a partially
+// populated array): they are skipped, the handle array is released, and a
+// NULL element type is a no-op.
+//------------------------------------------------------------------------------
+void test_CFL_AllPaths_adv_free_null_slot(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    GrB_Matrix *outputs = NULL;
+    OK(LAGraph_Calloc((void **)&outputs, 2, sizeof(GrB_Matrix), msg));
+    GrB_Type all_paths_t = NULL;
+
+    GrB_Info info = LAGraph_CFL_AllPaths_adv_free_outputs(outputs, 2,
+                                                          &all_paths_t);
+    TEST_CHECK(info == GrB_SUCCESS);
+    TEST_MSG("free_outputs with NULL slots failed: %s", msg);
+
+    outputs = NULL;
+    all_paths_t = NULL;
+    teardown();
+#endif
+}
+
 TEST_LIST = {
     {"CFL_AllPaths_adv_hand_computed", test_CFL_AllPaths_adv_hand_computed},
     {"CFL_AllPaths_adv_differential", test_CFL_AllPaths_adv_differential},
     {"CFL_AllPaths_adv_mask_invariance", test_CFL_AllPaths_adv_mask_invariance},
+    {"CFL_AllPaths_adv_multi_witness", test_CFL_AllPaths_adv_multi_witness},
+    {"CFL_AllPaths_adv_eps", test_CFL_AllPaths_adv_eps},
+    {"CFL_AllPaths_adv_indexed", test_CFL_AllPaths_adv_indexed},
     {"CFL_AllPaths_adv_two_terminal_rules",
      test_CFL_AllPaths_adv_two_terminal_rules},
+    {"CFL_AllPaths_adv_free_null_slot", test_CFL_AllPaths_adv_free_null_slot},
     {NULL, NULL}};

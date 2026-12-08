@@ -13,6 +13,8 @@
 #include "LG_CFL_test.h"
 #include "LG_internal.h"
 
+#include <string.h>
+
 //------------------------------------------------------------------------------
 // LG_CFL_build_adj_matrices / LG_CFL_build_adj_matrices_joint
 //------------------------------------------------------------------------------
@@ -360,4 +362,140 @@ char *LG_CFL_bool_matrix_to_str(GrB_Matrix M, char *msg)
     LAGraph_Free((void **)&cols, NULL);
     LAGraph_Free((void **)&vals, NULL);
     return str;
+}
+
+//------------------------------------------------------------------------------
+// AllPaths (set-valued) result checkers
+//------------------------------------------------------------------------------
+
+char *LG_CFL_allpaths_to_str(GrB_Matrix M, char *msg)
+{
+    GrB_Index nvals = 0;
+    if (GrB_Matrix_nvals(&nvals, M) != GrB_SUCCESS)
+    {
+        return NULL;
+    }
+
+    if (nvals == 0)
+    {
+        char *empty = NULL;
+        LAGraph_Malloc((void **)&empty, 1, sizeof(char), msg);
+        if (empty != NULL)
+        {
+            empty[0] = '\0';
+        }
+        return empty;
+    }
+
+    GrB_Index nrows = 0;
+    if (GrB_Matrix_nrows(&nrows, M) != GrB_SUCCESS)
+    {
+        return NULL;
+    }
+
+    GrB_Index *rows = NULL, *cols = NULL;
+    AllPathsElem *vals = NULL;
+    LAGraph_Malloc((void **)&rows, nvals, sizeof(GrB_Index), msg);
+    LAGraph_Malloc((void **)&cols, nvals, sizeof(GrB_Index), msg);
+    LAGraph_Malloc((void **)&vals, nvals, sizeof(AllPathsElem), msg);
+    if (rows == NULL || cols == NULL || vals == NULL)
+    {
+        LAGraph_Free((void **)&rows, NULL);
+        LAGraph_Free((void **)&cols, NULL);
+        LAGraph_Free((void **)&vals, NULL);
+        return NULL;
+    }
+
+    // Force row-major storage so extractTuples iterates in row-major order
+    // regardless of the storage format the algorithm left the matrix in.
+    GrB_set(M, GrB_ROWMAJOR, GrB_STORAGE_ORIENTATION_HINT);
+
+    GrB_Index n = nvals;
+    if (GrB_Matrix_extractTuples_UDT(rows, cols, vals, &n, M) != GrB_SUCCESS)
+    {
+        LAGraph_Free((void **)&rows, NULL);
+        LAGraph_Free((void **)&cols, NULL);
+        LAGraph_Free((void **)&vals, NULL);
+        return NULL;
+    }
+
+    // Each entry renders as "(r, c):[...]" (at most 44 chars for the pair and
+    // brackets) holding at most nrows distinct elements, each at most
+    // "18446744073709551615" (20 chars) or "INDEX_MAX" (9 chars) plus a comma.
+    size_t cap = 1 + (size_t)nvals * (44 + 21 * (nrows + 1) + 1);
+    char *str = NULL;
+    LAGraph_Malloc((void **)&str, cap, sizeof(char), msg);
+    if (str == NULL)
+    {
+        LAGraph_Free((void **)&rows, NULL);
+        LAGraph_Free((void **)&cols, NULL);
+        LAGraph_Free((void **)&vals, NULL);
+        return NULL;
+    }
+
+    size_t len = 0;
+    for (GrB_Index i = 0; i < n; i++)
+    {
+        int wrote = sprintf(str + len, i == 0 ? "(%" PRIu64 ", %" PRIu64 "):["
+                                              : " (%" PRIu64 ", %" PRIu64 "):[",
+                            rows[i], cols[i]);
+        len += (size_t)wrote;
+
+        if (vals[i].n == 1)
+        {
+            if (vals[i].data.single_elem == GrB_INDEX_MAX)
+            {
+                wrote = sprintf(str + len, "INDEX_MAX");
+            }
+            else
+            {
+                wrote = sprintf(str + len, "%" PRIu64, vals[i].data.single_elem);
+            }
+            len += (size_t)wrote;
+        }
+        else
+        {
+            for (size_t k = 0; k < vals[i].n; k++)
+            {
+                if (vals[i].data.middle[k] == GrB_INDEX_MAX)
+                {
+                    wrote = sprintf(str + len, k == 0 ? "INDEX_MAX" : ",INDEX_MAX");
+                }
+                else
+                {
+                    wrote = sprintf(str + len, k == 0 ? "%" PRIu64 : ",%" PRIu64,
+                                    vals[i].data.middle[k]);
+                }
+                len += (size_t)wrote;
+            }
+        }
+
+        wrote = sprintf(str + len, "]");
+        len += (size_t)wrote;
+    }
+    str[len] = '\0';
+
+    LAGraph_Free((void **)&rows, NULL);
+    LAGraph_Free((void **)&cols, NULL);
+    LAGraph_Free((void **)&vals, NULL);
+    return str;
+}
+
+bool LG_CFL_check_allpaths_expected(GrB_Matrix M, const char *expected, char *msg)
+{
+    char *actual = LG_CFL_allpaths_to_str(M, msg);
+    if (actual == NULL)
+    {
+        LG_ERROR_MSG("failed to format the AllPaths matrix");
+        return false;
+    }
+
+    bool ok = (strcmp(expected, actual) == 0);
+    if (!ok)
+    {
+        LG_ERROR_MSG("expected: %s\nactual:   %s", expected, actual);
+    }
+
+    LAGraph_Free((void **)&actual, NULL);
+    return ok;
 }

@@ -25,121 +25,14 @@ void setup() { LAGraph_Init(msg); }
 
 void teardown(void) { LAGraph_Finalize(msg); }
 
-//------------------------------------------------------------------------------
-// Format a set-valued AllPaths output matrix as "(r, c):[e1,e2,...] ...".
-//
-// Each entry is an ordered array of intermediate vertices (AllPathsElem). A
-// single-element array prints the element directly; a multi-element array
-// prints comma-separated elements. GrB_INDEX_MAX denotes "no middle vertex"
-// (eps / terminal productions).
-//------------------------------------------------------------------------------
-
-static char *allpaths_output_to_str(GrB_Matrix M, char *msg)
-{
-    GrB_Index nnz = 0;
-    OK(GrB_Matrix_nvals(&nnz, M));
-
-    if (nnz == 0) {
-        char *empty = NULL;
-        LAGraph_Malloc((void **)&empty, 1, sizeof(char), msg);
-        empty[0] = '\0';
-        return empty;
-    }
-
-    GrB_Index *row = NULL;
-    GrB_Index *col = NULL;
-    void *val_void = NULL;
-
-    LAGraph_Malloc((void **)&row, nnz, sizeof(GrB_Index), msg);
-    LAGraph_Malloc((void **)&col, nnz, sizeof(GrB_Index), msg);
-    LAGraph_Malloc((void **)&val_void, nnz, sizeof(AllPathsElem), msg);
-
-    OK(GrB_Matrix_extractTuples(row, col, val_void, &nnz, M));
-
-    AllPathsElem *val = (AllPathsElem *)val_void;
-
-    size_t cap = 256;
-    size_t len = 0;
-    char *result_str = NULL;
-    LAGraph_Malloc((void **)&result_str, cap, sizeof(char), msg);
-    result_str[0] = '\0';
-
-    for (size_t i = 0; i < nnz; i++) {
-        size_t needed = 64 + (val[i].n) * 20;
-        if (len + needed + 1 > cap) {
-            while (len + needed + 1 > cap)
-                cap *= 2;
-            result_str = (char *)realloc(result_str, cap);
-            if (result_str == NULL) {
-                LAGraph_Free((void **)&row, msg);
-                LAGraph_Free((void **)&col, msg);
-                LAGraph_Free((void **)&val, msg);
-                LAGraph_Free((void **)&result_str, msg);
-                OK(GrB_OUT_OF_MEMORY);
-            }
-        }
-
-        int wrote = 0;
-
-        if (i != 0) {
-            result_str[len++] = ' ';
-        }
-
-        wrote = sprintf(result_str + len, "(%" PRIu64 ", %" PRIu64 "):[",
-                        (uint64_t)row[i], (uint64_t)col[i]);
-        len += (size_t)wrote;
-
-        if (val[i].n == 1) {
-            if (val[i].data.single_elem == GrB_INDEX_MAX) {
-                wrote = sprintf(result_str + len, "INDEX_MAX");
-            } else {
-                wrote = sprintf(result_str + len, "%" PRIu64,
-                                (uint64_t)val[i].data.single_elem);
-            }
-            len += (size_t)wrote;
-        } else if (val[i].n > 1) {
-            for (GrB_Index k = 0; k < val[i].n; k++) {
-                if (k == 0) {
-                    if (val[i].data.middle[k] == GrB_INDEX_MAX) {
-                        wrote = sprintf(result_str + len, "INDEX_MAX");
-                    } else {
-                        wrote = sprintf(result_str + len, "%" PRIu64,
-                                        (uint64_t)val[i].data.middle[k]);
-                    }
-                } else {
-                    if (val[i].data.middle[k] == GrB_INDEX_MAX) {
-                        wrote = sprintf(result_str + len, ",INDEX_MAX");
-                    } else {
-                        wrote = sprintf(result_str + len, ",%" PRIu64,
-                                        (uint64_t)val[i].data.middle[k]);
-                    }
-                }
-                len += (size_t)wrote;
-            }
-        }
-
-        result_str[len++] = ']';
-        result_str[len] = '\0';
-    }
-
-    LAGraph_Free((void **)&row, msg);
-    LAGraph_Free((void **)&col, msg);
-    LAGraph_Free((void **)&val, msg);
-
-    return result_str;
-}
-
 // Check that the set-valued result matrix for `nonterm` equals `expected`.
+// The formatting lives in the shared test layer (LG_CFL_allpaths_to_str); on
+// failure msg holds "expected: ...\nactual: ..." for the TEST_MSG below.
 #define check_result(nonterm, expected)                                                  \
     do                                                                                   \
     {                                                                                    \
-        char *actual = allpaths_output_to_str(outputs[nonterm], msg);                    \
-        TEST_CHECK(actual != NULL && strcmp(expected, actual) == 0);                     \
-        if (actual != NULL)                                                              \
-        {                                                                                \
-            TEST_MSG("expected: %s\nactual:   %s", expected, actual);                    \
-            LAGraph_Free((void **)&actual, msg);                                         \
-        }                                                                                \
+        TEST_CHECK(LG_CFL_check_allpaths_expected(outputs[nonterm], expected, msg));     \
+        TEST_MSG("%s", msg);                                                             \
     } while (0)
 
 //====================
@@ -465,6 +358,47 @@ void test_CFL_AllPaths_two_nodes_cycle(void)
 #endif
 }
 
+//------------------------------------------------------------------------------
+// Multi-witness: the abcd grammar (S -> AB | CD, A -> a, B -> b, C -> c,
+// D -> d) on the multi-witness fixture, where eight components make the two
+// binary rules contribute different numbers of split vertices to the same S
+// pair. This drives every branch of the AllPathsElem combination helpers
+// (merge / insert / equal / different); the expected S value is shared with
+// the AllPaths_adv multi-witness test (LG_CFL_MULTI_WITNESS_S_EXPECTED).
+//------------------------------------------------------------------------------
+void test_CFL_AllPaths_multi_witness(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_abcd;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_multi_witness;
+    int8_t mode = 1;
+
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    GrB_Matrix *outputs = NULL;
+    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    GrB_Type all_paths_t = NULL;
+
+    GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
+                                         grammar->terms_count, grammar->nonterms_count,
+                                         grammar->rules, grammar->rules_count, msg, mode);
+    TEST_CHECK(info == GrB_SUCCESS);
+    if (info == GrB_SUCCESS)
+    {
+        check_result(0, LG_CFL_MULTI_WITNESS_S_EXPECTED);
+    }
+    else
+    {
+        TEST_MSG("multi_witness: AllPaths failed: %s", msg);
+    }
+
+    LAGraph_CFL_AllPaths_free_outputs(outputs, grammar->nonterms_count, &all_paths_t);
+    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    teardown();
+#endif
+}
+
 void test_CFL_AllPaths_with_empty_adj_matrix(void)
 {
 #if LAGRAPH_SUITESPARSE
@@ -559,6 +493,34 @@ void test_CFL_AllPaths_invalid_rules(void)
     TEST_MSG("info = %d (%s)", info, msg);
 
     LAGraph_Free((void **)&rules, msg);
+    LAGraph_CFL_AllPaths_free_outputs(outputs, grammar->nonterms_count, &all_paths_t);
+    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    teardown();
+#endif
+}
+
+//------------------------------------------------------------------------------
+// Invalid mode: only 0 (postprocessing) and 1 (CFPQ core) are accepted.
+//------------------------------------------------------------------------------
+void test_CFL_AllPaths_invalid_mode(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
+
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    GrB_Matrix *outputs = NULL;
+    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    GrB_Type all_paths_t = NULL;
+
+    GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
+                                         grammar->terms_count, grammar->nonterms_count,
+                                         grammar->rules, grammar->rules_count, msg, 2);
+    TEST_CHECK(info == GrB_INVALID_VALUE);
+    TEST_MSG("info = %d (%s)", info, msg);
+
     LAGraph_CFL_AllPaths_free_outputs(outputs, grammar->nonterms_count, &all_paths_t);
     LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
     teardown();
@@ -902,6 +864,43 @@ void test_CFL_AllPathsPost_two_nodes_cycle(void)
 #endif
 }
 
+//------------------------------------------------------------------------------
+// Post-processing (mode = 0) variant of the multi-witness test: the same
+// fixture and the same expected S value as test_CFL_AllPaths_multi_witness.
+//------------------------------------------------------------------------------
+void test_CFL_AllPathsPost_multi_witness(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_abcd;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_multi_witness;
+    int8_t mode = 0;
+
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    GrB_Matrix *outputs = NULL;
+    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    GrB_Type all_paths_t = NULL;
+
+    GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
+                                         grammar->terms_count, grammar->nonterms_count,
+                                         grammar->rules, grammar->rules_count, msg, mode);
+    TEST_CHECK(info == GrB_SUCCESS);
+    if (info == GrB_SUCCESS)
+    {
+        check_result(0, LG_CFL_MULTI_WITNESS_S_EXPECTED);
+    }
+    else
+    {
+        TEST_MSG("Post_multi_witness: AllPaths failed: %s", msg);
+    }
+
+    LAGraph_CFL_AllPaths_free_outputs(outputs, grammar->nonterms_count, &all_paths_t);
+    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    teardown();
+#endif
+}
+
 void test_CFL_AllPathsPost_with_empty_adj_matrix(void)
 {
 #if LAGRAPH_SUITESPARSE
@@ -1090,7 +1089,9 @@ TEST_LIST = {
     {"CFL_AllPaths_tree", test_CFL_AllPaths_tree},
     {"CFL_AllPaths_line", test_CFL_AllPaths_line},
     {"CFL_AllPaths_two_nodes_cycle", test_CFL_AllPaths_two_nodes_cycle},
+    {"CFL_AllPaths_multi_witness", test_CFL_AllPaths_multi_witness},
     {"CFL_AllPaths_basic_invalid_rules", test_CFL_AllPaths_invalid_rules},
+    {"CFL_AllPaths_invalid_mode", test_CFL_AllPaths_invalid_mode},
     {"CFL_AllPaths_with_empty_adj_matrix", test_CFL_AllPaths_with_empty_adj_matrix},
     {"CFL_AllPaths_null_pointers", test_CFL_AllPaths_null_pointers},
     {"CFL_AllPathsPost_complex_grammar", test_CFL_AllPathsPost_complex_grammar},
@@ -1101,6 +1102,7 @@ TEST_LIST = {
     {"CFL_AllPathsPost_tree", test_CFL_AllPathsPost_tree},
     {"CFL_AllPathsPost_line", test_CFL_AllPathsPost_line},
     {"CFL_AllPathsPost_two_nodes_cycle", test_CFL_AllPathsPost_two_nodes_cycle},
+    {"CFL_AllPathsPost_multi_witness", test_CFL_AllPathsPost_multi_witness},
     {"CFL_AllPathsPost_basic_invalid_rules", test_CFL_AllPathsPost_invalid_rules},
     {"CFL_AllPathsPost_with_empty_adj_matrix",
      test_CFL_AllPathsPost_with_empty_adj_matrix},

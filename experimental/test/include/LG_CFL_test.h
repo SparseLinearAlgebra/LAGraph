@@ -163,4 +163,32 @@ bool LG_CFL_check_nnz(GrB_Matrix M, GrB_Index n_expected, char *msg);
 // LAGraph_Malloc; free it with LAGraph_Free. Returns NULL on failure.
 char *LG_CFL_bool_matrix_to_str(GrB_Matrix M, char *msg);
 
+//------------------------------------------------------------------------------
+// AllPaths (set-valued) result checkers
+//------------------------------------------------------------------------------
+
+// Format an AllPathsElem matrix (the output of LAGraph_CFL_AllPaths or
+// LAGraph_CFL_AllPaths_adv) as "(r, c):[e1,e2,...] ..." in row-major order.
+// A one-element list prints the element directly; GrB_INDEX_MAX (the
+// terminal/epsilon marker) prints as "INDEX_MAX". The returned string is
+// allocated with LAGraph_Malloc; free it with LAGraph_Free. Returns NULL on
+// failure.
+char *LG_CFL_allpaths_to_str(GrB_Matrix M, char *msg);
+
+// True iff the AllPathsElem matrix M formats to exactly `expected` (see
+// LG_CFL_allpaths_to_str). On failure, msg is left describing the
+// discrepancy (expected vs actual) for the caller to surface via TEST_MSG.
+bool LG_CFL_check_allpaths_expected(GrB_Matrix M, const char *expected, char *msg);
+
+// The expected S (outputs[0]) of the multi-witness fixture (see
+// LG_CFL_data_graph_multi_witness and LG_CFL_data_grammar_abcd[_ewcnf] in
+// LG_CFL_test_data.h): nine components engineered so the two binary rules
+// contribute different numbers of split vertices to the same S pair. Valid
+// for both LAGraph_CFL_AllPaths (either mode) and LAGraph_CFL_AllPaths_adv
+// (any mask) on that fixture.
+#define LG_CFL_MULTI_WITNESS_S_EXPECTED                                          \
+    "(0, 4):[1,2,3,6] (6, 8):[7,8,9,10,11] (12, 14):[13] (15, 17):[16,18] "      \
+    "(19, 25):[20,21,22,23,24] (26, 28):[27,28,29,30,31] (32, 34):[33,35,36] "   \
+    "(37, 40):[38,39,41,42] (43, 45):[43,44]"
+
 #endif

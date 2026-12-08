@@ -1903,7 +1903,8 @@ const LG_CFL_rsm LG_CFL_data_rsm_c_alias_big = {
 };
 
 //------------------------------------------------------------------------------
-// AllPaths_adv test fixtures (test_CFL_AllPaths_adv.c)
+// AllPaths / AllPaths_adv test fixtures (test_CFL_AllPaths.c,
+// test_CFL_AllPaths_adv.c)
 //------------------------------------------------------------------------------
 
 // A two-edge line 0 -a-> 1 -b-> 2: with the aSb grammar the only S-witness
@@ -1917,6 +1918,132 @@ const LG_CFL_graph LG_CFL_data_graph_ab_line = {
     .n_labels = 2,
     .edges = LG_CFL_data_graph_ab_line_edges,
     .n_edges = sizeof(LG_CFL_data_graph_ab_line_edges) / sizeof(LG_CFL_data_graph_ab_line_edges[0]),
+};
+
+// Multi-witness graph for the abcd grammar (S -> AB | CD, A -> a, B -> b,
+// C -> c, D -> d; a=0, b=1, c=2, d=3). Nine independent components, each
+// engineered so that the two binary rules contribute different numbers of
+// split vertices to the same S pair, exercising every branch of the
+// AllPathsElem combination helpers (merge / insert / equal / different):
+//
+//   S(0,4)  = {1,2,3,6}    AB splits {1,2,6}, CD splits {1,3}
+//   S(6,8)  = {7,8,9,10,11}  AB splits {7,10,11}, CD splits {8,9}
+//   S(12,14) = {13}         AB split {13}, CD split {13} (equal)
+//   S(15,17) = {16,18}      AB splits {16,18}, CD split {16} (duplicate)
+//   S(19,25) = {20,21,22,23,24}  AB splits {22,23,24}, CD splits {20,21}
+//   S(26,28) = {27,28,29,30,31}  AB splits {27,29,31}, CD splits {28,29,30}
+//   S(32,34) = {33,35,36}   AB split {33}, CD splits {35,36}
+//   S(37,40) = {38,39,41,42}  AB splits {38,39}, CD splits {41,42}
+//   S(43,45) = {43,44}      AB split {44}, CD split {43} (x > y in the
+//                            two-singleton add, via the c self-loop 43 -> 43)
+//
+// The eighth component is the only one whose CD split set lies entirely above
+// its AB split set, which is what drives the "b has a remainder" tail of the
+// merge helper. Vertex 6 is shared by the first two components on purpose
+// (it is both a split of S(0,4) and the source of S(6,8)); no
+// cross-component S pair exists.
+static const LG_CFL_edge LG_CFL_data_graph_multi_witness_edges[] = {
+    // S(0,4): AB {1,2,6}, CD {1,3}
+    {0, 1, 0}, {0, 2, 0}, {0, 6, 0},
+    {1, 4, 1}, {2, 4, 1}, {6, 4, 1},
+    {0, 1, 2}, {0, 3, 2},
+    {1, 4, 3}, {3, 4, 3},
+    // S(6,8): AB {7,10,11}, CD {8,9}
+    {6, 7, 0}, {6, 10, 0}, {6, 11, 0},
+    {7, 8, 1}, {10, 8, 1}, {11, 8, 1},
+    {6, 8, 2}, {6, 9, 2},
+    {8, 8, 3}, {9, 8, 3},
+    // S(12,14): AB {13}, CD {13}
+    {12, 13, 0}, {13, 14, 1},
+    {12, 13, 2}, {13, 14, 3},
+    // S(15,17): AB {16,18}, CD {16}
+    {15, 16, 0}, {15, 18, 0},
+    {16, 17, 1}, {18, 17, 1},
+    {15, 16, 2},
+    {16, 17, 3},
+    // S(19,25): AB {22,23,24}, CD {20,21}
+    {19, 22, 0}, {19, 23, 0}, {19, 24, 0},
+    {22, 25, 1}, {23, 25, 1}, {24, 25, 1},
+    {19, 20, 2}, {19, 21, 2},
+    {20, 25, 3}, {21, 25, 3},
+    // S(26,28): AB {27,29,31}, CD {28,29,30}
+    {26, 27, 0}, {26, 29, 0}, {26, 31, 0},
+    {27, 28, 1}, {29, 28, 1}, {31, 28, 1},
+    {26, 28, 2}, {26, 29, 2}, {26, 30, 2},
+    {28, 28, 3}, {29, 28, 3}, {30, 28, 3},
+    // S(32,34): AB {33}, CD {35,36}
+    {32, 33, 0}, {33, 34, 1},
+    {32, 35, 2}, {32, 36, 2},
+    {35, 34, 3}, {36, 34, 3},
+    // S(37,40): AB {38,39}, CD {41,42}
+    {37, 38, 0}, {37, 39, 0},
+    {38, 40, 1}, {39, 40, 1},
+    {37, 41, 2}, {37, 42, 2},
+    {41, 40, 3}, {42, 40, 3},
+    // S(43,45): AB {44}, CD {43}
+    {43, 44, 0},
+    {44, 45, 1},
+    {43, 43, 2},
+    {43, 45, 3},
+};
+const LG_CFL_graph LG_CFL_data_graph_multi_witness = {
+    .n = 46,
+    .n_labels = 4,
+    .edges = LG_CFL_data_graph_multi_witness_edges,
+    .n_edges = sizeof(LG_CFL_data_graph_multi_witness_edges) / sizeof(LG_CFL_data_graph_multi_witness_edges[0]),
+};
+
+// The abcd grammar in WCNF: S -> AB | CD, A -> a, B -> b, C -> c, D -> d.
+// a=0, b=1, c=2, d=3; S=0, A=1, B=2, C=3, D=4.
+static const LAGraph_rule_WCNF LG_CFL_data_grammar_abcd_rules[] = {
+    {0, 1, 2, 0},   // S -> AB
+    {0, 3, 4, 0},   // S -> CD
+    {1, 0, -1, 0},   // A -> a
+    {2, 1, -1, 0},   // B -> b
+    {3, 2, -1, 0},   // C -> c
+    {4, 3, -1, 0},   // D -> d
+};
+const LG_CFL_grammar_wcnf LG_CFL_data_grammar_abcd = {
+    .terms_count = 4,
+    .nonterms_count = 5,
+    .rules = LG_CFL_data_grammar_abcd_rules,
+    .rules_count = sizeof(LG_CFL_data_grammar_abcd_rules) / sizeof(LG_CFL_data_grammar_abcd_rules[0]),
+};
+
+// The abcd grammar in EWCNF (nonterminals first, as in aSb_ewcnf):
+// S=0, A=1, B=2, C=3, D=4, a=5, b=6, c=7, d=8.
+static const LAGraph_rule_EWCNF LG_CFL_data_grammar_abcd_ewcnf_rules[] = {
+    {0, 1, 2, 0, 0},   // S -> AB
+    {0, 3, 4, 0, 0},   // S -> CD
+    {1, 5, -1, 0, 0},   // A -> a
+    {2, 6, -1, 0, 0},   // B -> b
+    {3, 7, -1, 0, 0},   // C -> c
+    {4, 8, -1, 0, 0},   // D -> d
+};
+const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_abcd_ewcnf = {
+    .symbols_amount = 9,
+    .nonterms_count = 5,
+    .rules = LG_CFL_data_grammar_abcd_ewcnf_rules,
+    .rules_count = sizeof(LG_CFL_data_grammar_abcd_ewcnf_rules) / sizeof(LAGraph_rule_EWCNF),
+};
+
+// Two disjoint "a then b" lines for the indexed grammar
+// (LG_CFL_data_grammar_indexed_ewcnf: S -> A_i b_i, A_i -> a_i, i = 0, 1;
+// symbols S=0, A_1=1, A_2=2, a_3=3, a_4=4, b_5=5, b_6=6). Graph labels are
+// a_3=0, a_4=1, b_5=2, b_6=3, so the joint layout uses term_offset = 3.
+// With that grammar: S(0,2) = {1,3}, A_1(0,1) = {INDEX_MAX},
+// A_2(0,3) = {INDEX_MAX}, all other symbols empty.
+static const LG_CFL_edge LG_CFL_data_graph_indexed_edges[] = {
+    {0, 1, 0},   // a_3: 0 -> 1
+    {1, 2, 2},   // b_5: 1 -> 2
+    {0, 3, 1},   // a_4: 0 -> 3
+    {3, 2, 3},   // b_6: 3 -> 2
+};
+const LG_CFL_graph LG_CFL_data_graph_indexed = {
+    .n = 4,
+    .n_labels = 4,
+    .edges = LG_CFL_data_graph_indexed_edges,
+    .n_edges = sizeof(LG_CFL_data_graph_indexed_edges) / sizeof(LG_CFL_data_graph_indexed_edges[0]),
 };
 
 //------------------------------------------------------------------------------
