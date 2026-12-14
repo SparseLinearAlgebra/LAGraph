@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 // Contributed by Ilhom Kombaev (@homka122), Daniel Vlasenko (@spislaqo),
-// Semyon Grigoriev (@gsvgit), St. Petersburg State University.
+// Semyon Grigorev (@gsvgit), St. Petersburg State University.
 
 //------------------------------------------------------------------------------
 

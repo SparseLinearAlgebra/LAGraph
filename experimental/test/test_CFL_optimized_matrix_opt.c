@@ -7,8 +7,8 @@
 // LAGraph, (c) 2019-2024 by The LAGraph Contributors, All Rights Reserved.
 // SPDX-License-Identifier: BSD-2-Clause
 
-// Contributed by Ilhom Kombaev, Semyon Grigoriev, St. Petersburg State
-// University.
+// Contributed by Ilhom Kombaev (@homka122), Semyon Grigorev (@gsvgit),
+// St. Petersburg State University.
 
 //------------------------------------------------------------------------------
 

@@ -6,12 +6,12 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 // Contributed by Viacheslav Davletshin (@Zestria), Ilhom Kombaev (@homka122),
-// Semyon Grigoriev (@gsvgit), St. Petersburg State University.
+// Semyon Grigorev (@gsvgit), St. Petersburg State University.
 
 //------------------------------------------------------------------------------
 
 // Extends the linear-algebra approach to path querying presented in:
-// Georgiy Belyanin, Semyon Grigoriev, Rodion Suvorov, "Single-Source Regular
+// Georgiy Belyanin, Semyon Grigorev, Rodion Suvorov, "Single-Source Regular
 // Path Querying in Terms of Linear Algebra", arXiv:2412.10287.
 
 //------------------------------------------------------------------------------
