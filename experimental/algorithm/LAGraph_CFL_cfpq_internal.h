@@ -38,15 +38,15 @@ GrB_Info LAGraph_CFL_cfpq_setup_seeded(
     GrB_Matrix *nonterm_matrices, // nonterm_matrices[i] is created for i in
                                   // [0, nonterms_count)
     bool *t_empty_flags, // t_empty_flags[i] == true <=> nonterm_matrices[i] is empty
-    size_t *eps_rules, size_t *eps_rules_count,
-    size_t *term_rules, size_t *term_rules_count,
-    size_t *bin_rules, size_t *bin_rules_count,
+    GrB_Index *eps_rules, GrB_Index *eps_rules_count,
+    GrB_Index *term_rules, GrB_Index *term_rules_count,
+    GrB_Index *bin_rules, GrB_Index *bin_rules_count,
     // Input
     const GrB_Matrix *adj_matrices, // Adjacency matrices of the terminals
-    int64_t terms_count, // Number of terminal symbols
-    int64_t nonterms_count, // Number of non-terminal symbols
+    GrB_Index terms_count, // Number of terminal symbols
+    GrB_Index nonterms_count, // Number of non-terminal symbols
     const LAGraph_rule_WCNF *rules, // Rules of the CFG
-    int64_t rules_count, // Number of rules
+    GrB_Index rules_count, // Number of rules
     const CFL_Semiring *semiring, // Semiring bundle defining the operations
     char *msg // Message string for error reporting
 );

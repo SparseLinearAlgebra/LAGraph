@@ -180,10 +180,10 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
                                     // the terminal corresponding to index 't' (where t is
                                     // in the range [0, symbols_amount - 1]).
     const GrB_Index *src,           // Array of source vertices
-    size_t src_count,                // The total number of source vertices
-    size_t symbols_amount,           // The total number of terminals and nonterminals
+    GrB_Index src_count,                // The total number of source vertices
+    GrB_Index symbols_amount,           // The total number of terminals and nonterminals
     const LAGraph_rule_EWCNF *rules, // The rules of the CFG.
-    size_t rules_count,              // The total number of rules in the CFG.
+    GrB_Index rules_count,              // The total number of rules in the CFG.
     char *msg,                       // Message string for error reporting.
     int8_t opt_mask                  // Optimizations mask
 )
@@ -210,17 +210,17 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
     GrB_Vector ones_vec = NULL;
 
     // for OPT_BLOCK optimization
-    size_t new_symbols_amount = 0;
+    GrB_Index new_symbols_amount = 0;
     GrB_Matrix *new_adj_matrices = NULL;
     LAGraph_rule_EWCNF *new_rules = NULL;
-    size_t new_rules_count = 0;
+    GrB_Index new_rules_count = 0;
     CFL_Symbol *to_new_symbols_map = NULL;
 
     // Arrays for processing rules
-    size_t *eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
-    size_t *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
-    size_t *unit_rules = NULL, unit_rules_count = 0; // [Variable -> Variable]
-    size_t *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
+    GrB_Index *eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
+    GrB_Index *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
+    GrB_Index *unit_rules = NULL, unit_rules_count = 0; // [Variable -> Variable]
+    GrB_Index *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
     bool *is_nonterm = NULL;
 
     LG_ASSERT_MSG(symbols_amount > 0, GrB_INVALID_VALUE,
@@ -309,12 +309,12 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
     GRB_TRY(LAGraph_CFL_EWCNF_get_new_rules(rules, rules_count, to_new_symbols_map, new_symbols_amount,
                       &new_rules, &new_rules_count, msg, opt_mask));
 
-    int32_t new_S = to_new_symbols_map[0].base_index;
+    GrB_Index new_S = to_new_symbols_map[0].base_index;
 
-    GRB_TRY(LAGraph_Calloc((void **)&eps_rules, new_rules_count, sizeof(size_t), msg));
-    GRB_TRY(LAGraph_Calloc((void **)&term_rules, new_rules_count, sizeof(size_t), msg));
-    GRB_TRY(LAGraph_Calloc((void **)&unit_rules, new_rules_count, sizeof(size_t), msg));
-    GRB_TRY(LAGraph_Calloc((void **)&bin_rules, new_rules_count, sizeof(size_t), msg));
+    GRB_TRY(LAGraph_Calloc((void **)&eps_rules, new_rules_count, sizeof(GrB_Index), msg));
+    GRB_TRY(LAGraph_Calloc((void **)&term_rules, new_rules_count, sizeof(GrB_Index), msg));
+    GRB_TRY(LAGraph_Calloc((void **)&unit_rules, new_rules_count, sizeof(GrB_Index), msg));
+    GRB_TRY(LAGraph_Calloc((void **)&bin_rules, new_rules_count, sizeof(GrB_Index), msg));
 
     // Classify the mapped rules. They are guaranteed well-formed: the original
     // rules were validated above and the symbol mapping preserves rule structure.

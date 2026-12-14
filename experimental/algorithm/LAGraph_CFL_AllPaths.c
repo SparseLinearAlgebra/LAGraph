@@ -352,10 +352,10 @@ GrB_Info LAGraph_CFL_AllPaths(
                                     // is an edge between nodes i and j with the label of
                                     // the terminal corresponding to index 't' (where t is
                                     // in the range [0, terms_count - 1]).
-    int64_t terms_count,            // The total number of terminal symbols in the CFG.
-    int64_t nonterms_count,         // The total number of non-terminal symbols in the CFG.
+    GrB_Index terms_count,            // The total number of terminal symbols in the CFG.
+    GrB_Index nonterms_count,         // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
-    int64_t rules_count,            // The total number of rules in the CFG.
+    GrB_Index rules_count,            // The total number of rules in the CFG.
     char *msg,                      // Message string for error reporting.
     int8_t mode                     // LAGRAPH_CFL_ALLPATHS_MODE_POSTPROCESSING (prefer)
                                     // or LAGRAPH_CFL_ALLPATHS_MODE_CORE
@@ -500,9 +500,9 @@ GrB_Info LAGraph_CFL_AllPaths(
 
         LG_TRY(LAGraph_Calloc((void**)&nonterm_matrices, nonterms_count, sizeof(GrB_Matrix), msg));
         LG_TRY(LAGraph_Calloc((void**)&t_empty_flags, nonterms_count, sizeof(bool), msg));
-        LG_TRY(LAGraph_Calloc((void**)&eps_rules, rules_count, sizeof(size_t), msg));
-        LG_TRY(LAGraph_Calloc((void**)&term_rules, rules_count, sizeof(size_t), msg));
-        LG_TRY(LAGraph_Calloc((void**)&bin_rules, rules_count, sizeof(size_t), msg));
+        LG_TRY(LAGraph_Calloc((void**)&eps_rules, rules_count, sizeof(GrB_Index), msg));
+        LG_TRY(LAGraph_Calloc((void**)&term_rules, rules_count, sizeof(GrB_Index), msg));
+        LG_TRY(LAGraph_Calloc((void**)&bin_rules, rules_count, sizeof(GrB_Index), msg));
 
         LG_TRY(LAGraph_CFL_cfpq_setup_seeded(nonterm_matrices, t_empty_flags,
           eps_rules, &eps_rules_count,
@@ -588,7 +588,7 @@ static void free_AllPaths_matrix(GrB_Matrix* ptr_output)
 
 // Free outputs and all_paths_ptr_t after you have finished working with the output matrices from LAGraph_CFL_AllPaths.
 // do outputs = NULL, all_paths_ptr_t = NULL after LAGraph_CFL_AllPaths_free_outputs
-GrB_Info LAGraph_CFL_AllPaths_free_outputs(GrB_Matrix* outputs, int64_t nonterms_count, GrB_Type* all_paths_ptr_t)
+GrB_Info LAGraph_CFL_AllPaths_free_outputs(GrB_Matrix* outputs, GrB_Index nonterms_count, GrB_Type* all_paths_ptr_t)
 {
 #if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
     return (GrB_NOT_IMPLEMENTED);

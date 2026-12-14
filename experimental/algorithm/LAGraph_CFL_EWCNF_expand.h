@@ -41,7 +41,7 @@ typedef struct {
 //   mixed          - [out] Index of the offending symbol, or -1 if there is none
 //   msg            - [in]  Message string for error reporting
 GrB_Info LAGraph_CFL_EWCNF_find_mixed_symbol(
-    const LAGraph_rule_EWCNF *rules, size_t rules_count, size_t symbols_amount,
+    const LAGraph_rule_EWCNF *rules, GrB_Index rules_count, GrB_Index symbols_amount,
     int64_t *mixed, char *msg);
 
 // When using the OPT_BLOCK optimization, indexed symbols must be grouped
@@ -75,8 +75,8 @@ GrB_Info LAGraph_CFL_EWCNF_find_mixed_symbol(
 //   size           - [out] Number of entries in *symbols
 //   msg            - [in]  Message string for error reporting
 GrB_Info LAGraph_CFL_EWCNF_get_new_symbols(
-    const LAGraph_rule_EWCNF *rules, size_t rules_count, size_t symbols_amount,
-    CFL_Symbol **symbols, size_t *size, char *msg);
+    const LAGraph_rule_EWCNF *rules, GrB_Index rules_count, GrB_Index symbols_amount,
+    CFL_Symbol **symbols, GrB_Index *size, char *msg);
 
 // Expands indexed grammar rules into a set of concrete rules.
 //
@@ -94,8 +94,8 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_symbols(
 //   new_rules_count- [out] Number of rules written to *new_rules
 //   msg            - [in]  Message string for error reporting
 GrB_Info LAGraph_CFL_EWCNF_explode_rules(
-    const LAGraph_rule_EWCNF *rules, size_t rules_count,
-    LAGraph_rule_EWCNF **new_rules, size_t *new_rules_count, char *msg);
+    const LAGraph_rule_EWCNF *rules, GrB_Index rules_count,
+    LAGraph_rule_EWCNF **new_rules, GrB_Index *new_rules_count, char *msg);
 
 // Moves a CFL_Matrix into an array of GrB_Matrix matrices
 //
@@ -131,8 +131,8 @@ GrB_Info LAGraph_CFL_EWCNF_split_CFL_matrix(
 //   msg            - [in]  Message string for error reporting
 //   optimizations  - [in]  Bitmask specifying enabled optimizations
 GrB_Info LAGraph_CFL_EWCNF_get_new_symbols_map(
-    const LAGraph_rule_EWCNF *rules, size_t rules_count, size_t symbols_amount,
-    CFL_Symbol **map, size_t *size, char *msg, int8_t optimizations);
+    const LAGraph_rule_EWCNF *rules, GrB_Index rules_count, GrB_Index symbols_amount,
+    CFL_Symbol **map, GrB_Index *size, char *msg, int8_t optimizations);
 
 // Builds a new array of adjacency matrices according to the symbol mapping
 //
@@ -161,8 +161,8 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_adj_matrices(
 //   msg             - [in]  Message string for error reporting
 //   optimizations   - [in]  Bitmask specifying enabled optimizations
 GrB_Info LAGraph_CFL_EWCNF_get_new_rules(
-    const LAGraph_rule_EWCNF *rules, size_t rules_count, CFL_Symbol *map,
-    size_t map_size, LAGraph_rule_EWCNF **new_rules, size_t *new_rules_count,
+    const LAGraph_rule_EWCNF *rules, GrB_Index rules_count, CFL_Symbol *map,
+    GrB_Index map_size, LAGraph_rule_EWCNF **new_rules, GrB_Index *new_rules_count,
     char *msg, int8_t optimizations);
 
 #endif

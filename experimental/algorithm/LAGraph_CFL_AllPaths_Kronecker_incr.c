@@ -68,7 +68,7 @@
     GrB_free (&NextFrontier);                                                \
     if (final_sel != NULL)                                                   \
     {                                                                        \
-        for (int64_t k = 0; k < nt_count; ++k)                               \
+        for (GrB_Index k = 0; k < nt_count; ++k)                               \
         {                                                                    \
             GrB_free (&final_sel [k]);                                       \
         }                                                                    \
@@ -79,7 +79,7 @@
 #define LG_FREE_ALL                                                          \
 {                                                                            \
     LG_FREE_WORK;                                                            \
-    for (int64_t k = 0; outputs != NULL && k < nt_count; ++k)                \
+    for (GrB_Index k = 0; outputs != NULL && k < nt_count; ++k)                \
     {                                                                        \
         GrB_free (&outputs [k]);                                             \
     }                                                                        \
@@ -95,7 +95,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
     GrB_Matrix* M_intersect_out,
     GrB_Matrix* outputs,
     const GrB_Matrix* adj_matrices,
-    int64_t terms_count,
+    GrB_Index terms_count,
     const RSM *rsm,
     char* msg
 )
@@ -120,7 +120,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
                                     // operand, so the positions present only
                                     // in the first operand would be written as
                                     // explicit false.
-    int64_t nt_count = 0;
+    GrB_Index nt_count = 0;
     GrB_Index g_dim = 0, r_dim = 0, kronecker_dim = 0;
     LG_CLEAR_MSG;
 
@@ -176,7 +176,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
         // Step 2: read off the (v -> v') pairs each nonterminal accepts in
         // this iteration, and turn them into new macro-transitions.
         GRB_TRY(GrB_Matrix_clear(DeltaM));
-        for (int64_t nt = 0; nt < nt_count; ++nt)
+        for (GrB_Index nt = 0; nt < nt_count; ++nt)
         {
             // row_block: the rows of Closure belonging to nt's start state
             // (one row per source vertex); because Closure is transitively

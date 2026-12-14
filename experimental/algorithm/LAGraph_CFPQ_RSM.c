@@ -79,7 +79,7 @@ static int check_square(GrB_Matrix matrix, GrB_Index size, const char *descripti
 }
 
 static int check_inputs(const RSM *rsm, const GrB_Matrix *graph, const GrB_Index *sources,
-                        size_t num_sources, GrB_Index V, char *msg)
+                        GrB_Index num_sources, GrB_Index V, char *msg)
 {
     LG_ASSERT(rsm != NULL, GrB_NULL_POINTER);
     LG_ASSERT(rsm->terminal_count == 0 || (rsm->terminal_matrices && graph), GrB_NULL_POINTER);
@@ -737,7 +737,7 @@ static void free_query(Query *q)
 }
 
 static GrB_Info init_query(Query *q, const GrB_Matrix *graph, const GrB_Index *sources,
-                           size_t num_sources, bool batch_terminal_transitions, char *msg)
+                           GrB_Index num_sources, bool batch_terminal_transitions, char *msg)
 {
     const RSM *rsm = q->rsm;
     GrB_Index Q = rsm->state_count, V = q->V;
@@ -1064,7 +1064,7 @@ static GrB_Info run_query(Query *q, GrB_Vector *reachable, char *msg)
 }
 
 GrB_Info LAGraph_CFPQ_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *graph_term,
-                          const GrB_Index *sources, size_t num_sources, GrB_Index V,
+                          const GrB_Index *sources, GrB_Index num_sources, GrB_Index V,
                           bool batch_terminal_transitions, char *msg)
 {
     LG_CLEAR_MSG;

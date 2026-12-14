@@ -55,7 +55,7 @@ typedef struct CFL_Matrix {
     bool is_both;
     // Fields of lazy addition optimization
     struct CFL_Matrix **base_matrices;
-    size_t base_matrices_count;
+    GrB_Index base_matrices_count;
     bool is_lazy;
     // Fields of block optimization
     enum CFL_Matrix_block block_type;

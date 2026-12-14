@@ -245,9 +245,9 @@ GrB_Info LAGraph_CFL_AllPaths_adv(
     GrB_Matrix *outputs,
     GrB_Type *all_paths_ptr_t,
     const GrB_Matrix *adj_matrices,
-    size_t symbols_amount,
+    GrB_Index symbols_amount,
     const LAGraph_rule_EWCNF *rules,
-    size_t rules_count,
+    GrB_Index rules_count,
     char *msg,
     int8_t optimizations
 )
@@ -263,7 +263,7 @@ GrB_Info LAGraph_CFL_AllPaths_adv(
     GrB_Matrix* reachability_matrices = NULL;
     bool* t_empty_flags = NULL;
     LAGraph_rule_EWCNF* new_rules = NULL;
-    size_t new_rules_count = 0;
+    GrB_Index new_rules_count = 0;
     size_t* eps_rules = NULL, eps_rules_count = 0;
     size_t* term_rules = NULL, term_rules_count = 0;
     size_t* bin_rules = NULL, bin_rules_count = 0;
@@ -377,9 +377,9 @@ GrB_Info LAGraph_CFL_AllPaths_adv(
         t_empty_flags[i] = true;
     }
 
-    LG_TRY(LAGraph_Calloc((void**)&eps_rules, new_rules_count, sizeof(size_t), msg));
-    LG_TRY(LAGraph_Calloc((void**)&term_rules, new_rules_count, sizeof(size_t), msg));
-    LG_TRY(LAGraph_Calloc((void**)&bin_rules, new_rules_count, sizeof(size_t), msg));
+    LG_TRY(LAGraph_Calloc((void**)&eps_rules, new_rules_count, sizeof(GrB_Index), msg));
+    LG_TRY(LAGraph_Calloc((void**)&term_rules, new_rules_count, sizeof(GrB_Index), msg));
+    LG_TRY(LAGraph_Calloc((void**)&bin_rules, new_rules_count, sizeof(GrB_Index), msg));
 
     for (size_t i = 0; i < new_rules_count; i++) {
         LAGraph_rule_EWCNF rule = new_rules[i];
@@ -506,7 +506,7 @@ static void free_AllPaths_matrix(GrB_Matrix* ptr_output)
 // Free outputs and all_paths_ptr_t after you have finished working with the
 // output matrices from LAGraph_CFL_AllPaths_adv.
 // do outputs = NULL, all_paths_ptr_t = NULL after LAGraph_CFL_AllPaths_adv_free_outputs
-GrB_Info LAGraph_CFL_AllPaths_adv_free_outputs(GrB_Matrix* outputs, size_t symbols_amount, GrB_Type* all_paths_ptr_t)
+GrB_Info LAGraph_CFL_AllPaths_adv_free_outputs(GrB_Matrix* outputs, GrB_Index symbols_amount, GrB_Type* all_paths_ptr_t)
 {
 #if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
     return (GrB_NOT_IMPLEMENTED);

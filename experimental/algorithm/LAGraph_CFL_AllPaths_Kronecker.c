@@ -81,7 +81,7 @@
     GrB_free (&NextFrontier);                                                \
     if (final_sel != NULL)                                                   \
     {                                                                        \
-        for (int64_t k = 0; k < nt_count; ++k)                               \
+        for (GrB_Index k = 0; k < nt_count; ++k)                               \
         {                                                                    \
             GrB_free (&final_sel [k]);                                       \
         }                                                                    \
@@ -92,7 +92,7 @@
 #define LG_FREE_ALL                                                          \
 {                                                                            \
     LG_FREE_WORK;                                                            \
-    for (int64_t k = 0; outputs != NULL && k < nt_count; ++k)                \
+    for (GrB_Index k = 0; outputs != NULL && k < nt_count; ++k)                \
     {                                                                        \
         GrB_free (&outputs [k]);                                             \
     }                                                                        \
@@ -113,7 +113,7 @@ GrB_Info LAGraph_CFL_Kronecker_setup
     // In/out
     GrB_Matrix *outputs,
     // Out
-    int64_t *nt_count,
+    GrB_Index *nt_count,
     GrB_Index *g_dim,
     GrB_Index *r_dim,
     GrB_Index *kronecker_dim,
@@ -125,7 +125,7 @@ GrB_Info LAGraph_CFL_Kronecker_setup
     GrB_Matrix **final_sel,
     // In
     const GrB_Matrix *adj_matrices,
-    int64_t terms_count,
+    GrB_Index terms_count,
     const RSM *rsm,
     char *msg
 )
@@ -187,13 +187,13 @@ GrB_Info LAGraph_CFL_Kronecker_setup
         GrB_free (final_column);                                             \
         if (sel != NULL)                                                     \
         {                                                                    \
-            for (int64_t k = 0; k < *nt_count; ++k)                          \
+            for (GrB_Index k = 0; k < *nt_count; ++k)                          \
             {                                                                \
                 GrB_free (&sel [k]);                                         \
             }                                                                \
         }                                                                    \
         LAGraph_Free ((void **) &sel, NULL);                                 \
-        for (int64_t k = 0; k < *nt_count; ++k)                              \
+        for (GrB_Index k = 0; k < *nt_count; ++k)                              \
         {                                                                    \
             GrB_free (&outputs [k]);                                         \
         }                                                                    \
@@ -208,7 +208,7 @@ GrB_Info LAGraph_CFL_Kronecker_setup
         "The number of terminals must be greater than zero.");
     SETUP_ASSERT_MSG (rsm->nonterminal_count > 0, GrB_INVALID_VALUE,
         "The number of non-terminals must be greater than zero.");
-    for (int64_t t = 0; t < terms_count; ++t)
+    for (GrB_Index t = 0; t < terms_count; ++t)
     {
         SETUP_ASSERT_MSGF (adj_matrices [t] != NULL, GrB_NULL_POINTER,
             "Adjacency matrix with index %" PRId64 " is null.", t);
@@ -226,13 +226,13 @@ GrB_Info LAGraph_CFL_Kronecker_setup
         "The RSM start states array cannot be null.");
     SETUP_ASSERT_MSG (rsm->final_states != NULL, GrB_NULL_POINTER,
         "The RSM final states array cannot be null.");
-    for (int64_t nt = 0; nt < rsm->nonterminal_count; ++nt)
+    for (GrB_Index nt = 0; nt < rsm->nonterminal_count; ++nt)
     {
         SETUP_ASSERT_MSGF (rsm->start_states [nt] < rsm->state_count,
             GrB_INVALID_VALUE,
             "Start state of nonterminal %" PRId64 " is out of range [0, Q).", nt);
     }
-    for (int64_t t = 0; t < terms_count; ++t)
+    for (GrB_Index t = 0; t < terms_count; ++t)
     {
         GrB_Index r, c;
         SETUP_TRY (GrB_Matrix_nrows (&r, rsm->terminal_matrices [t]));
@@ -241,7 +241,7 @@ GrB_Info LAGraph_CFL_Kronecker_setup
             GrB_INVALID_VALUE,
             "Terminal matrix with index %" PRId64 " must be Q x Q.", t);
     }
-    for (int64_t nt = 0; nt < rsm->nonterminal_count; ++nt)
+    for (GrB_Index nt = 0; nt < rsm->nonterminal_count; ++nt)
     {
         GrB_Index r, c;
         SETUP_TRY (GrB_Matrix_nrows (&r, rsm->nonterminal_matrices [nt]));
@@ -252,7 +252,7 @@ GrB_Info LAGraph_CFL_Kronecker_setup
     }
 
     *nt_count = rsm->nonterminal_count;
-    for (int64_t nt = 0; nt < *nt_count; ++nt)
+    for (GrB_Index nt = 0; nt < *nt_count; ++nt)
     {
         outputs [nt] = NULL;
     }
@@ -262,7 +262,7 @@ GrB_Info LAGraph_CFL_Kronecker_setup
     SETUP_TRY (GrB_Matrix_nrows (&g_rows, adj_matrices [0]));
     SETUP_ASSERT_MSG (g_rows == *g_dim, GrB_INVALID_VALUE,
         "The adjacency matrices must be square.");
-    for (int64_t t = 1; t < terms_count; ++t)
+    for (GrB_Index t = 1; t < terms_count; ++t)
     {
         GrB_Index r, c;
         SETUP_TRY (GrB_Matrix_nrows (&r, adj_matrices [t]));
@@ -288,13 +288,13 @@ GrB_Info LAGraph_CFL_Kronecker_setup
     SETUP_TRY (LAGraph_Calloc ((void **) &sel, *nt_count,
         sizeof (GrB_Matrix), msg));
 
-    for (int64_t t = 0; t < terms_count; ++t)
+    for (GrB_Index t = 0; t < terms_count; ++t)
     {
         SETUP_TRY (GrB_kronecker (*adj_work, NULL, GxB_ANY_BOOL, GxB_PAIR_BOOL,
             rsm->terminal_matrices [t], adj_matrices [t], NULL));
     }
 
-    for (int64_t nt = 0; nt < *nt_count; ++nt)
+    for (GrB_Index nt = 0; nt < *nt_count; ++nt)
     {
         GrB_Index s = rsm->start_states [nt];
 
@@ -353,7 +353,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
     GrB_Matrix *M_intersect_out,
     GrB_Matrix *outputs,
     const GrB_Matrix *adj_matrices,
-    int64_t terms_count,
+    GrB_Index terms_count,
     const RSM *rsm,
     char *msg
 )
@@ -377,7 +377,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
                                     // operand, so the positions present only
                                     // in the first operand would be written as
                                     // explicit false.
-    int64_t nt_count = 0;
+    GrB_Index nt_count = 0;
     GrB_Index g_dim = 0, r_dim = 0, kronecker_dim = 0;
     LG_CLEAR_MSG;
 
@@ -395,7 +395,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
     GRB_TRY (GrB_Scalar_setElement_BOOL (false_scalar, false));
 
     GRB_TRY (GrB_Matrix_new (&start_matrix, GrB_BOOL, nt_count, r_dim));
-    for (int64_t nt = 0; nt < nt_count; ++nt)
+    for (GrB_Index nt = 0; nt < nt_count; ++nt)
     {
         GRB_TRY (GrB_Matrix_setElement_BOOL (start_matrix, true, nt,
             rsm->start_states [nt]));
@@ -418,7 +418,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
         // Step 1: discover the (v -> v') pairs each nonterminal accepts in
         // this sweep, and turn them into macro-transitions.
         GRB_TRY (GrB_Matrix_clear (DeltaM));
-        for (int64_t nt = 0; nt < nt_count; ++nt)
+        for (GrB_Index nt = 0; nt < nt_count; ++nt)
         {
             // row_block: the frontier rows belonging to nt (one row per
             // source vertex).

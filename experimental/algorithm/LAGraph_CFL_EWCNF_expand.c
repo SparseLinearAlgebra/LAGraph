@@ -37,7 +37,7 @@
 #endif
 
 GrB_Info LAGraph_CFL_EWCNF_find_mixed_symbol(const LAGraph_rule_EWCNF *rules,
-                                             size_t rules_count, size_t symbols_amount,
+                                             GrB_Index rules_count, GrB_Index symbols_amount,
                                              int64_t *mixed, char *msg) {
     const int bit[3] = {LAGraph_EWNCF_INDEX_NONTERM, LAGraph_EWNCF_INDEX_PROD_A,
                         LAGraph_EWNCF_INDEX_PROD_B};
@@ -61,8 +61,8 @@ GrB_Info LAGraph_CFL_EWCNF_find_mixed_symbol(const LAGraph_rule_EWCNF *rules,
 }
 
 GrB_Info LAGraph_CFL_EWCNF_get_new_symbols(const LAGraph_rule_EWCNF *rules,
-                                           size_t rules_count, size_t symbols_amount,
-                                           CFL_Symbol **symbols, size_t *size,
+                                           GrB_Index rules_count, GrB_Index symbols_amount,
+                                           CFL_Symbol **symbols, GrB_Index *size,
                                            char *msg) {
     *symbols = NULL;
     bool *checked = NULL;
@@ -160,9 +160,9 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_symbols(const LAGraph_rule_EWCNF *rules,
 }
 
 GrB_Info LAGraph_CFL_EWCNF_explode_rules(const LAGraph_rule_EWCNF *rules,
-                                         size_t rules_count,
+                                         GrB_Index rules_count,
                                          LAGraph_rule_EWCNF **new_rules,
-                                         size_t *new_rules_count, char *msg) {
+                                         GrB_Index *new_rules_count, char *msg) {
     *new_rules = NULL;
 
 #undef FREE_INNER
@@ -289,8 +289,8 @@ GrB_Info LAGraph_CFL_EWCNF_split_CFL_matrix(GrB_Matrix *outputs, CFL_Matrix *mat
 }
 
 GrB_Info LAGraph_CFL_EWCNF_get_new_symbols_map(const LAGraph_rule_EWCNF *rules,
-                                               size_t rules_count, size_t symbols_amount,
-                                               CFL_Symbol **map, size_t *size,
+                                               GrB_Index rules_count, GrB_Index symbols_amount,
+                                               CFL_Symbol **map, GrB_Index *size,
                                                char *msg, int8_t optimizations) {
 #undef FREE_INNER
 
@@ -375,10 +375,10 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_adj_matrices(const GrB_Matrix *adj_matrices,
 }
 
 GrB_Info LAGraph_CFL_EWCNF_get_new_rules(const LAGraph_rule_EWCNF *rules,
-                                         size_t rules_count, CFL_Symbol *map,
-                                         size_t map_size,
+                                         GrB_Index rules_count, CFL_Symbol *map,
+                                         GrB_Index map_size,
                                          LAGraph_rule_EWCNF **new_rules,
-                                         size_t *new_rules_count, char *msg,
+                                         GrB_Index *new_rules_count, char *msg,
                                          int8_t optimizations) {
     *new_rules_count = 0;
 #undef FREE_INNER

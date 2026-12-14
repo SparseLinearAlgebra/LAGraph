@@ -49,7 +49,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
     // Input
     GrB_Index start,                // Source vertex of a graph path.
     GrB_Index end,                  // Destination vertex of a graph path.
-    int32_t nonterm,                // Non-terminal symbol to derive paths for.
+    GrB_Index nonterm,                // Non-terminal symbol to derive paths for.
     const GrB_Matrix *adj_matrices, // Array of adjacency matrices representing the graph.
                                     // The length of this array is equal to the count of
                                     // terminals (terms_count).
@@ -66,10 +66,10 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
                               // only if there is a path from node i to node j whose edge
                               // labels form a word derivable from the non-terminal 'k' of
                               // the specified CFG.
-    int64_t terms_count,    // The total number of terminal symbols in the CFG.
-    int64_t nonterms_count, // The total number of non-terminal symbols in the CFG.
+    GrB_Index terms_count,    // The total number of terminal symbols in the CFG.
+    GrB_Index nonterms_count, // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
-    int64_t rules_count,            // The total number of rules in the CFG.
+    GrB_Index rules_count,            // The total number of rules in the CFG.
     char *msg                       // Message string for error reporting.
 ) {
     LG_CLEAR_MSG;
@@ -77,13 +77,13 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
     output->len = 0;
     output->edges = NULL;
     // Arrays for processing rules
-    size_t *eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
-    size_t *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
-    size_t *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
+    GrB_Index *eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
+    GrB_Index *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
+    GrB_Index *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
 
-    LG_TRY(LAGraph_Calloc((void **)&eps_rules, rules_count, sizeof(size_t), msg));
-    LG_TRY(LAGraph_Calloc((void **)&term_rules, rules_count, sizeof(size_t), msg));
-    LG_TRY(LAGraph_Calloc((void **)&bin_rules, rules_count, sizeof(size_t), msg));
+    LG_TRY(LAGraph_Calloc((void **)&eps_rules, rules_count, sizeof(GrB_Index), msg));
+    LG_TRY(LAGraph_Calloc((void **)&term_rules, rules_count, sizeof(GrB_Index), msg));
+    LG_TRY(LAGraph_Calloc((void **)&bin_rules, rules_count, sizeof(GrB_Index), msg));
 
     LAGraph_CFL_classify_rules(eps_rules, &eps_rules_count, term_rules, &term_rules_count,
                                bin_rules, &bin_rules_count, rules, rules_count);
@@ -101,20 +101,21 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
             if (start == end) {
                 for (size_t i = 0; i < eps_rules_count; i++) {
                     LAGraph_rule_WCNF eps_rule = rules[eps_rules[i]];
-                    if (eps_rule.nonterm == nonterm) {
+                    if ((GrB_Index) eps_rule.nonterm == nonterm) {
                         LG_FREE_WORK;
                         return GrB_SUCCESS;
                     }
                 }
             }
             // Height = 1 and no eps-path found - check for a term-path
-            for (int64_t i = 0; i < terms_count; i++) {
+            for (GrB_Index i = 0; i < terms_count; i++) {
                 bool edge_exist;
                 if (GrB_Matrix_extractElement_BOOL(&edge_exist, adj_matrices[i], start,
                                                    end) == GrB_SUCCESS) {
                     for (size_t j = 0; j < term_rules_count; j++) {
                         LAGraph_rule_WCNF term_rule = rules[term_rules[j]];
-                        if (term_rule.nonterm == nonterm && term_rule.prod_A == i) {
+                        if ((GrB_Index) term_rule.nonterm == nonterm &&
+                            (GrB_Index) term_rule.prod_A == i) {
                             LG_TRY(LAGraph_Calloc((void **)&output->edges, 1,
                                                   sizeof(Edge), msg));
                             output->len = 1;
@@ -138,7 +139,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
         // merged
         for (size_t i = 0; i < bin_rules_count; i++) {
             LAGraph_rule_WCNF bin_rule = rules[bin_rules[i]];
-            if (bin_rule.nonterm != nonterm) {
+            if ((GrB_Index) bin_rule.nonterm != nonterm) {
                 continue;
             }
             PathIndex indexB, indexC;

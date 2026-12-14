@@ -40,9 +40,9 @@
 // returns the corresponding GrB_Info
 
 GrB_Info
-LAGraph_CFL_check_grammar_input(int64_t terms_count,    // Number of terminal symbols
-                                int64_t nonterms_count, // Number of non-terminal symbols
-                                int64_t rules_count,    // Number of rules in the grammar
+LAGraph_CFL_check_grammar_input(GrB_Index terms_count,    // Number of terminal symbols
+                                GrB_Index nonterms_count, // Number of non-terminal symbols
+                                GrB_Index rules_count,    // Number of rules in the grammar
                                 const LAGraph_rule_WCNF *rules, // Array of rules
                                 char *msg // Message string for error reporting
 ) {
@@ -60,7 +60,7 @@ LAGraph_CFL_check_grammar_input(int64_t terms_count,    // Number of terminal sy
     LAGraph_rule_error_s nonterm_err = {0};
     LAGraph_rule_error_s invalid_err = {0};
 
-    for (int64_t i = 0; i < rules_count; i++) {
+    for (GrB_Index i = 0; i < rules_count; i++) {
         LAGraph_rule_WCNF rule = rules[i];
 
         bool is_rule_eps = (rule.prod_A == -1 && rule.prod_B == -1);
@@ -68,7 +68,7 @@ LAGraph_CFL_check_grammar_input(int64_t terms_count,    // Number of terminal sy
         bool is_rule_bin = (rule.prod_A != -1 && rule.prod_B != -1);
 
         // Check that all rules are well-formed
-        if (rule.nonterm < 0 || rule.nonterm >= nonterms_count) {
+        if (rule.nonterm < 0 || (GrB_Index) rule.nonterm >= nonterms_count) {
             ADD_INDEX_TO_ERROR_RULE(nonterm_err, i);
         }
 
@@ -79,7 +79,7 @@ LAGraph_CFL_check_grammar_input(int64_t terms_count,    // Number of terminal sy
 
         // [Variable -> term]
         if (is_rule_term) {
-            if (rule.prod_A < -1 || rule.prod_A >= terms_count) {
+            if (rule.prod_A < -1 || (GrB_Index) rule.prod_A >= terms_count) {
                 ADD_INDEX_TO_ERROR_RULE(term_err, i);
             }
             continue;
@@ -87,8 +87,8 @@ LAGraph_CFL_check_grammar_input(int64_t terms_count,    // Number of terminal sy
 
         // [Variable -> A B]
         if (is_rule_bin) {
-            if (rule.prod_A < -1 || rule.prod_A >= nonterms_count || rule.prod_B < -1 ||
-                rule.prod_B >= nonterms_count) {
+            if (rule.prod_A < -1 || (GrB_Index) rule.prod_A >= nonterms_count ||
+                rule.prod_B < -1 || (GrB_Index) rule.prod_B >= nonterms_count) {
                 ADD_INDEX_TO_ERROR_RULE(nonterm_err, i);
             }
             continue;
@@ -132,7 +132,7 @@ LAGraph_CFL_check_grammar_input(int64_t terms_count,    // Number of terminal sy
 
 GrB_Info LAGraph_CFL_check_graph_input(
     const GrB_Matrix *adj_matrices, // Adjacency matrix array for terminals
-    int64_t terms_count,            //  Number of terminal symbols
+    GrB_Index terms_count,            //  Number of terminal symbols
     char *msg                       // Message string for error reporting
 ) {
     LG_CLEAR_MSG;
@@ -142,7 +142,7 @@ GrB_Info LAGraph_CFL_check_graph_input(
 
     // Find null adjacency matrices
     bool found_null = false;
-    for (int64_t i = 0; i < terms_count; i++) {
+    for (GrB_Index i = 0; i < terms_count; i++) {
         if (adj_matrices[i] != NULL)
             continue;
 
@@ -168,9 +168,9 @@ GrB_Info LAGraph_CFL_check_graph_input(
 // LAGraph_CFL_check_grammar_input for details
 GrB_Info LAGraph_CFL_check_base_inputs(
     const GrB_Matrix *adj_matrices, // Adjacency matrix array for terminals
-    int64_t terms_count,            //  Number of terminal symbols
-    int64_t nonterms_count,         // Number of non-terminal symbols
-    int64_t rules_count,            // Number of rules in the grammar
+    GrB_Index terms_count,            //  Number of terminal symbols
+    GrB_Index nonterms_count,         // Number of non-terminal symbols
+    GrB_Index rules_count,            // Number of rules in the grammar
     const LAGraph_rule_WCNF *rules, // Array of rules
     char *msg                       // Message string for error reporting
 ) {

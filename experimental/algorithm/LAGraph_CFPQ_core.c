@@ -28,7 +28,7 @@
 #define LG_FREE_ALL                                                                      \
     {                                                                                    \
         if (nonterm_matrices != NULL) {                                                  \
-            for (int64_t i = 0; i < nonterms_count; i++) {                               \
+            for (GrB_Index i = 0; i < nonterms_count; i++) {                               \
                 GrB_free(&nonterm_matrices[i]);                                          \
             }                                                                            \
         }                                                                                \
@@ -49,14 +49,14 @@
 GrB_Info LAGraph_CFL_cfpq_setup_seeded(
     GrB_Matrix *nonterm_matrices,
     bool *t_empty_flags,
-    size_t *eps_rules, size_t *eps_rules_count,
-    size_t *term_rules, size_t *term_rules_count,
-    size_t *bin_rules, size_t *bin_rules_count,
+    GrB_Index *eps_rules, GrB_Index *eps_rules_count,
+    GrB_Index *term_rules, GrB_Index *term_rules_count,
+    GrB_Index *bin_rules, GrB_Index *bin_rules_count,
     const GrB_Matrix *adj_matrices,
-    int64_t terms_count,
-    int64_t nonterms_count,
+    GrB_Index terms_count,
+    GrB_Index nonterms_count,
     const LAGraph_rule_WCNF *rules,
-    int64_t rules_count,
+    GrB_Index rules_count,
     const CFL_Semiring *semiring,
     char *msg)
 {
@@ -93,7 +93,7 @@ GrB_Info LAGraph_CFL_cfpq_setup_seeded(
     SETUP_TRY(GrB_Matrix_ncols(&n, adj_matrices[0]));
 
     // Create nonterms matrices
-    for (int64_t i = 0; i < nonterms_count; i++) {
+    for (GrB_Index i = 0; i < nonterms_count; i++) {
         SETUP_TRY(GrB_Matrix_new(&nonterm_matrices[i], semiring->type, n, n));
         t_empty_flags[i] = true;
     }
@@ -102,7 +102,7 @@ GrB_Info LAGraph_CFL_cfpq_setup_seeded(
                                bin_rules, bin_rules_count, rules, rules_count);
 
     // Rule [Variable -> term]
-    for (int64_t i = 0; i < *term_rules_count; i++) {
+    for (GrB_Index i = 0; i < *term_rules_count; i++) {
         LAGraph_rule_WCNF term_rule = rules[term_rules[i]];
         GrB_Index adj_matrix_nnz = 0;
         SETUP_TRY(GrB_Matrix_nvals(&adj_matrix_nnz, adj_matrices[term_rule.prod_A]));
@@ -133,7 +133,7 @@ GrB_Info LAGraph_CFL_cfpq_setup_seeded(
     GrB_free(&v_diag);
 
     // Rule [Variable -> eps]
-    for (int64_t i = 0; i < *eps_rules_count; i++) {
+    for (GrB_Index i = 0; i < *eps_rules_count; i++) {
         LAGraph_rule_WCNF eps_rule = rules[eps_rules[i]];
         GrB_BinaryOp acc_op = t_empty_flags[eps_rule.nonterm] ? GrB_NULL : semiring->add;
         GxB_eWiseUnion(nonterm_matrices[eps_rule.nonterm], GrB_NULL, acc_op,
@@ -197,10 +197,10 @@ GrB_Info LAGraph_CFPQ_core(
                                     // is an edge between nodes i and j with the label of
                                     // the terminal corresponding to index 't' (where t is
                                     // in the range [0, terms_count - 1]).
-    int64_t terms_count,            // The total number of terminal symbols in the CFG.
-    int64_t nonterms_count, // The total number of non-terminal symbols in the CFG.
+    GrB_Index terms_count,            // The total number of terminal symbols in the CFG.
+    GrB_Index nonterms_count, // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
-    int64_t rules_count,            // The total number of rules in the CFG.
+    GrB_Index rules_count,            // The total number of rules in the CFG.
     const CFL_Semiring *semiring,   // The algebraic structure that defines operations on
                                     // matrices for a specific problem
     char *msg                       // Message string for error reporting.
@@ -216,15 +216,15 @@ GrB_Info LAGraph_CFPQ_core(
     LG_CLEAR_MSG;
 
     // Arrays for processing rules
-    size_t *eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
-    size_t *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
-    size_t *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
+    GrB_Index *eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
+    GrB_Index *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
+    GrB_Index *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
 
     LG_TRY(LAGraph_Calloc((void **)&nonterm_matrices, nonterms_count, sizeof(GrB_Matrix), msg));
     LG_TRY(LAGraph_Calloc((void **)&t_empty_flags, nonterms_count, sizeof(bool), msg));
-    LG_TRY(LAGraph_Calloc((void **)&eps_rules, rules_count, sizeof(size_t), msg));
-    LG_TRY(LAGraph_Calloc((void **)&term_rules, rules_count, sizeof(size_t), msg));
-    LG_TRY(LAGraph_Calloc((void **)&bin_rules, rules_count, sizeof(size_t), msg));
+    LG_TRY(LAGraph_Calloc((void **)&eps_rules, rules_count, sizeof(GrB_Index), msg));
+    LG_TRY(LAGraph_Calloc((void **)&term_rules, rules_count, sizeof(GrB_Index), msg));
+    LG_TRY(LAGraph_Calloc((void **)&bin_rules, rules_count, sizeof(GrB_Index), msg));
 
     LG_TRY(LAGraph_CFL_check_base_inputs(adj_matrices, terms_count, nonterms_count,
                                          rules_count, rules, msg));
@@ -272,7 +272,7 @@ GrB_Info LAGraph_CFPQ_core(
     bool changed = true;
     while (changed) {
         changed = false;
-        for (int64_t i = 0; i < bin_rules_count; i++) {
+        for (GrB_Index i = 0; i < bin_rules_count; i++) {
             LAGraph_rule_WCNF bin_rule = rules[bin_rules[i]];
 
             // If one of matrices is empty then their product will be empty
@@ -298,7 +298,7 @@ GrB_Info LAGraph_CFPQ_core(
         }
     }
 
-    for (int64_t i = 0; i < nonterms_count; i++) {
+    for (GrB_Index i = 0; i < nonterms_count; i++) {
         outputs[i] = nonterm_matrices[i];
     }
 

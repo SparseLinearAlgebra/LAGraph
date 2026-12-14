@@ -179,11 +179,11 @@ GrB_Info LAGraph_CFL_reachability_adv(
                                     // Note: adj_matrices[N], where N is the index of a
                                     // nonterminal, must be initialized as an empty square
                                     // matrix of size symbols_amount.
-    size_t symbols_amount,          // Count of terminal and nonterminals
+    GrB_Index symbols_amount,          // Count of terminal and nonterminals
     const LAGraph_rule_EWCNF *rules, // The rules of the CFG.
                                      // Warning: now not ready for N -> A rules, where
                                      // is N and A are nonterminals.
-    size_t rules_count,              // The total number of rules in the CFG.
+    GrB_Index rules_count,              // The total number of rules in the CFG.
     char *msg,                       // Message string for error reporting.
     int8_t optimizations             // Optimizations flags
 ) {
@@ -199,24 +199,24 @@ GrB_Info LAGraph_CFL_reachability_adv(
     GrB_Matrix new_adj_matrix = NULL;
 
     // for OPT_BLOCK optimization
-    size_t new_symbols_amount = 0;
+    GrB_Index new_symbols_amount = 0;
     GrB_Matrix *new_adj_matrices = NULL;
     LAGraph_rule_EWCNF *new_rules = NULL;
-    size_t new_rules_count = 0;
+    GrB_Index new_rules_count = 0;
     CFL_Symbol *to_new_symbols_map = NULL;
 
     // Arrays for processing rules
-    size_t *eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
-    size_t *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
-    size_t *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
+    GrB_Index *eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
+    GrB_Index *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
+    GrB_Index *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
 
     // Symbols that appear in no rule never change, so the main loop skips them
     bool *used_symbols = NULL;
     // Only nonterminals (symbols on the left side of a rule) are given to the caller
     bool *nonterm_symbols = NULL;
     bool outputs_initialized = false;
-    size_t *active_symbols = NULL;
-    size_t active_symbols_count = 0;
+    GrB_Index *active_symbols = NULL;
+    GrB_Index active_symbols_count = 0;
 
     LG_CLEAR_MSG;
     size_t msg_len = 0; // For error formatting
@@ -307,9 +307,9 @@ GrB_Info LAGraph_CFL_reachability_adv(
     GRB_TRY(LAGraph_CFL_EWCNF_get_new_rules(rules, rules_count, to_new_symbols_map, new_symbols_amount,
                       &new_rules, &new_rules_count, msg, optimizations));
 
-    GRB_TRY(LAGraph_Calloc((void **)&eps_rules, new_rules_count, sizeof(size_t), msg));
-    GRB_TRY(LAGraph_Calloc((void **)&term_rules, new_rules_count, sizeof(size_t), msg));
-    GRB_TRY(LAGraph_Calloc((void **)&bin_rules, new_rules_count, sizeof(size_t), msg));
+    GRB_TRY(LAGraph_Calloc((void **)&eps_rules, new_rules_count, sizeof(GrB_Index), msg));
+    GRB_TRY(LAGraph_Calloc((void **)&term_rules, new_rules_count, sizeof(GrB_Index), msg));
+    GRB_TRY(LAGraph_Calloc((void **)&bin_rules, new_rules_count, sizeof(GrB_Index), msg));
 
     // Process rules
     for (size_t i = 0; i < new_rules_count; i++) {
@@ -330,7 +330,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
     // Collect symbols used by rules. An unused symbol is never read or written
     // by the algorithm, so its output is just a copy of its adjacency matrix.
     GRB_TRY(LAGraph_Calloc((void **)&used_symbols, new_symbols_amount, sizeof(bool), msg));
-    GRB_TRY(LAGraph_Calloc((void **)&active_symbols, new_symbols_amount, sizeof(size_t),
+    GRB_TRY(LAGraph_Calloc((void **)&active_symbols, new_symbols_amount, sizeof(GrB_Index),
                        msg));
     GRB_TRY(LAGraph_Calloc((void **)&nonterm_symbols, new_symbols_amount, sizeof(bool),
                        msg));

@@ -37,7 +37,7 @@ GrB_Info LAGraph_CFL_Kronecker_setup
     // In/out
     GrB_Matrix *outputs, // outputs[nt] is initialized for nt in [0, nt_count)
     // Out
-    int64_t *nt_count, // Number of nonterminals (rsm->nonterminal_count)
+    GrB_Index *nt_count, // Number of nonterminals (rsm->nonterminal_count)
     GrB_Index *g_dim, // Number of vertices of the graph
     GrB_Index *r_dim, // Number of RSM states (rsm->state_count)
     GrB_Index *kronecker_dim, // r_dim * g_dim
@@ -58,7 +58,7 @@ GrB_Info LAGraph_CFL_Kronecker_setup
                             // kronecker_dim x g_dim; allocated here
     // In
     const GrB_Matrix *adj_matrices, // Adjacency matrices of the terminals
-    int64_t terms_count, // Number of terminal symbols
+    GrB_Index terms_count, // Number of terminal symbols
     const RSM *rsm, // The RSM of the CFG
     char *msg // Message string for error reporting
 );

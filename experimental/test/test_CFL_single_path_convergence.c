@@ -353,13 +353,13 @@ static void run_random_trial(int trial)
                     int word[MAX_N];
                     for (size_t e = 0; e < p.len; e++) {
                         Edge ed = p.edges[e];
-                        TEST_CHECK(ed.label >= 0 && ed.label < terms);
+                        TEST_CHECK(ed.label < terms);
                         TEST_CHECK(ed.start < n && ed.end < n);
                         TEST_CHECK(adj[ed.label][ed.start][ed.end]);
                         if (e + 1 < p.len) {
                             contiguous = contiguous && (ed.end == p.edges[e + 1].start);
                         }
-                        word[e] = ed.label;
+                        word[e] = (int) ed.label;
                     }
                     contiguous = contiguous && (p.len == 0 || p.edges[p.len - 1].end == j);
                     TEST_CHECK(contiguous);

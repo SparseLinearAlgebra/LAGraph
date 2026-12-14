@@ -88,7 +88,7 @@ GrB_Info LAGraph_CFL_extract_single_path(
                       // Pass NULL to get paths from all vertices of the graph.
     GrB_Index *end,   // Destination vertex of a graph path.
                       // Pass NULL to get paths to all vertices of the graph.
-    int32_t nonterm,  // Non-terminal symbol to derive paths for.
+    GrB_Index nonterm,  // Non-terminal symbol to derive paths for.
     const GrB_Matrix *adj_matrices, // Array of adjacency matrices representing the graph.
                                     // The length of this array is equal to the count of
                                     // terminals (terms_count).
@@ -105,10 +105,10 @@ GrB_Info LAGraph_CFL_extract_single_path(
                               // only if there is a path from node i to node j whose edge
                               // labels form a word derivable from the non-terminal 'k' of
                               // the specified CFG.
-    int64_t terms_count,    // The total number of terminal symbols in the CFG.
-    int64_t nonterms_count, // The total number of non-terminal symbols in the CFG.
+    GrB_Index terms_count,    // The total number of terminal symbols in the CFG.
+    GrB_Index nonterms_count, // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
-    int64_t rules_count,            // The total number of rules in the CFG.
+    GrB_Index rules_count,            // The total number of rules in the CFG.
     char *msg                       // Message string for error reporting.
 ) {
     LG_CLEAR_MSG;
@@ -122,14 +122,14 @@ GrB_Info LAGraph_CFL_extract_single_path(
 
     LG_TRY(LAGraph_CFL_check_base_inputs(adj_matrices, terms_count, nonterms_count,
                                          rules_count, rules, msg));
-    LG_ASSERT_MSG(nonterm >= 0 && nonterm < nonterms_count, GrB_INVALID_VALUE,
+    LG_ASSERT_MSG(nonterm < nonterms_count, GrB_INVALID_VALUE,
                   "The start non-terminal must be in the range [0, nonterms_count).");
     LG_ASSERT_MSG(path_index_matrices != NULL, GrB_NULL_POINTER,
                   "The path_index_matrices array cannot be null.");
 
     // Find null path_index_matrices matrices
     bool found_null = false;
-    for (int64_t i = 0; i < nonterms_count; i++) {
+    for (GrB_Index i = 0; i < nonterms_count; i++) {
         if (path_index_matrices[i] != NULL)
             continue;
 

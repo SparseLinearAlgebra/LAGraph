@@ -83,7 +83,7 @@ char *path_to_str(Path path)
     {
         for (size_t i = 0; i < path.len; i++)
         {
-            sprintf(result_str + strlen(result_str), "%" PRIu64 "->(%" PRId32 ")->%" PRIu64 " ",
+            sprintf(result_str + strlen(result_str), "%" PRIu64 "->(%" PRIu64 ")->%" PRIu64 " ",
                     path.edges[i].start, path.edges[i].label, path.edges[i].end);
         }
     }

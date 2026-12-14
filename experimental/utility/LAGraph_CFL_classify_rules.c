@@ -40,17 +40,17 @@
 
 void LAGraph_CFL_classify_rules(
     // Output
-    size_t *eps_rules,  // Array of eps-rules
-    size_t *eps_count,  // Number of epsilon rules
-    size_t *term_rules, // Array of term-rules
-    size_t *term_count, // Number of terminal rules
-    size_t *bin_rules,  // Array of bin-rules
-    size_t *bin_count,  // Number of binary rules
+    GrB_Index *eps_rules,  // Array of eps-rules
+    GrB_Index *eps_count,  // Number of epsilon rules
+    GrB_Index *term_rules, // Array of term-rules
+    GrB_Index *term_count, // Number of terminal rules
+    GrB_Index *bin_rules,  // Array of bin-rules
+    GrB_Index *bin_count,  // Number of binary rules
     // Input
     const LAGraph_rule_WCNF *rules, // Array of all rules
-    int64_t rules_count             // Number of rules
+    GrB_Index rules_count             // Number of rules
 ) {
-    for (int64_t i = 0; i < rules_count; i++) {
+    for (GrB_Index i = 0; i < rules_count; i++) {
         LAGraph_rule_WCNF rule = rules[i];
 
         bool is_rule_eps = rule.prod_A == -1 && rule.prod_B == -1;

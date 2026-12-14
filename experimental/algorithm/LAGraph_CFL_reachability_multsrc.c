@@ -87,13 +87,11 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
                                     // the terminal corresponding to index 't' (where t is
                                     // in the range [0, terms_count - 1]).
     const GrB_Index *src,          // Array of source vertices
-    // TODO(count-types): migrate src_count/terms_count/nonterms_count to
-    // GrB_Index; see the "Count types" note in LAGraphX.h.
-    int32_t src_count,      // The total number of source vertices
-    int32_t terms_count,    // The total number of terminal symbols in the CFG.
-    int32_t nonterms_count, // The total number of non-terminal symbols in the CFG.
+    GrB_Index src_count,      // The total number of source vertices
+    GrB_Index terms_count,    // The total number of terminal symbols in the CFG.
+    GrB_Index nonterms_count, // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
-    size_t rules_count,             // The total number of rules in the CFG.
+    GrB_Index rules_count,             // The total number of rules in the CFG.
     char *msg                       // Message string for error reporting.
 ) {
     // Declare workspace and clear the msg string, if not NULL
@@ -112,9 +110,9 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     GrB_Index *nnzs_reach = NULL;
     GrB_Index *nnzs_src_reach_B = NULL;
     GrB_Index *nnzs_src_reach_C = NULL;
-    size_t *eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
-    size_t *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
-    size_t *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
+    GrB_Index *eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
+    GrB_Index *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
+    GrB_Index *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
     LG_CLEAR_MSG;
     GrB_Scalar true_scalar = NULL;
     GrB_Vector ones_vec = NULL;
@@ -136,7 +134,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     GRB_TRY(GrB_Matrix_nrows(&nrows, adj_matrices[0]));
     GRB_TRY(GrB_Matrix_ncols(&n, adj_matrices[0]));
     LG_ASSERT_MSG(nrows == n, GrB_INVALID_VALUE, "The adjacency matrices must be square.");
-    for (int32_t i = 1; i < terms_count; i++) {
+    for (GrB_Index i = 1; i < terms_count; i++) {
         GrB_Index r, c;
         GRB_TRY(GrB_Matrix_nrows(&r, adj_matrices[i]));
         GRB_TRY(GrB_Matrix_ncols(&c, adj_matrices[i]));
@@ -145,7 +143,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     }
 
     // Every source vertex must be in the graph
-    for (int32_t i = 0; i < src_count; i++) {
+    for (GrB_Index i = 0; i < src_count; i++) {
         LG_ASSERT_MSGF(src[i] < n, GrB_INVALID_VALUE,
                        "Source vertex %" PRIu64 " is out of range [0, %" PRIu64 ").", src[i],
                        n);
@@ -166,12 +164,12 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     LG_TRY(LAGraph_Calloc((void **)&nnzs_src_reach_C, nonterms_count, sizeof(GrB_Index), msg));
 
     // Create nonterms matrices
-    for (int32_t i = 0; i < nonterms_count; i++) {
+    for (GrB_Index i = 0; i < nonterms_count; i++) {
         GRB_TRY(GrB_Matrix_new(&reach_matrices[i], GrB_BOOL, n, n));
         GRB_TRY(GrB_Matrix_new(&src_reach_matrices[i], GrB_BOOL, n, n));
     }
 
-    for (int32_t i = 0; i < src_count; i++) {
+    for (GrB_Index i = 0; i < src_count; i++) {
         GRB_TRY(GrB_Matrix_setElement(src_reach_matrices[0], true, src[i], src[i]));
     }
 
@@ -181,9 +179,9 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     GRB_TRY(GrB_Vector_new(&a, GrB_BOOL, n));
     GRB_TRY(GrB_Matrix_new(&M, GrB_BOOL, n, n));
 
-    LG_TRY(LAGraph_Calloc((void **)&eps_rules, rules_count, sizeof(size_t), msg));
-    LG_TRY(LAGraph_Calloc((void **)&term_rules, rules_count, sizeof(size_t), msg));
-    LG_TRY(LAGraph_Calloc((void **)&bin_rules, rules_count, sizeof(size_t), msg));
+    LG_TRY(LAGraph_Calloc((void **)&eps_rules, rules_count, sizeof(GrB_Index), msg));
+    LG_TRY(LAGraph_Calloc((void **)&term_rules, rules_count, sizeof(GrB_Index), msg));
+    LG_TRY(LAGraph_Calloc((void **)&bin_rules, rules_count, sizeof(GrB_Index), msg));
 
     // The rules are already validated by LAGraph_CFL_check_base_inputs
     LAGraph_CFL_classify_rules(eps_rules, &eps_rules_count, term_rules, &term_rules_count,

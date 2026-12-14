@@ -42,7 +42,7 @@ void teardown(void) { LAGraph_Finalize(msg); }
 // The two Kronecker variants share one signature; index 0 is the multi-source
 // BFS variant, index 1 the incremental-closure variant.
 static GrB_Info (*kron_variants[2])(GrB_Matrix *, GrB_Matrix *, const GrB_Matrix *,
-                                    int64_t, const RSM *, char *) = {
+                                    GrB_Index, const RSM *, char *) = {
     LAGraph_CFL_AllPaths_Kronecker,
     LAGraph_CFL_AllPaths_Kronecker_incr,
 };

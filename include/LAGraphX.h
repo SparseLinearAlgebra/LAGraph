@@ -1021,7 +1021,7 @@ int LAGraph_SquareClustering
 //        LAGraph_CFL_single_path            one witness path per pair
 //        LAGraph_CFL_extract_single_path    materialize a witness path
 //      Input:  adj_matrices[t] per terminal t; WCNF rules;
-//              terms_count / nonterms_count / rules_count (int64_t).
+//              terms_count / nonterms_count / rules_count (GrB_Index).
 //      Output: outputs[k] per nonterminal k; handle array of size
 //              nonterms_count, allocated by the caller.
 //      Validation: shared validators (LAGraph_CFL_check_base_inputs).
@@ -1032,7 +1032,7 @@ int LAGraph_SquareClustering
 //        LAGraph_CFL_reachability_multsrc_adv
 //      Input:  adj_matrices[s] per symbol s (terminals and nonterminals
 //              share one numbering); EWCNF rules; symbols_amount /
-//              rules_count (size_t); int8_t optimization bitmask.
+//              rules_count (GrB_Index); int8_t optimization bitmask.
 //      Output: outputs[k] per symbol k; handle array of size symbols_amount,
 //              allocated by the caller; slots for symbols that are not
 //              nonterminals are NULL.
@@ -1049,7 +1049,7 @@ int LAGraph_SquareClustering
 //   4. Kronecker family (RSM struct, all-pairs):
 //        LAGraph_CFL_AllPaths_Kronecker
 //        LAGraph_CFL_AllPaths_Kronecker_incr
-//      Input:  RSM + adj_matrices[t] per terminal; terms_count (int64_t).
+//      Input:  RSM + adj_matrices[t] per terminal; terms_count (GrB_Index).
 //      Output: outputs[nt] per nonterminal + *M_intersect_out; handle array
 //              of size rsm->nonterminal_count, allocated by the caller.
 //      Validation: inline.
@@ -1106,11 +1106,13 @@ int LAGraph_SquareClustering
 //
 // Count types
 // ===========
-// Current state (historical): the WCNF family uses int64_t counts,
-// LAGraph_CFL_reachability_multsrc uses int32_t, the adv family uses size_t,
-// and the RSM/Kron families mix size_t and int64_t. The target convention
-// is GrB_Index for all counts; the migration is deferred to a follow-up
-// because it changes every public signature.
+// Every count and index in the CFL-r public API (terms_count,
+// nonterms_count, rules_count, symbols_amount, src_count, num_sources, and
+// the rule-classification arrays/counts) is GrB_Index, matching the
+// GraphBLAS dimension/index type that the adjacency matrices and output
+// arrays use. The only signed integers left in the API are the rule symbol
+// ids (LAGraph_rule_WCNF / LAGraph_rule_EWCNF nonterm/prod_A/prod_B), which
+// use -1 as a sentinel and therefore must stay signed.
 //
 // Error semantics
 // ===============
@@ -1183,21 +1185,21 @@ typedef struct
 typedef struct
 {
     GrB_Index start;
-    int32_t label;
+    GrB_Index label;
     GrB_Index end;
 } Edge;
 
 typedef struct
 {
     Edge *edges;
-    size_t len;
+    GrB_Index len;
 } Path;
 
 typedef struct
 {
     Path *paths;
-    size_t count;
-    size_t capacity;
+    GrB_Index count;
+    GrB_Index capacity;
 } PathArray;
 
 // Structure for storing single path information (element type of the
@@ -1234,10 +1236,10 @@ GrB_Info LAGraph_CFPQ_core
                                     // is an edge between nodes i and j with the label of
                                     // the terminal corresponding to index 't' (where t is
                                     // in the range [0, terms_count - 1]).
-    int64_t terms_count,            // The total number of terminal symbols in the CFG.
-    int64_t nonterms_count,         // The total number of non-terminal symbols in the CFG.
+    GrB_Index terms_count,            // The total number of terminal symbols in the CFG.
+    GrB_Index nonterms_count,         // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
-    int64_t rules_count,            // The total number of rules in the CFG.
+    GrB_Index rules_count,            // The total number of rules in the CFG.
     const CFL_Semiring *semiring,   // The algebraic structure that defines operations on matrices for a specific problem
     char *msg // Message string for error reporting.
 );
@@ -1251,7 +1253,7 @@ GrB_Info LAGraph_CFPQ_core
 //             (freed by LAGraph_CFL_AllPaths_free_outputs).
 typedef struct
 {
-    size_t n;
+    GrB_Index n;
     union
     {
         GrB_Index single_elem;
@@ -1285,10 +1287,10 @@ GrB_Info LAGraph_CFL_AllPaths(
                                     // is an edge between nodes i and j with the label of
                                     // the terminal corresponding to index 't' (where t is
                                     // in the range [0, terms_count - 1]).
-    int64_t terms_count,            // The total number of terminal symbols in the CFG.
-    int64_t nonterms_count,         // The total number of non-terminal symbols in the CFG.
+    GrB_Index terms_count,            // The total number of terminal symbols in the CFG.
+    GrB_Index nonterms_count,         // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
-    int64_t rules_count,            // The total number of rules in the CFG.
+    GrB_Index rules_count,            // The total number of rules in the CFG.
     char *msg,                      // Message string for error reporting.
     int8_t mode                     // mode = 0 - postprocessing(prefer), mode = 1 - CFPQ Core 
 );
@@ -1296,7 +1298,7 @@ GrB_Info LAGraph_CFL_AllPaths(
 // Free outputs and all_paths_ptr_t after you have finished working with the output matrices from LAGraph_CFL_AllPaths.
 GrB_Info LAGraph_CFL_AllPaths_free_outputs(
   GrB_Matrix* outputs,
-  int64_t nonterms_count,
+  GrB_Index nonterms_count,
   GrB_Type* all_paths_ptr_t
 );
 
@@ -1362,10 +1364,10 @@ GrB_Info LAGraph_CFL_single_path(
                                     // is an edge between nodes i and j with the label of
                                     // the terminal corresponding to index 't' (where t is
                                     // in the range [0, terms_count - 1]).
-    int64_t terms_count,            // The total number of terminal symbols in the CFG.
-    int64_t nonterms_count,         // The total number of non-terminal symbols in the CFG.
+    GrB_Index terms_count,            // The total number of terminal symbols in the CFG.
+    GrB_Index nonterms_count,         // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
-    int64_t rules_count,            // The total number of rules in the CFG.
+    GrB_Index rules_count,            // The total number of rules in the CFG.
     char *msg                       // Message string for error reporting.
 );
 
@@ -1426,7 +1428,7 @@ GrB_Info LAGraph_CFL_extract_single_path(
                                            // Pass NULL to get paths from all vertices of the graph.
     GrB_Index *end,                        // Destination vertex of a graph path.
                                            // Pass NULL to get paths to all vertices of the graph.
-    int32_t nonterm,                       // Non-terminal symbol to derive paths for.
+    GrB_Index nonterm,                       // Non-terminal symbol to derive paths for.
     const GrB_Matrix *adj_matrices,        // Array of adjacency matrices representing the graph.
                                            // The length of this array is equal to the count of
                                            // terminals (terms_count).
@@ -1440,10 +1442,10 @@ GrB_Info LAGraph_CFL_extract_single_path(
                                            // outputs[k]: (i, j) contains a PathIndex structure if and only if there is a path
                                            // from node i to node j whose edge labels form a word
                                            // derivable from the non-terminal 'k' of the specified CFG.
-    int64_t terms_count,                   // The total number of terminal symbols in the CFG.
-    int64_t nonterms_count,                // The total number of non-terminal symbols in the CFG.
+    GrB_Index terms_count,                   // The total number of terminal symbols in the CFG.
+    GrB_Index nonterms_count,                // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules,        // The rules of the CFG.
-    int64_t rules_count,                   // The total number of rules in the CFG.
+    GrB_Index rules_count,                   // The total number of rules in the CFG.
     char *msg                              // Message string for error reporting.
 );
 
@@ -1458,7 +1460,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
     // Input
     GrB_Index start,                       // Source vertex of a graph path.
     GrB_Index end,                         // Destination vertex of a graph path.
-    int32_t nonterm,                       // Non-terminal symbol to derive paths for.
+    GrB_Index nonterm,                       // Non-terminal symbol to derive paths for.
     const GrB_Matrix *adj_matrices,        // Array of adjacency matrices representing the graph.
                                            // The length of this array is equal to the count of
                                            // terminals (terms_count).
@@ -1472,10 +1474,10 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
                                            // outputs[k]: (i, j) contains a PathIndex structure if and only if there is a path
                                            // from node i to node j whose edge labels form a word
                                            // derivable from the non-terminal 'k' of the specified CFG.
-    int64_t terms_count,                   // The total number of terminal symbols in the CFG.
-    int64_t nonterms_count,                // The total number of non-terminal symbols in the CFG.
+    GrB_Index terms_count,                   // The total number of terminal symbols in the CFG.
+    GrB_Index nonterms_count,                // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules,        // The rules of the CFG.
-    int64_t rules_count,                   // The total number of rules in the CFG.
+    GrB_Index rules_count,                   // The total number of rules in the CFG.
     char *msg                              // Message string for error reporting.
 );
 
@@ -1493,15 +1495,15 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
 
 void LAGraph_CFL_classify_rules(
     // Output
-    size_t *eps_rules,  // Array of eps-rules
-    size_t *eps_count,  // Number of epsilon rules
-    size_t *term_rules, // Array of term-rules
-    size_t *term_count, // Number of terminal rules
-    size_t *bin_rules,  // Array of bin-rules
-    size_t *bin_count,  // Number of binary rules
+    GrB_Index *eps_rules,  // Array of eps-rules
+    GrB_Index *eps_count,  // Number of epsilon rules
+    GrB_Index *term_rules, // Array of term-rules
+    GrB_Index *term_count, // Number of terminal rules
+    GrB_Index *bin_rules,  // Array of bin-rules
+    GrB_Index *bin_count,  // Number of binary rules
     // Input
     const LAGraph_rule_WCNF *rules, // Array of all rules
-    int64_t rules_count             // Number of rules
+    GrB_Index rules_count             // Number of rules
 );
 
 #define ADD_TO_MSG(msg_len, ...)                                      \
@@ -1531,9 +1533,9 @@ void LAGraph_CFL_classify_rules(
 // returns the corresponding GrB_Info
 
 GrB_Info LAGraph_CFL_check_grammar_input(
-    int64_t terms_count,            // Number of terminal symbols
-    int64_t nonterms_count,         // Number of non-terminal symbols
-    int64_t rules_count,            // Number of rules in the grammar
+    GrB_Index terms_count,            // Number of terminal symbols
+    GrB_Index nonterms_count,         // Number of non-terminal symbols
+    GrB_Index rules_count,            // Number of rules in the grammar
     const LAGraph_rule_WCNF *rules, // Array of rules
     char *msg                       // Message string for error reporting
 );
@@ -1549,7 +1551,7 @@ GrB_Info LAGraph_CFL_check_grammar_input(
 
 GrB_Info LAGraph_CFL_check_graph_input(
     const GrB_Matrix *adj_matrices, // Adjacency matrix array for terminals
-    int64_t terms_count,            // Number of terminal symbols
+    GrB_Index terms_count,            // Number of terminal symbols
     char *msg                       // Message string for error reporting
 );
 
@@ -1558,9 +1560,9 @@ GrB_Info LAGraph_CFL_check_graph_input(
 // See LAGraph_CFL_check_graph_input and LAGraph_CFL_check_grammar_input for details
 GrB_Info LAGraph_CFL_check_base_inputs(
     const GrB_Matrix *adj_matrices, // Adjacency matrix array for terminals
-    int64_t terms_count,            // Number of terminal symbols
-    int64_t nonterms_count,         // Number of non-terminal symbols
-    int64_t rules_count,            // Number of rules in the grammar
+    GrB_Index terms_count,            // Number of terminal symbols
+    GrB_Index nonterms_count,         // Number of non-terminal symbols
+    GrB_Index rules_count,            // Number of rules in the grammar
     const LAGraph_rule_WCNF *rules, // Array of rules
     char *msg                       // Message string for error reporting
 );
@@ -1612,7 +1614,7 @@ typedef struct
 //   msg: (input/output) error message buffer of LAGRAPH_MSG_LEN bytes.
 LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFPQ_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *graph_term,
-                          const GrB_Index *sources, size_t num_sources, GrB_Index V,
+                          const GrB_Index *sources, GrB_Index num_sources, GrB_Index V,
                           bool batch_terminal_transitions, char *msg);
 
 // LAGraph_CFPQ_RSM_blocked: alternative (blocked) implementation of the same
@@ -1624,7 +1626,7 @@ GrB_Info LAGraph_CFPQ_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matri
 // there is no batch_terminal_transitions hint.
 GrB_Info LAGraph_CFPQ_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
                                   const GrB_Matrix *graph_term, const GrB_Index *sources,
-                                  size_t num_sources, GrB_Index V, char *msg);
+                                  GrB_Index num_sources, GrB_Index V, char *msg);
 
 // LAGraph_CFL_AllPaths_Kronecker: All-Pairs CFL Reachability via the
 // Kronecker Product of the RSM and the Graph
@@ -1650,7 +1652,7 @@ GrB_Info LAGraph_CFPQ_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
 //   msg: (input/output) error message buffer of LAGRAPH_MSG_LEN bytes.
 GrB_Info LAGraph_CFL_AllPaths_Kronecker(GrB_Matrix *M_intersect_out, GrB_Matrix *outputs,
                                         const GrB_Matrix *adj_matrices,
-                                        int64_t terms_count, const RSM *rsm, char *msg);
+                                        GrB_Index terms_count, const RSM *rsm, char *msg);
 
 // LAGraph_CFL_AllPaths_Kronecker_incr: incremental variant of
 // LAGraph_CFL_AllPaths_Kronecker.
@@ -1660,7 +1662,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker(GrB_Matrix *M_intersect_out, GrB_Matrix 
 // the output contract are identical to LAGraph_CFL_AllPaths_Kronecker.
 GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr(GrB_Matrix *M_intersect_out, GrB_Matrix *outputs,
                                              const GrB_Matrix *adj_matrices,
-                                             int64_t terms_count, const RSM *rsm, char *msg);
+                                             GrB_Index terms_count, const RSM *rsm, char *msg);
 
 // LAGraph_CFL_reachability_multsrc: Multiple-Source Context-Free Language Reachability
 // Matrix-Based Algorithm
@@ -1689,11 +1691,11 @@ GrB_Info LAGraph_CFL_reachability_multsrc
                                     // the terminal corresponding to index 't' (where t is
                                     // in the range [0, terms_count - 1]).
     const GrB_Index *src,          // Array of source vertices
-    int32_t src_count,              // The total number of source vertices
-    int32_t terms_count,            // The total number of terminal symbols in the CFG.
-    int32_t nonterms_count,         // The total number of non-terminal symbols in the CFG.
+    GrB_Index src_count,              // The total number of source vertices
+    GrB_Index terms_count,            // The total number of terminal symbols in the CFG.
+    GrB_Index nonterms_count,         // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
-    size_t rules_count,             // The total number of rules in the CFG.
+    GrB_Index rules_count,             // The total number of rules in the CFG.
     char *msg                       // Message string for error reporting.
 );
 
@@ -1783,7 +1785,7 @@ enum {
     int32_t nonterm;       // LHS nonterminal symbol id
     int32_t prod_A;        // first RHS symbol id or -1
     int32_t prod_B;        // second RHS symbol id or -1
-    uint32_t indexed_count; // Number of indexed rules (zero if not indexed)
+    GrB_Index indexed_count; // Number of indexed rules (zero if not indexed)
     uint8_t indexed;        // Bitmask of indexed symbols
 } LAGraph_rule_EWCNF;
 
@@ -1847,10 +1849,10 @@ GrB_Info LAGraph_CFL_reachability
                                     // is an edge between nodes i and j with the label of
                                     // the terminal corresponding to index 't' (where t is
                                     // in the range [0, terms_count - 1]).
-    int64_t terms_count,            // The total number of terminal symbols in the CFG.
-    int64_t nonterms_count,         // The total number of non-terminal symbols in the CFG.
+    GrB_Index terms_count,            // The total number of terminal symbols in the CFG.
+    GrB_Index nonterms_count,         // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
-    int64_t rules_count,            // The total number of rules in the CFG.
+    GrB_Index rules_count,            // The total number of rules in the CFG.
     char *msg                       // Message string for error reporting.
 ) ;
 
@@ -1932,11 +1934,11 @@ GrB_Info LAGraph_CFL_reachability_adv
                                     // Note: adj_matrices[N], where N is the index of a
                                     // nonterminal, must be initialized as an empty square
                                     // matrix of size symbols_amount.
-    size_t symbols_amount,          // Count of terminal and nonterminals
+    GrB_Index symbols_amount,          // Count of terminal and nonterminals
     const LAGraph_rule_EWCNF *rules, // The rules of the CFG.
                                      // Warning: now not ready for N -> A rules, where
                                      // N and A are nonterminals.
-    size_t rules_count,              // The total number of rules in the CFG.
+    GrB_Index rules_count,              // The total number of rules in the CFG.
     char *msg,                       // Message string for error reporting.
     int8_t optimizations             // Optimizations flags
 ) ;
@@ -1973,9 +1975,9 @@ GrB_Info LAGraph_CFL_AllPaths_adv(
     GrB_Matrix *outputs,
     GrB_Type *all_paths_ptr_t,
     const GrB_Matrix *adj_matrices,
-    size_t symbols_amount,
+    GrB_Index symbols_amount,
     const LAGraph_rule_EWCNF *rules,
-    size_t rules_count,
+    GrB_Index rules_count,
     char *msg,
     int8_t optimizations
 );
@@ -1987,7 +1989,7 @@ GrB_Info LAGraph_CFL_AllPaths_adv(
 // NULL after the call.
 GrB_Info LAGraph_CFL_AllPaths_adv_free_outputs(
   GrB_Matrix* outputs,
-  size_t symbols_amount,
+  GrB_Index symbols_amount,
   GrB_Type* all_paths_ptr_t
 );
 // `LAGraph_CFL_reachability_multsrc_adv`: Optimized Multiple-Source Context-Free
@@ -2055,10 +2057,10 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
                                     // the terminal corresponding to index 't' (where t is
                                     // in the range [0, symbols_amount - 1]).
     const GrB_Index *src,           // Array of source vertices
-    size_t src_count,                // The total number of source vertices
-    size_t symbols_amount,           // The total number of terminals and nonterminals
+    GrB_Index src_count,                // The total number of source vertices
+    GrB_Index symbols_amount,           // The total number of terminals and nonterminals
     const LAGraph_rule_EWCNF *rules, // The rules of the CFG.
-    size_t rules_count,              // The total number of rules in the CFG.
+    GrB_Index rules_count,              // The total number of rules in the CFG.
     char *msg,                       // Message string for error reporting.
     int8_t opt_mask                  // Optimizations mask
 );

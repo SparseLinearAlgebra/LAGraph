@@ -89,10 +89,10 @@ GrB_Info LAGraph_CFL_reachability(
                                     // is an edge between nodes i and j with the label of
                                     // the terminal corresponding to index 't' (where t is
                                     // in the range [0, terms_count - 1]).
-    int64_t terms_count,            // The total number of terminal symbols in the CFG.
-    int64_t nonterms_count, // The total number of non-terminal symbols in the CFG.
+    GrB_Index terms_count,            // The total number of terminal symbols in the CFG.
+    GrB_Index nonterms_count, // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
-    int64_t rules_count,            // The total number of rules in the CFG.
+    GrB_Index rules_count,            // The total number of rules in the CFG.
     char *msg                       // Message string for error reporting.
 ) {
     GrB_Scalar false_scalar;
