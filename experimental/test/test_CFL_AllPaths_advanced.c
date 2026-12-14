@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph/experimental/test/test_CFL_AllPaths_adv.c: test cases for the
+// LAGraph/experimental/test/test_CFL_AllPaths_advanced.c: test cases for the
 // optimized all-pairs CFL path information algorithm (EWCNF)
 //------------------------------------------------------------------------------
 //
@@ -11,7 +11,7 @@
 
 //------------------------------------------------------------------------------
 //
-// LAGraph_CFL_AllPaths_adv computes, for every symbol of an EWCNF grammar,
+// LAGraph_CFL_AllPaths_advanced computes, for every symbol of an EWCNF grammar,
 // the matrix whose (i, j) element is an AllPathsElem listing the middle
 // vertices of the witness paths from i to j labeled by a word derivable from
 // the symbol. The correctness tests below anchor the result three ways:
@@ -183,9 +183,9 @@ static void check_udt_positions(const char *name, GrB_Matrix M,
 }
 
 //------------------------------------------------------------------------------
-// Run LAGraph_CFL_AllPaths_adv on the given grammar/graph and return the
+// Run LAGraph_CFL_AllPaths_advanced on the given grammar/graph and return the
 // outputs (plus the element type); the caller frees them via
-// LAGraph_CFL_AllPaths_adv_free_outputs.
+// LAGraph_CFL_AllPaths_advanced_free_outputs.
 //------------------------------------------------------------------------------
 static GrB_Info run_allpaths_adv(const LG_CFL_grammar_ewcnf *grammar,
                                  const GrB_Matrix *adj_matrices,
@@ -195,7 +195,7 @@ static GrB_Info run_allpaths_adv(const LG_CFL_grammar_ewcnf *grammar,
     *outputs = NULL;
     OK(LAGraph_Calloc((void **)outputs, grammar->symbols_amount,
                       sizeof(GrB_Matrix), msg));
-    return LAGraph_CFL_AllPaths_adv(*outputs, all_paths_t, adj_matrices,
+    return LAGraph_CFL_AllPaths_advanced(*outputs, all_paths_t, adj_matrices,
                                     grammar->symbols_amount, grammar->rules,
                                     grammar->rules_count, mask, msg);
 }
@@ -214,7 +214,7 @@ static GrB_Info run_allpaths_adv(const LG_CFL_grammar_ewcnf *grammar,
 //   B(1,2) = {INDEX_MAX}  B -> b is a terminal rule (no middle vertex)
 //   C is empty; the terminal slots (4, 5) stay empty.
 //------------------------------------------------------------------------------
-void test_CFL_AllPaths_adv_hand_computed(void)
+void test_CFL_AllPaths_advanced_hand_computed(void)
 {
 #if LAGRAPH_SUITESPARSE
     setup();
@@ -280,7 +280,7 @@ void test_CFL_AllPaths_adv_hand_computed(void)
         }
     }
 
-    OK(LAGraph_CFL_AllPaths_adv_free_outputs(outputs, symbols_amount,
+    OK(LAGraph_CFL_AllPaths_advanced_free_outputs(outputs, symbols_amount,
                                              &all_paths_t));
     outputs = NULL;
     all_paths_t = NULL;
@@ -290,14 +290,14 @@ void test_CFL_AllPaths_adv_hand_computed(void)
 }
 
 //------------------------------------------------------------------------------
-// Differential: the EWCNF-based LAGraph_CFL_AllPaths_adv must agree with the
+// Differential: the EWCNF-based LAGraph_CFL_AllPaths_advanced must agree with the
 // independent WCNF-based LAGraph_CFL_AllPaths (mode 0) on the same aSb
 // grammar, for every nonterminal, on several graphs.
 //
 // Symbol correspondence: WCNF nonterminal k <-> EWCNF symbol k (the aSb
 // EWCNF grammar is nonterminals-first: S=0, A=1, B=2, C=3, a=4, b=5).
 //------------------------------------------------------------------------------
-void test_CFL_AllPaths_adv_differential(void)
+void test_CFL_AllPaths_advanced_differential(void)
 {
 #if LAGRAPH_SUITESPARSE
     setup();
@@ -353,7 +353,7 @@ void test_CFL_AllPaths_adv_differential(void)
                                              &ref_type));
         ref = NULL;
         ref_type = NULL;
-        OK(LAGraph_CFL_AllPaths_adv_free_outputs(adv, symbols_amount,
+        OK(LAGraph_CFL_AllPaths_advanced_free_outputs(adv, symbols_amount,
                                                  &adv_type));
         adv = NULL;
         adv_type = NULL;
@@ -369,7 +369,7 @@ void test_CFL_AllPaths_adv_differential(void)
 // implementation hints; the result must be identical for every mask. Run the
 // query with all 16 masks and compare each result against the mask-0 result.
 //------------------------------------------------------------------------------
-void test_CFL_AllPaths_adv_mask_invariance(void)
+void test_CFL_AllPaths_advanced_mask_invariance(void)
 {
 #if LAGRAPH_SUITESPARSE
     setup();
@@ -410,14 +410,14 @@ void test_CFL_AllPaths_adv_mask_invariance(void)
                     check_allpaths_equal(name, ref[s], adv[s]);
                 }
             }
-            OK(LAGraph_CFL_AllPaths_adv_free_outputs(adv, symbols_amount,
+            OK(LAGraph_CFL_AllPaths_advanced_free_outputs(adv, symbols_amount,
                                                      &adv_type));
             adv = NULL;
             adv_type = NULL;
         }
     }
 
-    OK(LAGraph_CFL_AllPaths_adv_free_outputs(ref, symbols_amount, &ref_type));
+    OK(LAGraph_CFL_AllPaths_advanced_free_outputs(ref, symbols_amount, &ref_type));
     ref = NULL;
     ref_type = NULL;
     LG_CFL_free_adj_matrices(adj_matrices, (int32_t)symbols_amount);
@@ -434,7 +434,7 @@ void test_CFL_AllPaths_adv_mask_invariance(void)
 // the WCNF-based multi-witness test (LG_CFL_MULTI_WITNESS_S_EXPECTED), which
 // also anchors the adv result against the independent WCNF implementation.
 //------------------------------------------------------------------------------
-void test_CFL_AllPaths_adv_multi_witness(void)
+void test_CFL_AllPaths_advanced_multi_witness(void)
 {
 #if LAGRAPH_SUITESPARSE
     setup();
@@ -462,7 +462,7 @@ void test_CFL_AllPaths_adv_multi_witness(void)
         TEST_MSG("multi_witness: %s", msg);
     }
 
-    OK(LAGraph_CFL_AllPaths_adv_free_outputs(outputs, symbols_amount,
+    OK(LAGraph_CFL_AllPaths_advanced_free_outputs(outputs, symbols_amount,
                                              &all_paths_t));
     outputs = NULL;
     all_paths_t = NULL;
@@ -480,7 +480,7 @@ void test_CFL_AllPaths_adv_multi_witness(void)
 // the WCNF-based Post_cycle expectation) and differentially against the
 // independent WCNF-based LAGraph_CFL_AllPaths (mode 0).
 //------------------------------------------------------------------------------
-void test_CFL_AllPaths_adv_eps(void)
+void test_CFL_AllPaths_advanced_eps(void)
 {
 #if LAGRAPH_SUITESPARSE
     setup();
@@ -529,7 +529,7 @@ void test_CFL_AllPaths_adv_eps(void)
     OK(LAGraph_CFL_AllPaths_free_outputs(ref, wcnf->nonterms_count, &ref_type));
     ref = NULL;
     ref_type = NULL;
-    OK(LAGraph_CFL_AllPaths_adv_free_outputs(adv, symbols_amount, &adv_type));
+    OK(LAGraph_CFL_AllPaths_advanced_free_outputs(adv, symbols_amount, &adv_type));
     adv = NULL;
     adv_type = NULL;
     LG_CFL_free_adj_matrices(adj, (int32_t)symbols_amount);
@@ -546,7 +546,7 @@ void test_CFL_AllPaths_adv_eps(void)
 //   S(0,2) = {1,3}, A_1(0,1) = {INDEX_MAX}, A_2(0,3) = {INDEX_MAX},
 //   all other symbols empty.
 //------------------------------------------------------------------------------
-void test_CFL_AllPaths_adv_indexed(void)
+void test_CFL_AllPaths_advanced_indexed(void)
 {
 #if LAGRAPH_SUITESPARSE
     setup();
@@ -587,7 +587,7 @@ void test_CFL_AllPaths_adv_indexed(void)
         }
     }
 
-    OK(LAGraph_CFL_AllPaths_adv_free_outputs(outputs, symbols_amount,
+    OK(LAGraph_CFL_AllPaths_advanced_free_outputs(outputs, symbols_amount,
                                              &all_paths_t));
     outputs = NULL;
     all_paths_t = NULL;
@@ -614,7 +614,7 @@ void test_CFL_AllPaths_adv_indexed(void)
 // bottom value, so A(0,1) was lost.
 //------------------------------------------------------------------------------
 
-void test_CFL_AllPaths_adv_two_terminal_rules(void)
+void test_CFL_AllPaths_advanced_two_terminal_rules(void)
 {
 #if LAGRAPH_SUITESPARSE
     setup();
@@ -634,7 +634,7 @@ void test_CFL_AllPaths_adv_two_terminal_rules(void)
     OK(LAGraph_Calloc((void **)&outputs, symbols_amount, sizeof(GrB_Matrix),
                       msg));
 
-    GrB_Info info = LAGraph_CFL_AllPaths_adv(outputs, &all_paths_t, adj_matrices,
+    GrB_Info info = LAGraph_CFL_AllPaths_advanced(outputs, &all_paths_t, adj_matrices,
                                              symbols_amount, grammar->rules,
                                              grammar->rules_count, 0, msg);
     TEST_CHECK(info == GrB_SUCCESS);
@@ -677,7 +677,7 @@ void test_CFL_AllPaths_adv_two_terminal_rules(void)
     }
 
     // Frees the element arrays, the matrices, the handle array, and the type.
-    OK(LAGraph_CFL_AllPaths_adv_free_outputs(outputs, symbols_amount, &all_paths_t));
+    OK(LAGraph_CFL_AllPaths_advanced_free_outputs(outputs, symbols_amount, &all_paths_t));
     outputs = NULL;
     all_paths_t = NULL;
     LG_CFL_free_adj_matrices(adj_matrices, (int32_t)symbols_amount);
@@ -690,7 +690,7 @@ void test_CFL_AllPaths_adv_two_terminal_rules(void)
 // populated array): they are skipped, the handle array is released, and a
 // NULL element type is a no-op.
 //------------------------------------------------------------------------------
-void test_CFL_AllPaths_adv_free_null_slot(void)
+void test_CFL_AllPaths_advanced_free_null_slot(void)
 {
 #if LAGRAPH_SUITESPARSE
     setup();
@@ -698,7 +698,7 @@ void test_CFL_AllPaths_adv_free_null_slot(void)
     OK(LAGraph_Calloc((void **)&outputs, 2, sizeof(GrB_Matrix), msg));
     GrB_Type all_paths_t = NULL;
 
-    GrB_Info info = LAGraph_CFL_AllPaths_adv_free_outputs(outputs, 2,
+    GrB_Info info = LAGraph_CFL_AllPaths_advanced_free_outputs(outputs, 2,
                                                           &all_paths_t);
     TEST_CHECK(info == GrB_SUCCESS);
     TEST_MSG("free_outputs with NULL slots failed: %s", msg);
@@ -710,13 +710,13 @@ void test_CFL_AllPaths_adv_free_null_slot(void)
 }
 
 TEST_LIST = {
-    {"CFL_AllPaths_adv_hand_computed", test_CFL_AllPaths_adv_hand_computed},
-    {"CFL_AllPaths_adv_differential", test_CFL_AllPaths_adv_differential},
-    {"CFL_AllPaths_adv_mask_invariance", test_CFL_AllPaths_adv_mask_invariance},
-    {"CFL_AllPaths_adv_multi_witness", test_CFL_AllPaths_adv_multi_witness},
-    {"CFL_AllPaths_adv_eps", test_CFL_AllPaths_adv_eps},
-    {"CFL_AllPaths_adv_indexed", test_CFL_AllPaths_adv_indexed},
-    {"CFL_AllPaths_adv_two_terminal_rules",
-     test_CFL_AllPaths_adv_two_terminal_rules},
-    {"CFL_AllPaths_adv_free_null_slot", test_CFL_AllPaths_adv_free_null_slot},
+    {"CFL_AllPaths_advanced_hand_computed", test_CFL_AllPaths_advanced_hand_computed},
+    {"CFL_AllPaths_advanced_differential", test_CFL_AllPaths_advanced_differential},
+    {"CFL_AllPaths_advanced_mask_invariance", test_CFL_AllPaths_advanced_mask_invariance},
+    {"CFL_AllPaths_advanced_multi_witness", test_CFL_AllPaths_advanced_multi_witness},
+    {"CFL_AllPaths_advanced_eps", test_CFL_AllPaths_advanced_eps},
+    {"CFL_AllPaths_advanced_indexed", test_CFL_AllPaths_advanced_indexed},
+    {"CFL_AllPaths_advanced_two_terminal_rules",
+     test_CFL_AllPaths_advanced_two_terminal_rules},
+    {"CFL_AllPaths_advanced_free_null_slot", test_CFL_AllPaths_advanced_free_null_slot},
     {NULL, NULL}};

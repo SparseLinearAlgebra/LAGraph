@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph/experimental/test/test_CFL_reachability_multsrc.c: test cases for
+// LAGraph/experimental/test/test_CFL_reachability_multsrc_advanced.c: test cases for
 // Multiple-Source Context-Free Language Reachability Matrix-Based Algorithm
 //------------------------------------------------------------------------------
 //
@@ -28,7 +28,7 @@
 #define MAX_MASK 0b1111
 
 #define run_algorithm(optimizations)                                                                  \
-    LAGraph_CFL_reachability_multsrc_adv(&output, adj_matrices, src, src_count,              \
+    LAGraph_CFL_reachability_multsrc_advanced(&output, adj_matrices, src, src_count,              \
         grammar.terms_count + grammar.nonterms_count, grammar.rules, grammar.rules_count, \
         optimizations, msg)
 
@@ -976,7 +976,7 @@ void test_CFL_reachability_null_params(void) {
 
     #undef run_algorithm
     #define run_algorithm(optimizations)                                                                  \
-    LAGraph_CFL_reachability_multsrc_adv(NULL, adj_matrices, src, src_count,              \
+    LAGraph_CFL_reachability_multsrc_advanced(NULL, adj_matrices, src, src_count,              \
         grammar.terms_count + grammar.nonterms_count, grammar.rules, grammar.rules_count, \
         optimizations, msg)
     check_error(0, GrB_NULL_POINTER);
@@ -987,7 +987,7 @@ void test_CFL_reachability_null_params(void) {
 
 #undef run_algorithm
 #define run_algorithm(optimizations)                                                                  \
-    LAGraph_CFL_reachability_multsrc_adv(&output, adj_matrices, src, src_count,              \
+    LAGraph_CFL_reachability_multsrc_advanced(&output, adj_matrices, src, src_count,              \
         grammar.terms_count + grammar.nonterms_count, grammar.rules, grammar.rules_count, \
         optimizations, msg)
 

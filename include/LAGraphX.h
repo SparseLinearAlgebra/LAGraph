@@ -1028,8 +1028,8 @@ int LAGraph_SquareClustering
 //
 //   2. EWCNF "adv" family (LAGraph_rule_EWCNF rules, optimized matrix layer):
 //        LAGraph_CFL_reachability_adv
-//        LAGraph_CFL_AllPaths_adv
-//        LAGraph_CFL_reachability_multsrc_adv
+//        LAGraph_CFL_AllPaths_advanced
+//        LAGraph_CFL_reachability_multsrc_advanced
 //      Input:  adj_matrices[s] per symbol s (terminals and nonterminals
 //              share one numbering); EWCNF rules; symbols_amount /
 //              rules_count (GrB_Index); int8_t optimization bitmask.
@@ -1093,7 +1093,7 @@ int LAGraph_SquareClustering
 // Free helpers
 // ============
 //   LAGraph_CFL_AllPaths_free_outputs      WCNF AllPaths matrices + type
-//   LAGraph_CFL_AllPaths_adv_free_outputs  adv AllPaths matrices + type
+//   LAGraph_CFL_AllPaths_advanced_free_outputs  adv AllPaths matrices + type
 // For all other algorithms, free manually: GrB_free each non-NULL output
 // matrix/vector, then free the handle array (LAGraph_Free).
 //
@@ -2004,7 +2004,7 @@ GrB_Info LAGraph_CFL_reachability_adv
     char *msg                        // Message string for error reporting.
 ) ;
 
-// LAGraph_CFL_AllPaths_adv: Optimized All-Pairs CFL Path Information
+// LAGraph_CFL_AllPaths_advanced: Optimized All-Pairs CFL Path Information
 // (Extended WCNF, optimized matrix layer)
 //
 // Computes, for every symbol of the CFG, the matrix outputs[k] whose
@@ -2016,10 +2016,10 @@ GrB_Info LAGraph_CFL_reachability_adv
 //              caller (LAGraph_Calloc); the function allocates the matrices.
 //              All slots are allocated; slots for terminals remain empty.
 //              The caller frees them via
-//              LAGraph_CFL_AllPaths_adv_free_outputs.
+//              LAGraph_CFL_AllPaths_advanced_free_outputs.
 //   all_paths_ptr_t: (output) the GrB_Type of the matrix elements
 //              (AllPathsElem), created by this function. Must outlive the
-//              output matrices; freed by LAGraph_CFL_AllPaths_adv_free_outputs.
+//              output matrices; freed by LAGraph_CFL_AllPaths_advanced_free_outputs.
 //   adj_matrices: (input) array of adjacency matrices, one per symbol
 //              (terminals and nonterminals share one numbering); see
 //              LAGraph_CFL_reachability_adv for the exact contract.
@@ -2032,7 +2032,7 @@ GrB_Info LAGraph_CFL_reachability_adv
 //              matrices, bit 1 = manage storage formats, bit 2 = lazy
 //              matrix updates, bit 3 = block optimization for indexed
 //              symbols.
-GrB_Info LAGraph_CFL_AllPaths_adv(
+GrB_Info LAGraph_CFL_AllPaths_advanced(
     GrB_Matrix *outputs,
     GrB_Type *all_paths_ptr_t,
     const GrB_Matrix *adj_matrices,
@@ -2044,16 +2044,16 @@ GrB_Info LAGraph_CFL_AllPaths_adv(
 );
 
 // Free outputs and all_paths_ptr_t after you have finished working with the
-// output matrices from LAGraph_CFL_AllPaths_adv. Frees the element arrays of
+// output matrices from LAGraph_CFL_AllPaths_advanced. Frees the element arrays of
 // every non-NULL output matrix, the matrices themselves, the handle array,
 // and finally the element type. Set outputs = NULL and all_paths_ptr_t =
 // NULL after the call.
-GrB_Info LAGraph_CFL_AllPaths_adv_free_outputs(
+GrB_Info LAGraph_CFL_AllPaths_advanced_free_outputs(
   GrB_Matrix* outputs,
   GrB_Index symbols_amount,
   GrB_Type* all_paths_ptr_t
 );
-// `LAGraph_CFL_reachability_multsrc_adv`: Optimized Multiple-Source Context-Free
+// `LAGraph_CFL_reachability_multsrc_advanced`: Optimized Multiple-Source Context-Free
 // Language Reachability Matrix-Based Algorithm
 //
 // This function determines the set of vertex pairs (u, v) in a graph (represented by
@@ -2098,7 +2098,7 @@ GrB_Info LAGraph_CFL_AllPaths_adv_free_outputs(
 // and starts from 0
 // (0, 3) - because there exists a path (0-1-5-2-3) that forms the word "aabb"
 // and starts from 0
-GrB_Info LAGraph_CFL_reachability_multsrc_adv
+GrB_Info LAGraph_CFL_reachability_multsrc_advanced
 (
     // Output
     GrB_Matrix *output, // A handle for the matrix containing results.

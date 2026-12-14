@@ -2220,7 +2220,7 @@ const LG_CFL_graph LG_CFL_data_rsm_graph_a_only = {
 
 //------------------------------------------------------------------------------
 // AllPaths / AllPaths_adv test fixtures (test_CFL_AllPaths.c,
-// test_CFL_AllPaths_adv.c)
+// test_CFL_AllPaths_advanced.c)
 //------------------------------------------------------------------------------
 
 // A two-edge line 0 -a-> 1 -b-> 2: with the aSb grammar the only S-witness

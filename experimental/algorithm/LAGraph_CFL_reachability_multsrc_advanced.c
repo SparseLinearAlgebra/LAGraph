@@ -92,7 +92,7 @@ static GrB_Info fold_block_vector(GrB_Vector a, GrB_Vector a_vec, GrB_Index n,
     return GrB_SUCCESS;
 }
 
-// `LAGraph_CFL_reachability_multsrc_adv`: Optimized Multiple-Source Context-Free
+// `LAGraph_CFL_reachability_multsrc_advanced`: Optimized Multiple-Source Context-Free
 // Language Reachability Matrix-Based Algorithm
 //
 // This function determines the set of vertex pairs (u, v) in a graph (represented by
@@ -137,7 +137,7 @@ static GrB_Info fold_block_vector(GrB_Vector a, GrB_Vector a_vec, GrB_Index n,
 // and starts from 0
 // (0, 3) - because there exists a path (0-1-5-2-3) that forms the word "aabb"
 // and starts from 0
-GrB_Info LAGraph_CFL_reachability_multsrc_adv
+GrB_Info LAGraph_CFL_reachability_multsrc_advanced
 (
     // Output
     GrB_Matrix *output, // A handle for the matrix containing results.

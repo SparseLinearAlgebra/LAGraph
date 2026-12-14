@@ -13,7 +13,7 @@
 //------------------------------------------------------------------------------
 
 // The AllPathsElem element algebra shared by LAGraph_CFL_AllPaths (WCNF,
-// built on the CFPQ core) and LAGraph_CFL_AllPaths_adv (two-phase variant).
+// built on the CFPQ core) and LAGraph_CFL_AllPaths_advanced (two-phase variant).
 // Both algorithms store, at each (i, j), an AllPathsElem: the sorted list of
 // intermediate vertices of the witness paths from i to j. These helpers
 // implement the set-union "add", the "multiply", the "set", and the cleanup
