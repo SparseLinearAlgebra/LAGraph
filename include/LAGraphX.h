@@ -1633,6 +1633,26 @@ GrB_Info LAGraph_CFL_check_rsm(
     char *msg       // Message string for error reporting
 );
 
+// LAGraph_CFL_check_rsm_sources: Checks the RSM sources and the flattened
+// workspace dimension for the source-based RSM reachability family
+//
+// Validates the RSM-specific invariants that depend on the source list and the
+// vertex count V (derived by the caller via LAGraph_CFL_check_adj_matrices):
+// start_nonterminal < nonterminal_count; num_sources > 0 and sources non-NULL;
+// num_sources <= V; the flattened QV x V workspace fits in a GraphBLAS matrix
+// (product_fits(V, V) and product_fits(Q, V), Q = state_count); and every
+// sources[i] < V. Call after LAGraph_CFL_check_rsm and
+// LAGraph_CFL_check_adj_matrices. If an error occurs: adds a message using
+// ADD_TO_MSG, returns the corresponding GrB_Info.
+
+GrB_Info LAGraph_CFL_check_rsm_sources(
+    const RSM *rsm,             // RSM struct to validate
+    const GrB_Index *sources,   // source vertices
+    GrB_Index num_sources,      // number of sources
+    GrB_Index V,                // vertex count (derived by check_adj_matrices)
+    char *msg                   // Message string for error reporting
+);
+
 // LAGraph_CFL_reachability_RSM: Context-Free Language Reachability via a Recursive
 // State Machine
 //

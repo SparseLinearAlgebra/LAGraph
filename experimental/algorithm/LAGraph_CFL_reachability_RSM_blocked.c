@@ -83,7 +83,6 @@
 #include "LAGraphX.h"
 #include "LG_internal.h"
 #include "LAGraph_CFL_inner_try.h"
-#include "LAGraph_CFL_maxdim.h"
 #include <GraphBLAS.h>
 
 #include <stddef.h>
@@ -286,18 +285,10 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
     GrB_Index *start_states = rsm->start_states;
     GrB_Vector *final_states = rsm->final_states;
 
-    // RSM-specific: at least one source, every source in range, and the
-    // flattened workspace fits in a GraphBLAS matrix.
-    LG_ASSERT(start_nonterm < num_nonterm, GrB_INVALID_VALUE);
-    LG_ASSERT(num_sources > 0, GrB_INVALID_VALUE);
-    LG_ASSERT(sources != NULL, GrB_NULL_POINTER);
-    LG_ASSERT(num_sources <= V, GrB_INVALID_VALUE);
-    LG_ASSERT_MSG(product_fits(V, V) && product_fits(Q, V), GrB_INVALID_VALUE,
-                  "flattened matrix dimension exceeds the GraphBLAS limit");
-    for (size_t i = 0; i < num_sources; ++i)
-        LG_ASSERT_MSG(sources[i] < V, GrB_INVALID_INDEX, "source vertex out of range");
+    // RSM-specific: source count/range and the flattened workspace dimension.
+    LG_TRY(LAGraph_CFL_check_rsm_sources(rsm, sources, num_sources, V, msg));
 
-    QV = Q * V; // safe: product_fits(Q, V) verified above
+    QV = Q * V; // safe: product_fits(Q, V) verified by check_rsm_sources above
 
     //--------------------------------------------------------------------------
     // precompute: routing matrices K_l and selector matrices

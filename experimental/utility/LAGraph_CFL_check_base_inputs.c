@@ -36,6 +36,7 @@
 
 #include "LAGraph_CFL_rule_error.h"
 #include "LAGraph_CFL_EWCNF_expand.h"
+#include "LAGraph_CFL_maxdim.h"
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
@@ -321,6 +322,43 @@ GrB_Info LAGraph_CFL_check_rsm(const RSM *rsm, char *msg)
                        "Final-state vector of nonterminal %" PRId64 " must have "
                        "length %" PRId64 ".", nt, Q);
     }
+    return GrB_SUCCESS;
+}
+
+// LAGraph_CFL_check_rsm_sources: Checks the RSM sources and the flattened
+// workspace dimension for the source-based RSM reachability family
+//
+// Validates the RSM-specific invariants that depend on the source list and the
+// vertex count V (which the caller derives via LAGraph_CFL_check_adj_matrices):
+//   - start_nonterminal < nonterminal_count;
+//   - num_sources > 0 and sources is non-NULL;
+//   - num_sources <= V;
+//   - the flattened QV x V workspace fits in a GraphBLAS matrix
+//     (product_fits(V, V) and product_fits(Q, V), where Q = state_count);
+//   - every sources[i] < V.
+//
+// Must be called after LAGraph_CFL_check_rsm and LAGraph_CFL_check_adj_matrices
+// (the latter derives V). If an error occurs: adds a message using ADD_TO_MSG,
+// returns the corresponding GrB_Info.
+
+GrB_Info LAGraph_CFL_check_rsm_sources(
+    const RSM *rsm,             // RSM struct to validate
+    const GrB_Index *sources,   // source vertices
+    GrB_Index num_sources,      // number of sources
+    GrB_Index V,                // vertex count (derived by check_adj_matrices)
+    char *msg                   // Message string for error reporting
+)
+{
+    LG_CLEAR_MSG;
+    GrB_Index Q = rsm->state_count;
+    LG_ASSERT(rsm->start_nonterminal < rsm->nonterminal_count, GrB_INVALID_VALUE);
+    LG_ASSERT(num_sources > 0, GrB_INVALID_VALUE);
+    LG_ASSERT(sources != NULL, GrB_NULL_POINTER);
+    LG_ASSERT(num_sources <= V, GrB_INVALID_VALUE);
+    LG_ASSERT_MSG(product_fits(V, V) && product_fits(Q, V), GrB_INVALID_VALUE,
+                  "flattened matrix dimension exceeds the GraphBLAS limit");
+    for (size_t i = 0; i < num_sources; ++i)
+        LG_ASSERT_MSG(sources[i] < V, GrB_INVALID_INDEX, "source vertex out of range");
     return GrB_SUCCESS;
 }
 

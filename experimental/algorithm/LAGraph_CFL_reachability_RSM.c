@@ -64,20 +64,11 @@ static int check_inputs(const RSM *rsm, const GrB_Matrix *graph, const GrB_Index
     // graph[0] plus one matrix per terminal (graph[0] alone when there are no
     // terminals, so V is always defined).
     LG_TRY(LAGraph_CFL_check_rsm(rsm, msg));
-    LG_ASSERT(rsm->start_nonterminal < rsm->nonterminal_count, GrB_INVALID_VALUE);
     GrB_Index adj_count = (rsm->terminal_count > 0) ? rsm->terminal_count : 1;
     LG_TRY(LAGraph_CFL_check_adj_matrices(graph, adj_count, V, msg));
 
-    // RSM-specific: at least one source, every source in range, and the
-    // flattened workspace fits in a GraphBLAS matrix.
-    GrB_Index Q = rsm->state_count;
-    LG_ASSERT(num_sources > 0, GrB_INVALID_VALUE);
-    LG_ASSERT(sources != NULL, GrB_NULL_POINTER);
-    LG_ASSERT(num_sources <= *V, GrB_INVALID_VALUE);
-    LG_ASSERT_MSG(product_fits(*V, *V) && product_fits(Q, *V), GrB_INVALID_VALUE,
-                  "flattened matrix dimension exceeds the GraphBLAS limit");
-    for (size_t i = 0; i < num_sources; ++i)
-        LG_ASSERT_MSG(sources[i] < *V, GrB_INVALID_INDEX, "source vertex out of range");
+    // RSM-specific: source count/range and the flattened workspace dimension.
+    LG_TRY(LAGraph_CFL_check_rsm_sources(rsm, sources, num_sources, *V, msg));
 
     return GrB_SUCCESS;
 }
