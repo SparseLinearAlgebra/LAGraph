@@ -17,6 +17,71 @@
 
 #include <LAGraphX.h>
 
+//------------------------------------------------------------------------------
+// Shared cleanup macros for the LAGraph_CFL_AllPaths_Kronecker variants
+//------------------------------------------------------------------------------
+//
+// LG_FREE_KRONECKER_WORK releases the workspace common to both variants. It is
+// expanded inside each entry function, where the referenced locals (the
+// NULL-initialized GrB_Matrix / GrB_Scalar workspaces, the final_sel array,
+// and nt_count) are in scope. GrB_free / LAGraph_Free are null-safe, so
+// listing every resource is correct even when an early allocation failed. Each
+// variant defines its own LG_FREE_WORK as its variant-specific frees followed
+// by LG_FREE_KRONECKER_WORK.
+#define LG_FREE_KRONECKER_WORK                                               \
+{                                                                            \
+    GrB_free (&identity_matrix);                                             \
+    GrB_free (&final_column);                                                \
+    GrB_free (&row_block);                                                   \
+    GrB_free (&delta);                                                       \
+    GrB_free (&DeltaM);                                                      \
+    GrB_free (&adj_work);                                                    \
+    GrB_free (&false_scalar);                                                \
+    GrB_free (&Frontier);                                                    \
+    GrB_free (&NextFrontier);                                                \
+    if (final_sel != NULL)                                                   \
+    {                                                                        \
+        for (GrB_Index k = 0; k < nt_count; ++k)                               \
+        {                                                                    \
+            GrB_free (&final_sel [k]);                                       \
+        }                                                                    \
+    }                                                                        \
+    LAGraph_Free ((void **) &final_sel, NULL);                               \
+}
+
+// LG_FREE_ALL releases the workspace plus the output arguments. It is
+// identical for both variants, so it lives here. It references the per-file
+// LG_FREE_WORK (defined before this header in each variant file) and the
+// entry function's outputs, nt_count, and M_intersect_out locals.
+#define LG_FREE_ALL                                                          \
+{                                                                            \
+    LG_FREE_WORK;                                                            \
+    for (GrB_Index k = 0; outputs != NULL && k < nt_count; ++k)                \
+    {                                                                        \
+        GrB_free (&outputs [k]);                                             \
+    }                                                                        \
+    if (M_intersect_out != NULL) GrB_free (M_intersect_out);                 \
+}
+
+//------------------------------------------------------------------------------
+// KRONECKER_FALSE_SCALAR: declare and initialize the pattern-union scalar
+//------------------------------------------------------------------------------
+//
+// Declares the `name` GrB_Scalar local and initializes it to false. It is used
+// with GxB_LOR_BOOL in the GxB_eWiseUnion calls: LOR with the false (additive
+// identity) weights makes the union a pure pattern union that preserves
+// values. GxB_ANY_BOOL must not be used there: it returns its second operand,
+// so the positions present only in the first operand would be written as
+// explicit false. The scalar must be released by the variant's LG_FREE_WORK.
+// Expand right after the entry function's local declarations: LG_FREE_ALL
+// (via LG_FREE_KRONECKER_WORK) references the scalar, so it must be in scope
+// before the first LG_FREE_ALL expansion, and GRB_TRY (from LG_internal.h)
+// must be available.
+#define KRONECKER_FALSE_SCALAR(name)                                         \
+    GrB_Scalar name = NULL;                                                  \
+    GRB_TRY (GrB_Scalar_new (&name, GrB_BOOL));                              \
+    GRB_TRY (GrB_Scalar_setElement_BOOL (name, false));
+
 // LAGraph_CFL_Kronecker_setup: shared setup for
 // LAGraph_CFL_AllPaths_Kronecker and LAGraph_CFL_AllPaths_Kronecker_incr.
 //
@@ -60,6 +125,40 @@ GrB_Info LAGraph_CFL_Kronecker_setup
     const GrB_Matrix *adj_matrices, // Adjacency matrices of the terminals
     GrB_Index terms_count, // Number of terminal symbols
     const RSM *rsm, // The RSM of the CFG
+    char *msg // Message string for error reporting
+);
+
+// LAGraph_CFL_Kronecker_extract_pairs: shared per-nonterminal pair extraction
+// for the LAGraph_CFL_AllPaths_Kronecker variants.
+//
+// For each nonterminal nt, extracts the row block of `src` belonging to nt,
+// computes the new (v -> v') pairs it accepts in this sweep
+// (delta = row_block * final_sel[nt], masked against outputs[nt] with
+// GrB_DESC_RSC), adds them to outputs[nt] (pattern union), and adds the
+// corresponding macro-transitions kron(nonterminal_matrices[nt], delta) to
+// DeltaM. DeltaM must be cleared by the caller before this call.
+//
+// row_start[nt] is the first row of nt's block in `src`, in units of g_dim.
+// Pass NULL to use row_start[nt] = nt (one block per nonterminal, as in the
+// multi-source BFS variant); the incremental variant passes rsm->start_states
+// (one block per RSM start state). row_block and delta are caller-owned
+// workspaces (g_dim x kronecker_dim and g_dim x g_dim). This function
+// allocates nothing, so on error it only reports to msg and returns the code;
+// the caller wraps the call in LG_TRY to release its own workspace.
+GrB_Info LAGraph_CFL_Kronecker_extract_pairs
+(
+    GrB_Matrix DeltaM, // out: new macro-transitions accumulated here
+    GrB_Matrix *outputs, // in/out: outputs[nt] gains the new pairs
+    GrB_Matrix src, // in: Frontier (BFS) or Closure (incremental)
+    GrB_Matrix row_block, // workspace: g_dim x kronecker_dim
+    GrB_Matrix delta, // workspace: g_dim x g_dim
+    GrB_Matrix *final_sel, // in: final_sel[nt]
+    GrB_Scalar false_scalar, // in: false scalar for the pattern union
+    const GrB_Index *row_start, // in: row_start[nt]; NULL => row_start[nt] = nt
+    const RSM *rsm, // The RSM of the CFG
+    GrB_Index nt_count, // Number of nonterminals
+    GrB_Index g_dim, // Number of vertices of the graph
+    GrB_Index kronecker_dim, // r_dim * g_dim
     char *msg // Message string for error reporting
 );
 

@@ -66,37 +66,14 @@
 //
 //------------------------------------------------------------------------------
 
+// Variant-specific workspace: start_matrix (the initial frontier seed) and
+// Reach (the multi-source BFS reached set), in addition to the shared
+// workspace released by LG_FREE_KRONECKER_WORK.
 #define LG_FREE_WORK                                                         \
 {                                                                            \
-    GrB_free (&identity_matrix);                                             \
     GrB_free (&start_matrix);                                                \
-    GrB_free (&final_column);                                                \
-    GrB_free (&row_block);                                                   \
-    GrB_free (&delta);                                                       \
-    GrB_free (&DeltaM);                                                      \
-    GrB_free (&adj_work);                                                    \
-    GrB_free (&false_scalar);                                                \
     GrB_free (&Reach);                                                       \
-    GrB_free (&Frontier);                                                    \
-    GrB_free (&NextFrontier);                                                \
-    if (final_sel != NULL)                                                   \
-    {                                                                        \
-        for (GrB_Index k = 0; k < nt_count; ++k)                               \
-        {                                                                    \
-            GrB_free (&final_sel [k]);                                       \
-        }                                                                    \
-    }                                                                        \
-    LAGraph_Free ((void **) &final_sel, NULL);                               \
-}
-
-#define LG_FREE_ALL                                                          \
-{                                                                            \
-    LG_FREE_WORK;                                                            \
-    for (GrB_Index k = 0; outputs != NULL && k < nt_count; ++k)                \
-    {                                                                        \
-        GrB_free (&outputs [k]);                                             \
-    }                                                                        \
-    if (M_intersect_out != NULL) GrB_free (M_intersect_out);                 \
+    LG_FREE_KRONECKER_WORK;                                                  \
 }
 
 #include "LAGraph_CFL_Kronecker_internal.h"
@@ -148,7 +125,7 @@ GrB_Info LAGraph_CFL_Kronecker_setup
     GrB_Matrix *sel = NULL; // local alias for *final_sel (the array of
                             // per-nonterminal selection matrices)
 
-    // The file-level LG_FREE_ALL references the entry function's locals, so
+    // The shared LG_FREE_ALL references the entry function's locals, so
     // the helper manages its own workspace with a local FREE_INNER hook.
 #undef FREE_INNER
 #define FREE_INNER()                                                   \
@@ -268,6 +245,65 @@ GrB_Info LAGraph_CFL_Kronecker_setup
 #endif
 }
 
+// LAGraph_CFL_Kronecker_extract_pairs: shared per-nonterminal pair extraction
+// (see the declaration in LAGraph_CFL_Kronecker_internal.h for the contract).
+GrB_Info LAGraph_CFL_Kronecker_extract_pairs
+(
+    GrB_Matrix DeltaM,
+    GrB_Matrix *outputs,
+    GrB_Matrix src,
+    GrB_Matrix row_block,
+    GrB_Matrix delta,
+    GrB_Matrix *final_sel,
+    GrB_Scalar false_scalar,
+    const GrB_Index *row_start,
+    const RSM *rsm,
+    GrB_Index nt_count,
+    GrB_Index g_dim,
+    GrB_Index kronecker_dim,
+    char *msg
+)
+{
+#if LAGRAPH_SUITESPARSE
+
+    // No local allocations: FREE_INNER is the no-op. (setup #undefs its own
+    // hook, so re-establish the default here.)
+    #undef FREE_INNER
+    #define FREE_INNER()
+
+    for (GrB_Index nt = 0; nt < nt_count; ++nt)
+    {
+        GrB_Index rs = (row_start != NULL) ? row_start [nt] : nt;
+        GrB_Index rows [2] = { rs * g_dim, (rs + 1) * g_dim - 1 };
+        TRY_INNER (GrB_Matrix_extract (row_block, NULL, NULL, src, rows,
+            GxB_RANGE, GrB_ALL, kronecker_dim, NULL));
+
+        // delta = row_block * final_sel[nt]: the (v -> v') pairs accepted by
+        // nt; RSC keeps only pairs not yet in outputs[nt].
+        TRY_INNER (GrB_mxm (delta, outputs [nt], NULL, GxB_ANY_PAIR_BOOL,
+            row_block, final_sel [nt], GrB_DESC_RSC));
+
+        GrB_Index delta_nvals;
+        TRY_INNER (GrB_Matrix_nvals (&delta_nvals, delta));
+        if (delta_nvals > 0)
+        {
+            // Remember the accepted pairs and add the corresponding
+            // macro-transitions to DeltaM.
+            TRY_INNER (GxB_eWiseUnion (outputs [nt], NULL, NULL, GxB_LOR_BOOL,
+                outputs [nt], false_scalar, delta, false_scalar, NULL));
+            TRY_INNER (GrB_kronecker (DeltaM, NULL, GxB_ANY_BOOL,
+                GxB_PAIR_BOOL, rsm->nonterminal_matrices [nt], delta,
+                NULL));
+        }
+    }
+
+    #undef FREE_INNER
+    return (GrB_SUCCESS);
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
+}
+
 GrB_Info LAGraph_CFL_AllPaths_Kronecker
 (
     GrB_Matrix *M_intersect_out,
@@ -288,17 +324,9 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
     GrB_Matrix row_block = NULL, delta = NULL; // delta: new (v -> v') pairs of
                                                // one nonterminal in a sweep
     GrB_Matrix *final_sel = NULL;
-    GrB_Scalar false_scalar = NULL; // Used with GxB_LOR_BOOL in the
-                                    // GxB_eWiseUnion calls below: LOR with the
-                                    // false (additive identity) weights makes
-                                    // the union a pure pattern union that
-                                    // preserves values. GxB_ANY_BOOL must not
-                                    // be used there: it returns its second
-                                    // operand, so the positions present only
-                                    // in the first operand would be written as
-                                    // explicit false.
     GrB_Index nt_count = 0;
     GrB_Index g_dim = 0, r_dim = 0, kronecker_dim = 0;
+    KRONECKER_FALSE_SCALAR (false_scalar);
     LG_CLEAR_MSG;
 
     LG_ASSERT_MSG (M_intersect_out != NULL, GrB_NULL_POINTER,
@@ -310,9 +338,6 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
         &final_column, &final_sel, adj_matrices, terms_count, rsm, msg));
 
     GrB_Index sources_count = (GrB_Index)nt_count * g_dim;
-
-    GRB_TRY (GrB_Scalar_new (&false_scalar, GrB_BOOL));
-    GRB_TRY (GrB_Scalar_setElement_BOOL (false_scalar, false));
 
     GRB_TRY (GrB_Matrix_new (&start_matrix, GrB_BOOL, nt_count, r_dim));
     for (GrB_Index nt = 0; nt < nt_count; ++nt)
@@ -338,33 +363,9 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
         // Step 1: discover the (v -> v') pairs each nonterminal accepts in
         // this sweep, and turn them into macro-transitions.
         GRB_TRY (GrB_Matrix_clear (DeltaM));
-        for (GrB_Index nt = 0; nt < nt_count; ++nt)
-        {
-            // row_block: the frontier rows belonging to nt (one row per
-            // source vertex).
-            GrB_Index rows [2] = { nt * g_dim, (nt + 1) * g_dim - 1 };
-            GRB_TRY (GrB_Matrix_extract (row_block, NULL, NULL, Frontier, rows,
-                GxB_RANGE, GrB_ALL, kronecker_dim, NULL));
-
-            // delta = row_block * final_sel[nt]: the (v -> v') pairs accepted
-            // by nt in this sweep; RSC keeps only pairs not yet in
-            // outputs[nt].
-            GRB_TRY (GrB_mxm (delta, outputs [nt], NULL, GxB_ANY_PAIR_BOOL,
-                row_block, final_sel [nt], GrB_DESC_RSC));
-
-            GrB_Index delta_nvals;
-            GRB_TRY (GrB_Matrix_nvals (&delta_nvals, delta));
-            if (delta_nvals > 0)
-            {
-                // Remember the accepted pairs and add the corresponding
-                // macro-transitions to DeltaM.
-                GRB_TRY (GxB_eWiseUnion (outputs [nt], NULL, NULL, GxB_LOR_BOOL,
-                    outputs [nt], false_scalar, delta, false_scalar, NULL));
-                GRB_TRY (GrB_kronecker (DeltaM, NULL, GxB_ANY_BOOL,
-                    GxB_PAIR_BOOL, rsm->nonterminal_matrices [nt], delta,
-                    NULL));
-            }
-        }
+        LG_TRY (LAGraph_CFL_Kronecker_extract_pairs (DeltaM, outputs, Frontier,
+            row_block, delta, final_sel, false_scalar, NULL, rsm, nt_count,
+            g_dim, kronecker_dim, msg));
 
         // Step 2: advance the frontier along the known transitions, keeping
         // only combined states not in Reach (RSC = replace + structure of

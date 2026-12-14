@@ -54,36 +54,13 @@
 //
 //------------------------------------------------------------------------------
 
+// Variant-specific workspace: Closure (the incremental transitive-closure
+// reached set), in addition to the shared workspace released by
+// LG_FREE_KRONECKER_WORK.
 #define LG_FREE_WORK                                                         \
 {                                                                            \
-    GrB_free (&identity_matrix);                                             \
-    GrB_free (&final_column);                                                \
-    GrB_free (&row_block);                                                   \
-    GrB_free (&delta);                                                       \
-    GrB_free (&DeltaM);                                                      \
-    GrB_free (&adj_work);                                                    \
-    GrB_free (&false_scalar);                                                \
     GrB_free (&Closure);                                                     \
-    GrB_free (&Frontier);                                                    \
-    GrB_free (&NextFrontier);                                                \
-    if (final_sel != NULL)                                                   \
-    {                                                                        \
-        for (GrB_Index k = 0; k < nt_count; ++k)                               \
-        {                                                                    \
-            GrB_free (&final_sel [k]);                                       \
-        }                                                                    \
-    }                                                                        \
-    LAGraph_Free ((void **) &final_sel, NULL);                               \
-}
-
-#define LG_FREE_ALL                                                          \
-{                                                                            \
-    LG_FREE_WORK;                                                            \
-    for (GrB_Index k = 0; outputs != NULL && k < nt_count; ++k)                \
-    {                                                                        \
-        GrB_free (&outputs [k]);                                             \
-    }                                                                        \
-    if (M_intersect_out != NULL) GrB_free (M_intersect_out);                 \
+    LG_FREE_KRONECKER_WORK;                                                  \
 }
 
 #include "LAGraph_CFL_Kronecker_internal.h"
@@ -111,17 +88,9 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
     GrB_Matrix row_block = NULL, delta = NULL; // delta: new (v -> v') pairs of
                                                // one nonterminal in a sweep
     GrB_Matrix* final_sel = NULL;
-    GrB_Scalar false_scalar = NULL; // Used with GxB_LOR_BOOL in the
-                                    // GxB_eWiseUnion calls below: LOR with the
-                                    // false (additive identity) weights makes
-                                    // the union a pure pattern union that
-                                    // preserves values. GxB_ANY_BOOL must not
-                                    // be used there: it returns its second
-                                    // operand, so the positions present only
-                                    // in the first operand would be written as
-                                    // explicit false.
     GrB_Index nt_count = 0;
     GrB_Index g_dim = 0, r_dim = 0, kronecker_dim = 0;
+    KRONECKER_FALSE_SCALAR(false_scalar);
     LG_CLEAR_MSG;
 
     LG_ASSERT_MSG(M_intersect_out != NULL, GrB_NULL_POINTER,
@@ -131,9 +100,6 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
     LG_TRY(LAGraph_CFL_Kronecker_setup(outputs, &nt_count, &g_dim, &r_dim,
         &kronecker_dim, &identity_matrix, &adj_work, &row_block, &delta,
         &final_column, &final_sel, adj_matrices, terms_count, rsm, msg));
-
-    GRB_TRY(GrB_Scalar_new(&false_scalar, GrB_BOOL));
-    GRB_TRY(GrB_Scalar_setElement_BOOL(false_scalar, false));
 
     GRB_TRY(GrB_Matrix_new(&Closure, GrB_BOOL, kronecker_dim, kronecker_dim));
     GRB_TRY(GrB_Matrix_new(&Frontier, GrB_BOOL, kronecker_dim, kronecker_dim));
@@ -176,35 +142,9 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
         // Step 2: read off the (v -> v') pairs each nonterminal accepts in
         // this iteration, and turn them into new macro-transitions.
         GRB_TRY(GrB_Matrix_clear(DeltaM));
-        for (GrB_Index nt = 0; nt < nt_count; ++nt)
-        {
-            // row_block: the rows of Closure belonging to nt's start state
-            // (one row per source vertex); because Closure is transitively
-            // closed, they contain every combined state reachable from
-            // (start_states[nt], v).
-            GrB_Index s = rsm->start_states[nt];
-            GrB_Index rows[2] = { s * g_dim, (s + 1) * g_dim - 1 };
-            GRB_TRY(GrB_Matrix_extract(row_block, NULL, NULL, Closure, rows,
-                GxB_RANGE, GrB_ALL, kronecker_dim, NULL));
-
-            // delta = row_block * final_sel[nt]: the (v -> v') pairs
-            // accepted by nt; RSC keeps only pairs not yet in outputs[nt].
-            GRB_TRY(GrB_mxm(delta, outputs[nt], NULL, GxB_ANY_PAIR_BOOL,
-                row_block, final_sel[nt], GrB_DESC_RSC));
-
-            GrB_Index delta_nvals;
-            GRB_TRY(GrB_Matrix_nvals(&delta_nvals, delta));
-            if (delta_nvals > 0)
-            {
-                // Remember the accepted pairs and add the corresponding
-                // macro-transitions to DeltaM.
-                GRB_TRY(GxB_eWiseUnion(outputs[nt], NULL, NULL, GxB_LOR_BOOL,
-                    outputs[nt], false_scalar, delta, false_scalar, NULL));
-                GRB_TRY(GrB_kronecker(DeltaM, NULL, GxB_ANY_BOOL,
-                    GxB_PAIR_BOOL, rsm->nonterminal_matrices[nt], delta,
-                    NULL));
-            }
-        }
+        LG_TRY(LAGraph_CFL_Kronecker_extract_pairs(DeltaM, outputs, Closure,
+            row_block, delta, final_sel, false_scalar, rsm->start_states, rsm,
+            nt_count, g_dim, kronecker_dim, msg));
 
         // Step 3: stop when no new macro-transitions appeared; otherwise
         // merge them into adj_work and repeat.
