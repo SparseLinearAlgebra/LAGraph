@@ -42,8 +42,8 @@
 GrB_Info
 LAGraph_CFL_check_grammar_input(GrB_Index terms_count,    // Number of terminal symbols
                                 GrB_Index nonterms_count, // Number of non-terminal symbols
-                                GrB_Index rules_count,    // Number of rules in the grammar
                                 const LAGraph_rule_WCNF *rules, // Array of rules
+                                GrB_Index rules_count,    // Number of rules in the grammar
                                 char *msg // Message string for error reporting
 ) {
     LG_CLEAR_MSG;
@@ -170,13 +170,13 @@ GrB_Info LAGraph_CFL_check_base_inputs(
     const GrB_Matrix *adj_matrices, // Adjacency matrix array for terminals
     GrB_Index terms_count,            //  Number of terminal symbols
     GrB_Index nonterms_count,         // Number of non-terminal symbols
-    GrB_Index rules_count,            // Number of rules in the grammar
     const LAGraph_rule_WCNF *rules, // Array of rules
+    GrB_Index rules_count,            // Number of rules in the grammar
     char *msg                       // Message string for error reporting
 ) {
     LG_CLEAR_MSG;
     LG_TRY(LAGraph_CFL_check_graph_input(adj_matrices, terms_count, msg));
-    LG_TRY(LAGraph_CFL_check_grammar_input(terms_count, nonterms_count, rules_count,
-                                           rules, msg));
+    LG_TRY(LAGraph_CFL_check_grammar_input(terms_count, nonterms_count, rules,
+                                           rules_count, msg));
     return GrB_SUCCESS;
 }

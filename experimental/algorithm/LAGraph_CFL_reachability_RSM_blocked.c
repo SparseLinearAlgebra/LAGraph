@@ -271,7 +271,7 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
 // LAGraph_CFL_reachability_RSM_blocked: single/multi-source context-free path querying by
 // the block-matrix formulation of the RSM algorithm.
 GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
-                                  const GrB_Matrix *graph_term, const GrB_Index *sources,
+                                  const GrB_Matrix *adj_matrices, const GrB_Index *sources,
                                   GrB_Index num_sources, GrB_Index V, char *msg)
 {
     LG_CLEAR_MSG;
@@ -315,7 +315,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
     // Set before any check that can fail: on error return *reachable is NULL.
     *reachable = GrB_NULL;
     LG_ASSERT(rsm != NULL, GrB_NULL_POINTER);
-    LG_ASSERT(graph_term != NULL, GrB_NULL_POINTER);
+    LG_ASSERT(adj_matrices != NULL, GrB_NULL_POINTER);
     LG_ASSERT(sources != NULL, GrB_NULL_POINTER);
 
     Q = rsm->state_count;
@@ -344,7 +344,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
     for (GrB_Index t = 0; t < num_term; ++t)
     {
         LG_TRY(check_square(rsm_term[t], Q));
-        LG_TRY(check_square(graph_term[t], V));
+        LG_TRY(check_square(adj_matrices[t], V));
     }
     for (GrB_Index i = 0; i < num_nonterm; ++i)
     {
@@ -543,7 +543,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
         // and delivers results to the correct destination state blocks.
         for (GrB_Index t = 0; t < num_term; ++t)
         {
-            if (graph_term[t] == GrB_NULL)
+            if (adj_matrices[t] == GrB_NULL)
             {
                 continue;
             }
@@ -554,7 +554,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
                 continue;
             }
             GrB_Index g_nvals = 0;
-            GRB_TRY(GrB_Matrix_nvals(&g_nvals, graph_term[t]));
+            GRB_TRY(GrB_Matrix_nvals(&g_nvals, adj_matrices[t]));
             if (g_nvals == 0)
             {
                 continue;
@@ -562,7 +562,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
 
             // step = M_block * G^t  -> QV x V
             GRB_TRY(GrB_mxm(step, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, M_block,
-                            graph_term[t], GrB_NULL));
+                            adj_matrices[t], GrB_NULL));
 
             // prod = K_t * step  -> QV x V
             GRB_TRY(GrB_mxm(prod, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, K_term[t], step,

@@ -197,7 +197,7 @@ static GrB_Info run_allpaths_adv(const LG_CFL_grammar_ewcnf *grammar,
                       sizeof(GrB_Matrix), msg));
     return LAGraph_CFL_AllPaths_adv(*outputs, all_paths_t, adj_matrices,
                                     grammar->symbols_amount, grammar->rules,
-                                    grammar->rules_count, msg, mask);
+                                    grammar->rules_count, mask, msg);
 }
 
 //====================
@@ -323,7 +323,7 @@ void test_CFL_AllPaths_adv_differential(void)
                                                  wcnf->terms_count,
                                                  wcnf->nonterms_count,
                                                  wcnf->rules,
-                                                 wcnf->rules_count, msg, 0);
+                                                 wcnf->rules_count, 0, msg);
         TEST_CHECK(ref_info == GrB_SUCCESS);
         TEST_MSG("graph %zu: AllPaths: %s", g, msg);
 
@@ -499,7 +499,7 @@ void test_CFL_AllPaths_adv_eps(void)
     GrB_Info ref_info = LAGraph_CFL_AllPaths(ref, &ref_type, adj_ref,
                                              wcnf->terms_count,
                                              wcnf->nonterms_count, wcnf->rules,
-                                             wcnf->rules_count, msg, 0);
+                                             wcnf->rules_count, 0, msg);
     TEST_CHECK(ref_info == GrB_SUCCESS);
     TEST_MSG("eps: AllPaths: %s", msg);
 
@@ -636,7 +636,7 @@ void test_CFL_AllPaths_adv_two_terminal_rules(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths_adv(outputs, &all_paths_t, adj_matrices,
                                              symbols_amount, grammar->rules,
-                                             grammar->rules_count, msg, 0);
+                                             grammar->rules_count, 0, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS) {
         // All slots are allocated; terminal slots stay empty (no rule has a

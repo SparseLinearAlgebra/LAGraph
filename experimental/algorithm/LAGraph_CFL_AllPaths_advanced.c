@@ -102,8 +102,8 @@ GrB_Info LAGraph_CFL_AllPaths_adv(
     GrB_Index symbols_amount,
     const LAGraph_rule_EWCNF *rules,
     GrB_Index rules_count,
-    char *msg,
-    int8_t optimizations
+    int8_t optimizations,
+    char *msg
 )
 {
     LG_CLEAR_MSG;
@@ -167,7 +167,7 @@ GrB_Info LAGraph_CFL_AllPaths_adv(
     msg_len = 0;
 
     LG_TRY(LAGraph_Calloc((void**)&outputs_reachability, symbols_amount, sizeof(GrB_Matrix), msg));
-    LG_TRY(LAGraph_CFL_reachability_adv(outputs_reachability, adj_matrices, symbols_amount, rules, rules_count, msg, optimizations));
+    LG_TRY(LAGraph_CFL_reachability_adv(outputs_reachability, adj_matrices, symbols_amount, rules, rules_count, optimizations, msg));
 
     int32_t format;
     GRB_TRY(GrB_get(adj_matrices[0], &format, GrB_STORAGE_ORIENTATION_HINT));

@@ -235,7 +235,7 @@ GrB_Info LAGraph_CFL_reachability_core(
     LG_TRY(LAGraph_Calloc((void **)&bin_rules, rules_count, sizeof(GrB_Index), msg));
 
     LG_TRY(LAGraph_CFL_check_base_inputs(adj_matrices, terms_count, nonterms_count,
-                                         rules_count, rules, msg));
+                                         rules, rules_count, msg));
     LG_ASSERT_MSG(outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
     LG_ASSERT_MSG(semiring != NULL, GrB_NULL_POINTER, "The semiring cannot be null.");
 

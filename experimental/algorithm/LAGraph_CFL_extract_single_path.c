@@ -121,7 +121,7 @@ GrB_Info LAGraph_CFL_extract_single_path(
     output->capacity = 1;
 
     LG_TRY(LAGraph_CFL_check_base_inputs(adj_matrices, terms_count, nonterms_count,
-                                         rules_count, rules, msg));
+                                         rules, rules_count, msg));
     LG_ASSERT_MSG(nonterm < nonterms_count, GrB_INVALID_VALUE,
                   "The start non-terminal must be in the range [0, nonterms_count).");
     LG_ASSERT_MSG(path_index_matrices != NULL, GrB_NULL_POINTER,

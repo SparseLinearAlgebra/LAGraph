@@ -207,9 +207,9 @@ GrB_Info LAGraph_CFL_AllPaths(
     GrB_Index nonterms_count,         // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
     GrB_Index rules_count,            // The total number of rules in the CFG.
-    char *msg,                      // Message string for error reporting.
-    int8_t mode                     // LAGRAPH_CFL_ALLPATHS_MODE_POSTPROCESSING (prefer)
+    int8_t mode,                    // LAGRAPH_CFL_ALLPATHS_MODE_POSTPROCESSING (prefer)
                                     // or LAGRAPH_CFL_ALLPATHS_MODE_CORE
+    char *msg                       // Message string for error reporting.
 )
 {
     LG_CLEAR_MSG;

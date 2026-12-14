@@ -26,14 +26,14 @@
 #define MIN_MASK 0b0000
 #define MAX_MASK 0b1111
 
-#define run_algorithm(opt_mask)                                                                  \
+#define run_algorithm(optimizations)                                                                  \
     LAGraph_CFL_reachability_multsrc_adv(&output, adj_matrices, src, src_count,              \
         grammar.terms_count + grammar.nonterms_count, grammar.rules, grammar.rules_count, \
-        msg, opt_mask)
+        optimizations, msg)
 
-#define check_error(opt_mask, error)                                                               \
+#define check_error(optimizations, error)                                                               \
     {                                                                                    \
-        retval = run_algorithm(opt_mask);                                                        \
+        retval = run_algorithm(optimizations);                                                        \
         TEST_CHECK(retval == error);                                                     \
         TEST_MSG("%d (retval) != %d (error) (%s)", retval, error, msg);                                       \
     }
@@ -974,10 +974,10 @@ void test_CFL_reachability_null_params(void) {
     grammar.rules = temp_rules;
 
     #undef run_algorithm
-    #define run_algorithm(opt_mask)                                                                  \
+    #define run_algorithm(optimizations)                                                                  \
     LAGraph_CFL_reachability_multsrc_adv(NULL, adj_matrices, src, src_count,              \
         grammar.terms_count + grammar.nonterms_count, grammar.rules, grammar.rules_count, \
-        msg, opt_mask)
+        optimizations, msg)
     check_error(0, GrB_NULL_POINTER);
 
     free_workspace();
@@ -985,10 +985,10 @@ void test_CFL_reachability_null_params(void) {
 }
 
 #undef run_algorithm
-#define run_algorithm(opt_mask)                                                                  \
+#define run_algorithm(optimizations)                                                                  \
     LAGraph_CFL_reachability_multsrc_adv(&output, adj_matrices, src, src_count,              \
         grammar.terms_count + grammar.nonterms_count, grammar.rules, grammar.rules_count, \
-        msg, opt_mask)
+        optimizations, msg)
 
 // A valid adj_matrices array with individual NULL entries is rejected with
 // GrB_NULL_POINTER. Two NULL entries drive both the first-null and the

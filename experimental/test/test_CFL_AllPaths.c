@@ -55,7 +55,7 @@ void test_CFL_AllPaths_cycle(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -90,7 +90,7 @@ void test_CFL_AllPaths_two_cycle(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -131,7 +131,7 @@ void test_CFL_AllPaths_two_terminal_rules(void)
 
         GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                              grammar->terms_count, grammar->nonterms_count,
-                                             grammar->rules, grammar->rules_count, msg, 0);
+                                             grammar->rules, grammar->rules_count, 0, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         if (info == GrB_SUCCESS)
         {
@@ -156,7 +156,7 @@ void test_CFL_AllPaths_two_terminal_rules(void)
 
         GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                              grammar->terms_count, grammar->nonterms_count,
-                                             grammar->rules, grammar->rules_count, msg, 1);
+                                             grammar->rules, grammar->rules_count, 1, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         if (info == GrB_SUCCESS)
         {
@@ -191,7 +191,7 @@ void test_CFL_AllPaths_labels_more_than_nonterms(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -227,7 +227,7 @@ void test_CFL_AllPaths_complex_grammar(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -264,7 +264,7 @@ void test_CFL_AllPaths_tree(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -302,7 +302,7 @@ void test_CFL_AllPaths_line(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -338,7 +338,7 @@ void test_CFL_AllPaths_two_nodes_cycle(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -382,7 +382,7 @@ void test_CFL_AllPaths_multi_witness(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -415,7 +415,7 @@ void test_CFL_AllPaths_with_empty_adj_matrix(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -460,35 +460,35 @@ void test_CFL_AllPaths_invalid_rules(void)
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = -1, .prod_B = 1, .index = 0};
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count, rules,
-                                         grammar->rules_count, msg, mode);
+                                         grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
     // Rule [_ -> A B]
     rules[0] = (LAGraph_rule_WCNF){.nonterm = -1, .prod_A = 1, .prod_B = 2, .index = 0};
     info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices, grammar->terms_count,
-                                grammar->nonterms_count, rules, grammar->rules_count, msg, mode);
+                                grammar->nonterms_count, rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
     // Rule [C -> A B], where C >= nonterms_count
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 10, .prod_A = 1, .prod_B = 2, .index = 0};
     info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices, grammar->terms_count,
-                                grammar->nonterms_count, rules, grammar->rules_count, msg, mode);
+                                grammar->nonterms_count, rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
     // Rule [S -> A B], where A >= nonterms_count
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = 10, .prod_B = 2, .index = 0};
     info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices, grammar->terms_count,
-                                grammar->nonterms_count, rules, grammar->rules_count, msg, mode);
+                                grammar->nonterms_count, rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
     // Rule [C -> t], where t >= terms_count
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = 10, .prod_B = -1, .index = 0};
     info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices, grammar->terms_count,
-                                grammar->nonterms_count, rules, grammar->rules_count, msg, mode);
+                                grammar->nonterms_count, rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
@@ -517,7 +517,7 @@ void test_CFL_AllPaths_invalid_mode(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, 2);
+                                         grammar->rules, grammar->rules_count, 2, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
@@ -548,7 +548,7 @@ void test_CFL_AllPaths_null_pointers(void)
         GrB_free(&adj_matrices[1]);
         info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices, grammar->terms_count,
                                     grammar->nonterms_count, grammar->rules,
-                                    grammar->rules_count, msg, mode);
+                                    grammar->rules_count, mode, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_MSG("info = %d (%s)", info, msg);
 
@@ -564,7 +564,7 @@ void test_CFL_AllPaths_null_pointers(void)
 
         info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, NULL, grammar->terms_count,
                                     grammar->nonterms_count, grammar->rules,
-                                    grammar->rules_count, msg, mode);
+                                    grammar->rules_count, mode, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_MSG("info = %d (%s)", info, msg);
 
@@ -579,7 +579,7 @@ void test_CFL_AllPaths_null_pointers(void)
 
         info = LAGraph_CFL_AllPaths(NULL, &all_paths_t, adj_matrices, grammar->terms_count,
                                     grammar->nonterms_count, grammar->rules,
-                                    grammar->rules_count, msg, mode);
+                                    grammar->rules_count, mode, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_MSG("info = %d (%s)", info, msg);
 
@@ -595,8 +595,8 @@ void test_CFL_AllPaths_null_pointers(void)
         GrB_Type all_paths_t = NULL;
 
         info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices, grammar->terms_count,
-                                    grammar->nonterms_count, NULL, grammar->rules_count, msg,
-                                    mode);
+                                    grammar->nonterms_count, NULL, grammar->rules_count, mode,
+                                    msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_MSG("info = %d (%s)", info, msg);
 
@@ -628,7 +628,7 @@ void test_CFL_AllPathsPost_cycle(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -663,7 +663,7 @@ void test_CFL_AllPathsPost_two_cycle(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -697,7 +697,7 @@ void test_CFL_AllPathsPost_labels_more_than_nonterms(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -733,7 +733,7 @@ void test_CFL_AllPathsPost_complex_grammar(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -770,7 +770,7 @@ void test_CFL_AllPathsPost_tree(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -808,7 +808,7 @@ void test_CFL_AllPathsPost_line(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -844,7 +844,7 @@ void test_CFL_AllPathsPost_two_nodes_cycle(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -884,7 +884,7 @@ void test_CFL_AllPathsPost_multi_witness(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -917,7 +917,7 @@ void test_CFL_AllPathsPost_with_empty_adj_matrix(void)
 
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count,
-                                         grammar->rules, grammar->rules_count, msg, mode);
+                                         grammar->rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS)
     {
@@ -958,35 +958,35 @@ void test_CFL_AllPathsPost_invalid_rules(void)
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = -1, .prod_B = 1, .index = 0};
     GrB_Info info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices,
                                          grammar->terms_count, grammar->nonterms_count, rules,
-                                         grammar->rules_count, msg, mode);
+                                         grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
     // Rule [_ -> A B]
     rules[0] = (LAGraph_rule_WCNF){.nonterm = -1, .prod_A = 1, .prod_B = 2, .index = 0};
     info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices, grammar->terms_count,
-                                grammar->nonterms_count, rules, grammar->rules_count, msg, mode);
+                                grammar->nonterms_count, rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
     // Rule [C -> A B], where C >= nonterms_count
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 10, .prod_A = 1, .prod_B = 2, .index = 0};
     info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices, grammar->terms_count,
-                                grammar->nonterms_count, rules, grammar->rules_count, msg, mode);
+                                grammar->nonterms_count, rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
     // Rule [S -> A B], where A >= nonterms_count
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = 10, .prod_B = 2, .index = 0};
     info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices, grammar->terms_count,
-                                grammar->nonterms_count, rules, grammar->rules_count, msg, mode);
+                                grammar->nonterms_count, rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
     // Rule [C -> t], where t >= terms_count
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = 10, .prod_B = -1, .index = 0};
     info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices, grammar->terms_count,
-                                grammar->nonterms_count, rules, grammar->rules_count, msg, mode);
+                                grammar->nonterms_count, rules, grammar->rules_count, mode, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
@@ -1018,7 +1018,7 @@ void test_CFL_AllPathsPost_null_pointers(void)
         GrB_free(&adj_matrices[1]);
         info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices, grammar->terms_count,
                                     grammar->nonterms_count, grammar->rules,
-                                    grammar->rules_count, msg, mode);
+                                    grammar->rules_count, mode, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_MSG("info = %d (%s)", info, msg);
 
@@ -1034,7 +1034,7 @@ void test_CFL_AllPathsPost_null_pointers(void)
 
         info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, NULL, grammar->terms_count,
                                     grammar->nonterms_count, grammar->rules,
-                                    grammar->rules_count, msg, mode);
+                                    grammar->rules_count, mode, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_MSG("info = %d (%s)", info, msg);
 
@@ -1049,7 +1049,7 @@ void test_CFL_AllPathsPost_null_pointers(void)
 
         info = LAGraph_CFL_AllPaths(NULL, &all_paths_t, adj_matrices, grammar->terms_count,
                                     grammar->nonterms_count, grammar->rules,
-                                    grammar->rules_count, msg, mode);
+                                    grammar->rules_count, mode, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_MSG("info = %d (%s)", info, msg);
 
@@ -1065,8 +1065,8 @@ void test_CFL_AllPathsPost_null_pointers(void)
         GrB_Type all_paths_t = NULL;
 
         info = LAGraph_CFL_AllPaths(outputs, &all_paths_t, adj_matrices, grammar->terms_count,
-                                    grammar->nonterms_count, NULL, grammar->rules_count, msg,
-                                    mode);
+                                    grammar->nonterms_count, NULL, grammar->rules_count, mode,
+                                    msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_MSG("info = %d (%s)", info, msg);
 

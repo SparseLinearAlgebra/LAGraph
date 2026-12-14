@@ -160,8 +160,8 @@ GrB_Info LAGraph_CFL_reachability_adv(
                                      // Warning: now not ready for N -> A rules, where
                                      // is N and A are nonterminals.
     GrB_Index rules_count,              // The total number of rules in the CFG.
-    char *msg,                       // Message string for error reporting.
-    int8_t optimizations             // Optimizations flags
+    int8_t optimizations,            // Optimizations flags
+    char *msg                        // Message string for error reporting.
 ) {
 #undef FREE_INNER
 

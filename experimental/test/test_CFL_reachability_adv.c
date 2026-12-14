@@ -62,7 +62,7 @@ void test_CFL_indexed(void)
 
         GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
-                                                     grammar->rules_count, msg, mask);
+                                                     grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
@@ -95,7 +95,7 @@ void test_CFL_indexed_2(void)
 
         GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
-                                                     grammar->rules_count, msg, mask);
+                                                     grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
@@ -133,7 +133,7 @@ void test_CFL_indexed_nonterm_only(void)
 
         GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
-                                                     grammar->rules_count, msg, mask);
+                                                     grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
@@ -181,7 +181,7 @@ void test_CFL_indexed_simple(void)
 
         GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
-                                                     grammar->rules_count, msg, mask);
+                                                     grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
@@ -214,7 +214,7 @@ void test_CFL_indexed_simple_exploded(void)
 
         GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
-                                                     grammar->rules_count, msg, mask);
+                                                     grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
@@ -245,7 +245,7 @@ void test_CFL_reachability_cycle(void)
     OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
 
     GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices, grammar->symbols_amount,
-                                                 grammar->rules, grammar->rules_count, msg, mask);
+                                                 grammar->rules, grammar->rules_count, mask, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
     if (info == GrB_SUCCESS)
@@ -277,7 +277,7 @@ void test_CFL_reachability_two_cycle(void)
 
         GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
-                                                     grammar->rules_count, msg, mask);
+                                                     grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
@@ -310,7 +310,7 @@ void test_CFL_reachability_indexed_rules(void)
 
         GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
-                                                     grammar->rules_count, msg, mask);
+                                                     grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
@@ -352,8 +352,8 @@ void test_CFL_reachability_labels_more_than_nonterms(void)
         OK(LG_CFL_init_outputs(&outputs, symbols_amount, msg));
 
         GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices, symbols_amount,
-                                                     grammar->rules, grammar->rules_count, msg,
-                                                     mask);
+                                                     grammar->rules, grammar->rules_count, mask,
+                                                     msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
@@ -387,7 +387,7 @@ void test_CFL_reachability_complex_grammar(void)
 
         GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
-                                                     grammar->rules_count, msg, mask);
+                                                     grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
@@ -421,7 +421,7 @@ void test_CFL_reachability_tree(void)
 
         GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
-                                                     grammar->rules_count, msg, mask);
+                                                     grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
@@ -457,7 +457,7 @@ void test_CFL_reachability_line(void)
 
         GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
-                                                     grammar->rules_count, msg, mask);
+                                                     grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
@@ -491,7 +491,7 @@ void test_CFL_reachability_two_nodes_cycle(void)
 
         GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
-                                                     grammar->rules_count, msg, mask);
+                                                     grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
@@ -527,8 +527,8 @@ void test_CFL_reachability_with_empty_adj_matrix(void)
         OK(LG_CFL_init_outputs(&outputs, symbols_amount, msg));
 
         GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices, symbols_amount,
-                                                     grammar->rules, grammar->rules_count, msg,
-                                                     mask);
+                                                     grammar->rules, grammar->rules_count, mask,
+                                                     msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
@@ -572,7 +572,7 @@ void test_CFL_reachability_unused_symbols(void)
 
         GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
-                                                     grammar->rules_count, msg, mask);
+                                                     grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
@@ -628,7 +628,7 @@ void test_CFL_reachability_unused_symbols_indexed(void)
 
         GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
-                                                     grammar->rules_count, msg, mask);
+                                                     grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
@@ -708,7 +708,7 @@ void test_CFL_reachability_invalid_rules(void)
             rules[0] = invalid_rules[i];
             GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                          grammar->symbols_amount, rules,
-                                                         grammar->rules_count, msg, mask);
+                                                         grammar->rules_count, mask, msg);
             TEST_CHECK(info == GrB_INVALID_VALUE);
             TEST_CHECK(strstr(msg, "Rule with index 0") != NULL);
             TEST_MSG("mask = %zu, invalid rule = %zu, info = %d (%s)", mask, i, info, msg);
@@ -754,7 +754,7 @@ void test_CFL_reachability_allocation_failure(void)
 
     LAGraph_rule_EWCNF rule = {0, 1, 2, 0, 0};
     // Warm up GraphBLAS caches before taking the allocation baseline.
-    OK(LAGraph_CFL_reachability_adv(result, adj, 3, &rule, 1, msg, 0));
+    OK(LAGraph_CFL_reachability_adv(result, adj, 3, &rule, 1, 0, msg));
     for (size_t i = 0; i < 3; i++)
     {
         OK(GrB_free(&result[i]));
@@ -768,7 +768,7 @@ void test_CFL_reachability_allocation_failure(void)
         calloc_count = 0;
         calloc_fail_at = failures[i];
         LAGraph_Calloc_function = fail_calloc;
-        GrB_Info info = LAGraph_CFL_reachability_adv(result, adj, 3, &rule, 1, msg, 0);
+        GrB_Info info = LAGraph_CFL_reachability_adv(result, adj, 3, &rule, 1, 0, msg);
         LAGraph_Calloc_function = LG_brutal_calloc;
         TEST_CHECK(info == (calloc_fail_at == 0 ? GrB_SUCCESS : GrB_OUT_OF_MEMORY));
         TEST_MSG("Failed allocation: %zu, retval: %d", calloc_fail_at, info);
@@ -808,7 +808,7 @@ void test_CFL_reachability_null_msg(void)
             OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
 
             OK(LAGraph_CFL_reachability_adv(outputs, adj_matrices, grammar->symbols_amount,
-                                            grammar->rules, grammar->rules_count, NULL, mask));
+                                            grammar->rules, grammar->rules_count, mask, NULL));
 
             LG_CFL_free_outputs(outputs, grammar->symbols_amount);
             LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
@@ -826,7 +826,7 @@ void test_CFL_reachability_null_msg(void)
             GrB_free(&adj_matrices[1]);
             GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                          grammar->symbols_amount, grammar->rules,
-                                                         grammar->rules_count, NULL, mask);
+                                                         grammar->rules_count, mask, NULL);
             TEST_CHECK(info == GrB_NULL_POINTER);
             TEST_MSG("mask = %zu, info = %d", mask, info);
 
@@ -859,7 +859,7 @@ void test_CFL_reachability_null_pointers(void)
         GrB_free(&adj_matrices[0]);
         GrB_free(&adj_matrices[1]);
         info = LAGraph_CFL_reachability_adv(outputs, adj_matrices, grammar->symbols_amount,
-                                            grammar->rules, grammar->rules_count, msg, 0);
+                                            grammar->rules, grammar->rules_count, 0, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_CHECK(strstr(msg, "Adjacency matrices with these indexes are null: 0, 1") != NULL);
         TEST_MSG("info = %d (%s)", info, msg);
@@ -874,7 +874,7 @@ void test_CFL_reachability_null_pointers(void)
         OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
 
         info = LAGraph_CFL_reachability_adv(outputs, NULL, grammar->symbols_amount,
-                                            grammar->rules, grammar->rules_count, msg, 0);
+                                            grammar->rules, grammar->rules_count, 0, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_CHECK(strstr(msg, "The adjacency matrices array cannot be null.") != NULL);
         TEST_MSG("info = %d (%s)", info, msg);
@@ -889,7 +889,7 @@ void test_CFL_reachability_null_pointers(void)
                                            grammar->symbols_amount, &adj_matrices, msg));
 
         info = LAGraph_CFL_reachability_adv(NULL, adj_matrices, grammar->symbols_amount,
-                                            grammar->rules, grammar->rules_count, msg, 0);
+                                            grammar->rules, grammar->rules_count, 0, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_CHECK(strstr(msg, "The outputs array cannot be null.") != NULL);
         TEST_MSG("info = %d (%s)", info, msg);
@@ -906,7 +906,7 @@ void test_CFL_reachability_null_pointers(void)
         OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
 
         info = LAGraph_CFL_reachability_adv(outputs, adj_matrices, grammar->symbols_amount,
-                                            NULL, grammar->rules_count, msg, 0);
+                                            NULL, grammar->rules_count, 0, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_CHECK(strstr(msg, "The rules array cannot be null.") != NULL);
         TEST_MSG("info = %d (%s)", info, msg);
@@ -946,7 +946,7 @@ void test_CFL_reachability_mixed_indexed_symbol(void)
 
             GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
                                                          grammar->symbols_amount, grammar->rules,
-                                                         rules_count, msg, mask);
+                                                         rules_count, mask, msg);
             if (with_plain)
             {
                 TEST_CHECK(info == GrB_INVALID_VALUE);

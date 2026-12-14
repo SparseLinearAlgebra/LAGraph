@@ -1063,18 +1063,18 @@ static GrB_Info run_query(Query *q, GrB_Vector *reachable, char *msg)
     return GrB_SUCCESS;
 }
 
-GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *graph_term,
+GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *adj_matrices,
                           const GrB_Index *sources, GrB_Index num_sources, GrB_Index V,
                           bool batch_terminal_transitions, char *msg)
 {
     LG_CLEAR_MSG;
     LG_ASSERT(reachable != NULL, GrB_NULL_POINTER);
     *reachable = NULL;
-    LG_TRY(check_inputs(rsm, graph_term, sources, num_sources, V, msg));
+    LG_TRY(check_inputs(rsm, adj_matrices, sources, num_sources, V, msg));
 
     Query q = {.rsm = rsm, .V = V};
     GrB_Info status =
-        init_query(&q, graph_term, sources, num_sources, batch_terminal_transitions, msg);
+        init_query(&q, adj_matrices, sources, num_sources, batch_terminal_transitions, msg);
     if (status == GrB_SUCCESS)
         status = run_query(&q, reachable, msg);
     free_query(&q);
