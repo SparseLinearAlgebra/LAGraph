@@ -79,6 +79,7 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 #include "LAGraph_CFL_rule_classify.h"
+#include "LAGraph_CFL_EWCNF_expand.h"
 
 // The AllPathsElem element algebra (merge/insert/add/mult/set and the
 // matrix cleanup) is shared with the WCNF variant in
@@ -181,34 +182,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
         }
     }
 
-    for (size_t i = 0; i < rules_count; i++) {
-        new_rules_count += (rules[i].indexed_count == 0) ? 1 : rules[i].indexed_count;
-    }
-
-    LG_TRY(LAGraph_Calloc((void**)&new_rules, new_rules_count, sizeof(LAGraph_rule_EWCNF), msg));
-    size_t nr_idx = 0;
-    for (size_t i = 0; i < rules_count; i++) {
-        LAGraph_rule_EWCNF rule = rules[i];
-        if (rule.indexed_count == 0) {
-            new_rules[nr_idx++] = rule;
-        } else {
-            for (size_t rule_index = 0; rule_index < rule.indexed_count; rule_index++) {
-                LAGraph_rule_EWCNF exploded_rule = rule;
-                exploded_rule.indexed_count = 0;
-                exploded_rule.indexed = 0;
-                if (rule.nonterm != -1 && rule.indexed & LAGraph_EWNCF_INDEX_NONTERM) {
-                    exploded_rule.nonterm = rule.nonterm + rule_index;
-                }
-                if (rule.prod_A != -1 && rule.indexed & LAGraph_EWNCF_INDEX_PROD_A) {
-                    exploded_rule.prod_A = rule.prod_A + rule_index;
-                }
-                if (rule.prod_B != -1 && rule.indexed & LAGraph_EWNCF_INDEX_PROD_B) {
-                    exploded_rule.prod_B = rule.prod_B + rule_index;
-                }
-                new_rules[nr_idx++] = exploded_rule;
-            }
-        }
-    }
+    LG_TRY(LAGraph_CFL_EWCNF_explode_rules(rules, rules_count, &new_rules, &new_rules_count, msg));
 
     LG_TRY(LAGraph_Calloc((void**)&all_paths_matrices, symbols_amount, sizeof(GrB_Matrix), msg));
     GRB_TRY(GrB_Scalar_new(&false_scalar, GrB_BOOL));
