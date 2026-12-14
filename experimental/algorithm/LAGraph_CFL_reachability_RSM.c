@@ -79,28 +79,40 @@ static int check_square(GrB_Matrix matrix, GrB_Index size, const char *descripti
 }
 
 static int check_inputs(const RSM *rsm, const GrB_Matrix *graph, const GrB_Index *sources,
-                        GrB_Index num_sources, GrB_Index V, char *msg)
+                        GrB_Index num_sources, GrB_Index *V, char *msg)
 {
     LG_ASSERT(rsm != NULL, GrB_NULL_POINTER);
-    LG_ASSERT(rsm->terminal_count == 0 || (rsm->terminal_matrices && graph), GrB_NULL_POINTER);
+    LG_ASSERT(rsm->terminal_count == 0 || rsm->terminal_matrices != NULL, GrB_NULL_POINTER);
+    // The vertex count is read from the first adjacency matrix (as in the
+    // advanced family), so at least one adjacency matrix is required.
+    LG_ASSERT_MSG(graph != NULL && graph[0] != NULL, GrB_NULL_POINTER,
+                  "at least one adjacency matrix is required");
     LG_ASSERT(rsm->nonterminal_matrices && rsm->start_states && rsm->final_states,
               GrB_NULL_POINTER);
     // A query with no sources is meaningless: require at least one.
     LG_ASSERT(num_sources > 0, GrB_INVALID_VALUE);
     LG_ASSERT(sources != NULL, GrB_NULL_POINTER);
     LG_ASSERT(rsm->start_nonterminal < rsm->nonterminal_count, GrB_INVALID_VALUE);
-    LG_ASSERT(num_sources <= V, GrB_INVALID_VALUE);
+
+    // Derive the vertex count from the first adjacency matrix and require it
+    // to be square.
+    GrB_Index rows, cols;
+    GRB_TRY(GrB_Matrix_nrows(&rows, graph[0]));
+    GRB_TRY(GrB_Matrix_ncols(&cols, graph[0]));
+    LG_ASSERT_MSG(rows == cols, GrB_DIMENSION_MISMATCH, "graph matrix must be square");
+    *V = cols;
 
     GrB_Index Q = rsm->state_count;
-    LG_ASSERT_MSG(product_fits(V, V) && product_fits(Q, V), GrB_INVALID_VALUE,
+    LG_ASSERT(num_sources <= *V, GrB_INVALID_VALUE);
+    LG_ASSERT_MSG(product_fits(*V, *V) && product_fits(Q, *V), GrB_INVALID_VALUE,
                   "flattened matrix dimension exceeds the GraphBLAS limit");
     for (size_t i = 0; i < num_sources; ++i)
-        LG_ASSERT_MSG(sources[i] < V, GrB_INVALID_INDEX, "source vertex out of range");
+        LG_ASSERT_MSG(sources[i] < *V, GrB_INVALID_INDEX, "source vertex out of range");
 
     for (GrB_Index t = 0; t < rsm->terminal_count; ++t)
     {
         LG_TRY(check_square(rsm->terminal_matrices[t], Q, "terminal matrix must be Q x Q", msg));
-        LG_TRY(check_square(graph[t], V, "graph matrix must be V x V", msg));
+        LG_TRY(check_square(graph[t], *V, "graph matrix must be V x V", msg));
     }
     for (GrB_Index i = 0; i < rsm->nonterminal_count; ++i)
     {
@@ -1064,13 +1076,14 @@ static GrB_Info run_query(Query *q, GrB_Vector *reachable, char *msg)
 }
 
 GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *adj_matrices,
-                          const GrB_Index *sources, GrB_Index num_sources, GrB_Index V,
+                          const GrB_Index *sources, GrB_Index num_sources,
                           bool batch_terminal_transitions, char *msg)
 {
     LG_CLEAR_MSG;
     LG_ASSERT(reachable != NULL, GrB_NULL_POINTER);
     *reachable = NULL;
-    LG_TRY(check_inputs(rsm, adj_matrices, sources, num_sources, V, msg));
+    GrB_Index V;
+    LG_TRY(check_inputs(rsm, adj_matrices, sources, num_sources, &V, msg));
 
     Query q = {.rsm = rsm, .V = V};
     GrB_Info status =

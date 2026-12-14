@@ -1605,16 +1605,17 @@ typedef struct
 //   rsm: (input) the recursive state machine (see the RSM struct).
 //   adj_matrices: (input) array of V x V adjacency matrices, one per terminal;
 //              adj_matrices[t](i, j) is true if and only if there is an edge
-//              i -> j labeled with terminal t.
+//              i -> j labeled with terminal t. The array and adj_matrices[0]
+//              must be non-NULL; the vertex count V is read from
+//              adj_matrices[0]'s dimensions.
 //   sources: (input) array of source vertices.
 //   num_sources: (input) number of source vertices (must be > 0).
-//   V: (input) number of vertices in the graph.
 //   batch_terminal_transitions: (input) implementation hint; when true,
 //              terminal transitions are applied in batches.
 //   msg: (input/output) error message buffer of LAGRAPH_MSG_LEN bytes.
 LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *adj_matrices,
-                          const GrB_Index *sources, GrB_Index num_sources, GrB_Index V,
+                          const GrB_Index *sources, GrB_Index num_sources,
                           bool batch_terminal_transitions, char *msg);
 
 // LAGraph_CFL_reachability_RSM_blocked: alternative (blocked) implementation of the same
@@ -1626,7 +1627,7 @@ GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const RSM *rsm, con
 // there is no batch_terminal_transitions hint.
 GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
                                   const GrB_Matrix *adj_matrices, const GrB_Index *sources,
-                                  GrB_Index num_sources, GrB_Index V, char *msg);
+                                  GrB_Index num_sources, char *msg);
 
 // LAGraph_CFL_AllPaths_Kronecker: All-Pairs CFL Reachability via the
 // Kronecker Product of the RSM and the Graph

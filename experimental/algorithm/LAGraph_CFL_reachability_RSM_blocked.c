@@ -272,7 +272,7 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
 // the block-matrix formulation of the RSM algorithm.
 GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
                                   const GrB_Matrix *adj_matrices, const GrB_Index *sources,
-                                  GrB_Index num_sources, GrB_Index V, char *msg)
+                                  GrB_Index num_sources, char *msg)
 {
     LG_CLEAR_MSG;
 
@@ -317,6 +317,17 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
     LG_ASSERT(rsm != NULL, GrB_NULL_POINTER);
     LG_ASSERT(adj_matrices != NULL, GrB_NULL_POINTER);
     LG_ASSERT(sources != NULL, GrB_NULL_POINTER);
+
+    // The vertex count is read from the first adjacency matrix (as in the
+    // advanced family), so at least one adjacency matrix is required.
+    LG_ASSERT_MSG(adj_matrices[0] != NULL, GrB_NULL_POINTER,
+                  "at least one adjacency matrix is required");
+    GrB_Index V;
+    GrB_Index rows, cols;
+    GRB_TRY(GrB_Matrix_nrows(&rows, adj_matrices[0]));
+    GRB_TRY(GrB_Matrix_ncols(&cols, adj_matrices[0]));
+    LG_ASSERT_MSG(rows == cols, GrB_DIMENSION_MISMATCH, "graph matrix must be square");
+    V = cols;
 
     Q = rsm->state_count;
     num_term = rsm->terminal_count;

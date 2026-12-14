@@ -642,7 +642,7 @@ static const GraphEdge g_abcd_start6[] = {
 #define N_EDGES(a) (sizeof(a) / sizeof((a)[0]))
 
 #define run_algorithm(sources, num_sources)                                                        \
-    LAGraph_CFL_reachability_RSM_blocked(&result, rsm, graph_term, (sources), (num_sources), V, msg);
+    LAGraph_CFL_reachability_RSM_blocked(&result, rsm, graph_term, (sources), (num_sources), msg);
 
 //==============================================================================
 // test cases
