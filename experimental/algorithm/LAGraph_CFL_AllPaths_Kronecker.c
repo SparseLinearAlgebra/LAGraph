@@ -102,20 +102,8 @@
 #include "LAGraph_CFL_Kronecker_internal.h"
 #include "LG_internal.h"
 #include "LAGraph_CFL_inner_try.h"
+#include "LAGraph_CFL_maxdim.h"
 #include <LAGraphX.h>
-
-// Largest matrix dimension the GraphBLAS backend can address.
-#if GxB_VERSION_MAJOR > 10 || (GxB_VERSION_MAJOR == 10 && GxB_VERSION_MINOR >= 3)
-#define KRON_MAX_DIM ((GrB_Index)GxB_INDEX_MAX)
-#else
-#define KRON_MAX_DIM ((GrB_Index)(1ULL << 60))
-#endif
-
-// product_fits: true if a*b does not exceed the largest GraphBLAS dimension.
-static bool product_fits(GrB_Index a, GrB_Index b)
-{
-    return b == 0 || a <= KRON_MAX_DIM / b;
-}
 
 //------------------------------------------------------------------------------
 // LAGraph_CFL_Kronecker_setup: shared setup for LAGraph_CFL_AllPaths_Kronecker

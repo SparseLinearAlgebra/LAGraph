@@ -46,25 +46,15 @@
 
 #include "LAGraphX.h"
 #include "LG_internal.h"
+#include "LAGraph_CFL_maxdim.h"
 
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
-#if defined(GxB_SUITESPARSE_GRAPHBLAS)
-#define CFL_REACHABILITY_MAX_DIM ((GrB_Index)GxB_INDEX_MAX)
-#else
-#define CFL_REACHABILITY_MAX_DIM ((GrB_Index)(1ULL << 60))
-#endif
-
 #define ALLOC(array, n) LAGraph_Malloc((void **)&(array), (n), sizeof *(array), msg)
 #define CALLOC(array, n) LAGraph_Calloc((void **)&(array), (n), sizeof *(array), msg)
 #define FREE(array) LAGraph_Free((void **)&(array), NULL)
-
-static bool product_fits(GrB_Index a, GrB_Index b)
-{
-    return b == 0 || a <= CFL_REACHABILITY_MAX_DIM / b;
-}
 
 static int check_inputs(const RSM *rsm, const GrB_Matrix *graph, const GrB_Index *sources,
                         GrB_Index num_sources, GrB_Index *V, char *msg)

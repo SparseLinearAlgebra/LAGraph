@@ -83,16 +83,11 @@
 #include "LAGraphX.h"
 #include "LG_internal.h"
 #include "LAGraph_CFL_inner_try.h"
+#include "LAGraph_CFL_maxdim.h"
 #include <GraphBLAS.h>
 
 #include <stddef.h>
 #include <stdint.h>
-
-#if defined(GxB_SUITESPARSE_GRAPHBLAS)
-#define CFL_REACHABILITY_MAX_DIM ((GrB_Index)GxB_INDEX_MAX)
-#else
-#define CFL_REACHABILITY_MAX_DIM ((GrB_Index)(1ULL << 60))
-#endif
 
 //------------------------------------------------------------------------------
 // helper macros / functions
@@ -124,13 +119,6 @@ static inline GrB_Info replace_with_mask(GrB_Matrix C, GrB_Matrix A, GrB_Matrix 
                                          GrB_Index nrows, GrB_Index ncols)
 {
     return GrB_Matrix_assign(C, Mask, GrB_NULL, A, GrB_ALL, nrows, GrB_ALL, ncols, GrB_DESC_RSC);
-}
-
-// product_fits: true if a*b does not exceed the largest GraphBLAS dimension.
-// Mirrors the helper in LAGraph_CFL_reachability_RSM.
-static bool product_fits(GrB_Index a, GrB_Index b)
-{
-    return b == 0 || a <= CFL_REACHABILITY_MAX_DIM / b;
 }
 
 // build_routing: K = (N)^T kron I_V, of size QV x QV, where N is the QxQ RSM
