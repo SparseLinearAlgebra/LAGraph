@@ -22,6 +22,7 @@
     }
 
 #include "LG_internal.h"
+#include "LAGraph_CFL_cfpq_internal.h"
 #include <LAGraphX.h>
 
 // LAGraph_CFL_reachability: Context-Free Language Reachability Matrix-Based Algorithm
@@ -66,12 +67,6 @@
 // (1, 2) - because there exists a path (1-5-2) that forms the word "ab"
 // (0, 3) - because there exists a path (0-1-5-2-3) that forms the word "aabb"
 
-// Wrapper matching the CFPQ_get_nvals signature; the context is unused.
-static GrB_Info reachability_nvals(GrB_Index *nvals, const GrB_Matrix A, void *context) {
-    (void)context;
-    return GrB_Matrix_nvals(nvals, A);
-}
-
 GrB_Info LAGraph_CFL_reachability(
     // Output
     GrB_Matrix *outputs, // Array of matrices containing results.
@@ -104,7 +99,7 @@ GrB_Info LAGraph_CFL_reachability(
                              .mult = GxB_PAIR_BOOL,
                              .init_path = GxB_PAIR_BOOL,
                              .bottom_scalar = false_scalar,
-                             .get_nvals = reachability_nvals};
+                             .get_nvals = LAGraph_CFL_cfpq_nvals};
     LG_TRY(LAGraph_CFPQ_core(outputs, adj_matrices, terms_count, nonterms_count, rules,
                              rules_count, &semiring, msg));
     LG_FREE_WORK;

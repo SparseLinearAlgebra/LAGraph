@@ -21,6 +21,7 @@
         LAGraph_Free((void **)&nnzs_reach, msg);                                             \
         LAGraph_Free((void **)&nnzs_src_reach_B, msg);                                        \
         LAGraph_Free((void **)&nnzs_src_reach_C, msg);                                        \
+        LAGraph_Free((void **)&t_empty_flags, msg);                                      \
         LAGraph_Free((void **)&eps_rules, msg);                                          \
         LAGraph_Free((void **)&term_rules, msg);                                         \
         LAGraph_Free((void **)&bin_rules, msg);                                          \
@@ -28,12 +29,12 @@
         LAGraph_Free((void **)&reach_matrices, msg);                                                  \
         LAGraph_Free((void **)&src_reach_matrices, msg);                                               \
         GrB_free(&MSrc);                                                                 \
-        GrB_free(&identity_matrix);                                                      \
         GrB_free(&M);                                                                    \
         GrB_free(&A);                                                                    \
         GrB_free(&B);                                                                    \
         GrB_free(&a);                                                                    \
         GrB_free(&true_scalar);                                                          \
+        GrB_free(&false_scalar);                                                         \
     }
 
 // reach_matrices is only allocated after input validation, so
@@ -53,6 +54,7 @@
     }
 
 #include "LG_internal.h"
+#include "LAGraph_CFL_cfpq_internal.h"
 #include <LAGraphX.h>
 
 // LAGraph_CFL_reachability_multsrc: Multiple-Source Context-Free Language Reachability
@@ -106,7 +108,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     GrB_Matrix B = NULL; // scratch: intermediate product in the binary-rule pass
     GrB_Vector a = NULL; // scratch: row vector of source-reachable vertices
     GrB_Index n; // number of vertices in the graph
-    GrB_Matrix identity_matrix = NULL;
+    bool *t_empty_flags = NULL; // t_empty_flags[i] == true <=> reach_matrices[i] is empty
     GrB_Index *nnzs_reach = NULL;
     GrB_Index *nnzs_src_reach_B = NULL;
     GrB_Index *nnzs_src_reach_C = NULL;
@@ -115,6 +117,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     GrB_Index *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
     LG_CLEAR_MSG;
     GrB_Scalar true_scalar = NULL;
+    GrB_Scalar false_scalar = NULL;
     GrB_Vector ones_vec = NULL;
 
     // multsrc-specific checks (the shared grammar/graph validation follows)
@@ -151,21 +154,33 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
 
     GRB_TRY(GrB_Scalar_new(&true_scalar, GrB_BOOL));
     GRB_TRY(GrB_Scalar_setElement_BOOL(true_scalar, true));
+    GRB_TRY(GrB_Scalar_new(&false_scalar, GrB_BOOL));
+    GRB_TRY(GrB_Scalar_setElement_BOOL(false_scalar, false));
+
+    // Boolean reachability semiring (identical to single-source reachability);
+    // the shared WCNF setup uses it to create and seed the reach matrices.
+    CFL_Semiring semiring = {.type = GrB_BOOL,
+                             .semiring = GxB_ANY_PAIR_BOOL,
+                             .add = GxB_ANY_BOOL,
+                             .mult = GxB_PAIR_BOOL,
+                             .init_path = GxB_PAIR_BOOL,
+                             .bottom_scalar = false_scalar,
+                             .get_nvals = LAGraph_CFL_cfpq_nvals};
 
     LG_TRY(LAGraph_Calloc((void **)&reach_matrices, nonterms_count, sizeof(GrB_Matrix), msg));
     LG_TRY(LAGraph_Calloc((void **)&src_reach_matrices, nonterms_count, sizeof(GrB_Matrix), msg));
+    LG_TRY(LAGraph_Calloc((void **)&t_empty_flags, nonterms_count, sizeof(bool), msg));
 
     GRB_TRY(GrB_Vector_new(&ones_vec, GrB_BOOL, n));
     GRB_TRY(GrB_Vector_assign_BOOL(ones_vec, GrB_NULL, GrB_NULL, true, GrB_ALL, n, NULL));
-    GRB_TRY(GrB_Matrix_diag(&identity_matrix, ones_vec, 0));
 
     LG_TRY(LAGraph_Calloc((void **)&nnzs_reach, nonterms_count, sizeof(GrB_Index), msg));
     LG_TRY(LAGraph_Calloc((void **)&nnzs_src_reach_B, nonterms_count, sizeof(GrB_Index), msg));
     LG_TRY(LAGraph_Calloc((void **)&nnzs_src_reach_C, nonterms_count, sizeof(GrB_Index), msg));
 
-    // Create nonterms matrices
+    // Create the source-reach matrices (multsrc-specific); the reach matrices are
+    // created and seeded by the shared WCNF setup below.
     for (GrB_Index i = 0; i < nonterms_count; i++) {
-        GRB_TRY(GrB_Matrix_new(&reach_matrices[i], GrB_BOOL, n, n));
         GRB_TRY(GrB_Matrix_new(&src_reach_matrices[i], GrB_BOOL, n, n));
     }
 
@@ -183,27 +198,14 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     LG_TRY(LAGraph_Calloc((void **)&term_rules, rules_count, sizeof(GrB_Index), msg));
     LG_TRY(LAGraph_Calloc((void **)&bin_rules, rules_count, sizeof(GrB_Index), msg));
 
-    // The rules are already validated by LAGraph_CFL_check_base_inputs
-    LAGraph_CFL_classify_rules(eps_rules, &eps_rules_count, term_rules, &term_rules_count,
-                               bin_rules, &bin_rules_count, rules, rules_count);
-
-    // Rule [Variable -> term]
-    for (size_t i = 0; i < term_rules_count; i++) {
-        LAGraph_rule_WCNF term_rule = rules[term_rules[i]];
-
-        GRB_TRY(GxB_eWiseUnion(reach_matrices[term_rule.nonterm], GrB_NULL, GrB_NULL, GxB_PAIR_BOOL,
-                               reach_matrices[term_rule.nonterm], true_scalar,
-                               adj_matrices[term_rule.prod_A], true_scalar, GrB_NULL));
-    }
-
-    // Rule [Variable -> eps]
-    for (size_t i = 0; i < eps_rules_count; i++) {
-        LAGraph_rule_WCNF eps_rule = rules[eps_rules[i]];
-
-        GRB_TRY(GxB_eWiseUnion(reach_matrices[eps_rule.nonterm], GrB_NULL, GxB_PAIR_BOOL,
-                               GxB_PAIR_BOOL, reach_matrices[eps_rule.nonterm], true_scalar,
-                               identity_matrix, true_scalar, GrB_NULL));
-    }
+    // Create the reach matrices, classify the rules, and seed the terminal and
+    // epsilon rules (shared WCNF setup, identical to single-source reachability).
+    LG_TRY(LAGraph_CFL_cfpq_setup_seeded(reach_matrices, t_empty_flags,
+                                         eps_rules, &eps_rules_count,
+                                         term_rules, &term_rules_count,
+                                         bin_rules, &bin_rules_count,
+                                         adj_matrices, terms_count, nonterms_count,
+                                         rules, rules_count, &semiring, msg));
 
     // Rule [Variable -> Variable1 Variable2]: fixpoint over the binary rules
     // (Terekhov et al., Algorithm 1). For a rule A -> BC:

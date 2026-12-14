@@ -40,6 +40,14 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
+// LAGraph_CFL_cfpq_nvals: generic CFPQ_get_nvals callback that returns the
+// number of entries of a matrix. Used by the Boolean reachability variants
+// (single-source and multiple-source), where emptiness is decided by nnz.
+GrB_Info LAGraph_CFL_cfpq_nvals(GrB_Index *nvals, const GrB_Matrix A, void *context) {
+    (void)context;
+    return GrB_Matrix_nvals(nvals, A);
+}
+
 // LAGraph_CFL_cfpq_setup_seeded: shared WCNF setup for LAGraph_CFPQ_core and
 // LAGraph_CFL_AllPaths (mode 0).
 //
