@@ -421,11 +421,11 @@ void test_TC12_zero_sources(void)
 }
 
 //------------------------------------------------------------------------------
-// TC13: a terminal label with no transitions and a NULL graph matrix is
-// tolerated: the RSM declares three terminals but only uses a and b, and the
-// graph's c matrix is freed and nulled out before the query. Expected: {2}.
+// TC13: the RSM declares three terminals but only uses a and b; the graph's c
+// matrix is cleared (empty) before the query. An unused terminal with an empty
+// graph matrix contributes no transitions. Expected: {2}.
 //------------------------------------------------------------------------------
-void test_TC13_null_graph_label(void)
+void test_TC13_empty_unused_label(void)
 {
     setup();
     const LG_CFL_rsm *spec = &LG_CFL_data_rsm_aSb_unused;
@@ -436,9 +436,8 @@ void test_TC13_null_graph_label(void)
     GrB_Matrix *graph_term = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
 
-    // The c label is unused by the RSM: its graph matrix may be NULL.
-    GrB_free(&graph_term[2]);
-    graph_term[2] = NULL;
+    // The c label is unused by the RSM: its graph matrix is empty.
+    OK(GrB_Matrix_clear(graph_term[2]));
 
     GrB_Index sources[] = {0};
     GrB_Index expected[] = {2};
@@ -579,7 +578,7 @@ void test_TC18_no_branching(void)
 
 //------------------------------------------------------------------------------
 // TC19: an RSM with no usable terminal transitions accepts no word, so the
-// reachable set is empty. Two variants: (a) the terminal matrices are NULL
+// reachable set is empty. Two variants: (a) the terminal matrices are empty
 // (terminal_count stays 2), and (b) terminal_count is 0.
 //------------------------------------------------------------------------------
 void test_TC19_no_terminal_transitions(void)
@@ -595,11 +594,9 @@ void test_TC19_no_terminal_transitions(void)
 
     GrB_Index sources[] = {0};
 
-    // (a) NULL terminal matrices: the transition total is 0.
-    GrB_free(&rsm->terminal_matrices[0]);
-    rsm->terminal_matrices[0] = NULL;
-    GrB_free(&rsm->terminal_matrices[1]);
-    rsm->terminal_matrices[1] = NULL;
+    // (a) empty terminal matrices: the transition total is 0.
+    OK(GrB_Matrix_clear(rsm->terminal_matrices[0]));
+    OK(GrB_Matrix_clear(rsm->terminal_matrices[1]));
     check_all_impls("TC19a", rsm, graph_term, graph->n, sources, 1, NULL, 0);
 
     // (b) no terminals declared at all.
@@ -612,12 +609,12 @@ void test_TC19_no_terminal_transitions(void)
 }
 
 //------------------------------------------------------------------------------
-// TC20: a NULL nonterminal matrix is treated as "no transitions" for that
+// TC20: an empty nonterminal matrix means "no transitions" for that
 // nonterminal. With the S box emptied, the aSb grammar degenerates to the
 // regular language "ab": from source 2 the only accepted path is 2-a->0-b->3.
 // Expected: {3}.
 //------------------------------------------------------------------------------
-void test_TC20_null_nonterminal(void)
+void test_TC20_empty_nonterminal(void)
 {
     setup();
     const LG_CFL_rsm *spec = &LG_CFL_data_rsm_aSb_ab;
@@ -628,8 +625,7 @@ void test_TC20_null_nonterminal(void)
     GrB_Matrix *graph_term = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
 
-    GrB_free(&rsm->nonterminal_matrices[0]);
-    rsm->nonterminal_matrices[0] = NULL;
+    OK(GrB_Matrix_clear(rsm->nonterminal_matrices[0]));
 
     GrB_Index sources[] = {2};
     GrB_Index expected[] = {3};
@@ -642,8 +638,7 @@ void test_TC20_null_nonterminal(void)
 
 //------------------------------------------------------------------------------
 // TC21: a nonterminal with no final states accepts no word, so the reachable
-// set is empty. Two variants: (a) the final vector exists but is empty, and
-// (b) the final vector is NULL.
+// set is empty. The final vector exists but is empty.
 //------------------------------------------------------------------------------
 void test_TC21_no_final_states(void)
 {
@@ -658,14 +653,9 @@ void test_TC21_no_final_states(void)
 
     GrB_Index sources[] = {0};
 
-    // (a) empty final vector.
+    // Empty final vector: no accepting states.
     OK(GrB_Vector_clear(rsm->final_states[0]));
-    check_all_impls("TC21a", rsm, graph_term, graph->n, sources, 1, NULL, 0);
-
-    // (b) NULL final vector.
-    GrB_free(&rsm->final_states[0]);
-    rsm->final_states[0] = NULL;
-    check_all_impls("TC21b", rsm, graph_term, graph->n, sources, 1, NULL, 0);
+    check_all_impls("TC21", rsm, graph_term, graph->n, sources, 1, NULL, 0);
 
     LG_CFL_free_rsm(rsm);
     LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
@@ -789,6 +779,143 @@ void test_TC25_degree_order(void)
     teardown();
 }
 
+//------------------------------------------------------------------------------
+// TC26: the strong input validators reject malformed RSM/graph inputs. Each
+// case is checked against both RSM implementations:
+//   - a NULL adjacency matrix             -> GrB_NULL_POINTER
+//   - a NULL terminal matrix              -> GrB_NULL_POINTER
+//   - a NULL nonterminal matrix           -> GrB_NULL_POINTER
+//   - a NULL final-state vector           -> GrB_NULL_POINTER
+//   - state_count == 0                    -> GrB_INVALID_VALUE
+//   - nonterminal_count == 0              -> GrB_INVALID_VALUE
+//   - a final-state vector of wrong size  -> GrB_DIMENSION_MISMATCH
+//------------------------------------------------------------------------------
+static void check_both_impls_error(RSM *rsm, GrB_Matrix *graph_term,
+                                   const GrB_Index *sources, GrB_Index n_sources,
+                                   GrB_Info expected, const char *what)
+{
+    GrB_Vector result = GrB_NULL;
+    GrB_Info info = LAGraph_CFL_reachability_RSM(&result, rsm, graph_term, sources, n_sources,
+                                                 false, msg);
+    TEST_CHECK(info == expected);
+    TEST_MSG("%s: LAGraph_CFL_reachability_RSM expected %d, got %d (%s)", what, (int)expected,
+             (int)info, msg);
+    GrB_free(&result);
+
+    info = LAGraph_CFL_reachability_RSM_blocked(&result, rsm, graph_term, sources, n_sources, msg);
+    TEST_CHECK(info == expected);
+    TEST_MSG("%s: LAGraph_CFL_reachability_RSM_blocked expected %d, got %d (%s)", what,
+             (int)expected, (int)info, msg);
+    GrB_free(&result);
+}
+
+void test_TC26_invalid_inputs(void)
+{
+    setup();
+    const LG_CFL_rsm *spec = &LG_CFL_data_rsm_aSb_ab;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
+    GrB_Index sources[] = {0};
+
+    // (1) NULL adjacency matrix.
+    {
+        RSM *rsm = NULL;
+        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        GrB_Matrix *graph_term = NULL;
+        OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+        GrB_free(&graph_term[0]);
+        check_both_impls_error(rsm, graph_term, sources, 1, GrB_NULL_POINTER,
+                               "NULL adjacency matrix");
+        LG_CFL_free_rsm(rsm);
+        LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    }
+
+    // (2) NULL terminal matrix.
+    {
+        RSM *rsm = NULL;
+        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        GrB_Matrix *graph_term = NULL;
+        OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+        GrB_free(&rsm->terminal_matrices[0]);
+        check_both_impls_error(rsm, graph_term, sources, 1, GrB_NULL_POINTER,
+                               "NULL terminal matrix");
+        LG_CFL_free_rsm(rsm);
+        LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    }
+
+    // (3) NULL nonterminal matrix.
+    {
+        RSM *rsm = NULL;
+        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        GrB_Matrix *graph_term = NULL;
+        OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+        GrB_free(&rsm->nonterminal_matrices[0]);
+        check_both_impls_error(rsm, graph_term, sources, 1, GrB_NULL_POINTER,
+                               "NULL nonterminal matrix");
+        LG_CFL_free_rsm(rsm);
+        LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    }
+
+    // (4) NULL final-state vector.
+    {
+        RSM *rsm = NULL;
+        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        GrB_Matrix *graph_term = NULL;
+        OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+        GrB_free(&rsm->final_states[0]);
+        check_both_impls_error(rsm, graph_term, sources, 1, GrB_NULL_POINTER,
+                               "NULL final-state vector");
+        LG_CFL_free_rsm(rsm);
+        LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    }
+
+    // (5) state_count == 0.
+    {
+        RSM *rsm = NULL;
+        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        GrB_Matrix *graph_term = NULL;
+        OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+        rsm->state_count = 0;
+        check_both_impls_error(rsm, graph_term, sources, 1, GrB_INVALID_VALUE,
+                               "state_count == 0");
+        LG_CFL_free_rsm(rsm);
+        LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    }
+
+    // (6) nonterminal_count == 0 (restored before freeing).
+    {
+        RSM *rsm = NULL;
+        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        GrB_Matrix *graph_term = NULL;
+        OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+        GrB_Index saved_nonterm = rsm->nonterminal_count;
+        rsm->nonterminal_count = 0;
+        check_both_impls_error(rsm, graph_term, sources, 1, GrB_INVALID_VALUE,
+                               "nonterminal_count == 0");
+        rsm->nonterminal_count = saved_nonterm;
+        LG_CFL_free_rsm(rsm);
+        LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    }
+
+    // (7) final-state vector of the wrong size.
+    {
+        RSM *rsm = NULL;
+        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        GrB_Matrix *graph_term = NULL;
+        OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+        GrB_Index Q = rsm->state_count;
+        GrB_Vector bad = GrB_NULL;
+        OK(GrB_Vector_new(&bad, GrB_BOOL, Q + 1));
+        GrB_free(&rsm->final_states[0]);
+        rsm->final_states[0] = bad;
+        check_both_impls_error(rsm, graph_term, sources, 1, GrB_DIMENSION_MISMATCH,
+                               "final-state vector of wrong size");
+        LG_CFL_free_rsm(rsm);
+        LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    }
+
+    teardown();
+}
+
 TEST_LIST = {{"TC1_cyclic_ab", test_TC1_cyclic_ab},
              {"TC2_self_loops", test_TC2_self_loops},
              {"TC3_single_node", test_TC3_single_node},
@@ -800,17 +927,18 @@ TEST_LIST = {{"TC1_cyclic_ab", test_TC1_cyclic_ab},
              {"TC9_mult_recursive_cycles", test_TC9_mult_recursive_cycles},
              //{"TC10_c_alias_overflow", test_TC10_c_alias_overflow},
              {"TC12_zero_sources", test_TC12_zero_sources},
-             {"TC13_null_graph_label", test_TC13_null_graph_label},
+             {"TC13_empty_unused_label", test_TC13_empty_unused_label},
              {"TC14_big_label", test_TC14_big_label},
              {"TC15_dual_family_growth", test_TC15_dual_family_growth},
              {"TC16_candidate_tie", test_TC16_candidate_tie},
              {"TC17_single_transition", test_TC17_single_transition},
              {"TC18_no_branching", test_TC18_no_branching},
              {"TC19_no_terminal_transitions", test_TC19_no_terminal_transitions},
-             {"TC20_null_nonterminal", test_TC20_null_nonterminal},
+             {"TC20_empty_nonterminal", test_TC20_empty_nonterminal},
              {"TC21_no_final_states", test_TC21_no_final_states},
              {"TC22_empty_graph_label", test_TC22_empty_graph_label},
              {"TC23_empty_family_product", test_TC23_empty_family_product},
              {"TC24_dim_mismatch", test_TC24_dim_mismatch},
              {"TC25_degree_order", test_TC25_degree_order},
+              {"TC26_invalid_inputs", test_TC26_invalid_inputs},
              {NULL, NULL}};

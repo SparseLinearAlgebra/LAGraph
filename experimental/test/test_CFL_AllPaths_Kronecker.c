@@ -493,7 +493,7 @@ void test_CFL_Kron_invalid_inputs(void)
         ss[0] = rsm->state_count;
         bad.start_states = ss;
         info = kron_variants[0](&M, outputs, adj, terms, &bad, msg);
-        TEST_CHECK(info == GrB_INVALID_VALUE);
+        TEST_CHECK(info == GrB_INVALID_INDEX);
         TEST_MSG("start_states[0] out of range: %s", msg);
         LAGraph_Free((void **)&ss, msg);
         bad = *rsm;
@@ -512,7 +512,7 @@ void test_CFL_Kron_invalid_inputs(void)
         tm[0] = small;
         bad.terminal_matrices = tm;
         info = kron_variants[0](&M, outputs, adj, terms, &bad, msg);
-        TEST_CHECK(info == GrB_INVALID_VALUE);
+        TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
         TEST_MSG("terminal_matrices[0] not QxQ: %s", msg);
         GrB_free(&small);
         LAGraph_Free((void **)&tm, msg);
@@ -532,7 +532,7 @@ void test_CFL_Kron_invalid_inputs(void)
         nm[0] = small;
         bad.nonterminal_matrices = nm;
         info = kron_variants[0](&M, outputs, adj, terms, &bad, msg);
-        TEST_CHECK(info == GrB_INVALID_VALUE);
+        TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
         TEST_MSG("nonterminal_matrices[0] not QxQ: %s", msg);
         GrB_free(&small);
         LAGraph_Free((void **)&nm, msg);
@@ -548,7 +548,7 @@ void test_CFL_Kron_invalid_inputs(void)
         OK(GrB_Matrix_new(&adj_ns[0], GrB_BOOL, 2, 3));
         OK(GrB_Matrix_new(&adj_ns[1], GrB_BOOL, 2, 3));
         info = kron_variants[0](&M, outputs, adj_ns, terms, rsm, msg);
-        TEST_CHECK(info == GrB_INVALID_VALUE);
+        TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
         TEST_MSG("adj not square: %s", msg);
         GrB_free(&adj_ns[0]);
         GrB_free(&adj_ns[1]);
@@ -562,7 +562,7 @@ void test_CFL_Kron_invalid_inputs(void)
         OK(GrB_Matrix_new(&adj_inc[0], GrB_BOOL, 2, 2));
         OK(GrB_Matrix_new(&adj_inc[1], GrB_BOOL, 3, 3));
         info = kron_variants[0](&M, outputs, adj_inc, terms, rsm, msg);
-        TEST_CHECK(info == GrB_INVALID_VALUE);
+        TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
         TEST_MSG("adj[1] incompatible: %s", msg);
         GrB_free(&adj_inc[0]);
         GrB_free(&adj_inc[1]);

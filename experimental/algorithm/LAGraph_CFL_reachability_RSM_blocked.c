@@ -141,34 +141,6 @@ static bool product_fits(GrB_Index a, GrB_Index b)
     return b == 0 || a <= CFL_REACHABILITY_MAX_DIM / b;
 }
 
-// check_square: true if matrix is size x size; a NULL matrix is treated as
-// empty and accepted. Mirrors the helper in LAGraph_CFL_reachability_RSM. Deliberately
-// macro-free: LG_TRY/LG_ASSERT_MSG would expand this file's LG_FREE_ALL,
-// which references the entry function's locals.
-static GrB_Info check_square(GrB_Matrix matrix, GrB_Index size)
-{
-    if (matrix == NULL)
-    {
-        return GrB_SUCCESS;
-    }
-    GrB_Index rows, cols;
-    GrB_Info info = GrB_Matrix_nrows(&rows, matrix);
-    if (info != GrB_SUCCESS)
-    {
-        return info;
-    }
-    info = GrB_Matrix_ncols(&cols, matrix);
-    if (info != GrB_SUCCESS)
-    {
-        return info;
-    }
-    if (rows != size || cols != size)
-    {
-        return GrB_DIMENSION_MISMATCH;
-    }
-    return GrB_SUCCESS;
-}
-
 // build_routing: K = (N)^T kron I_V, of size QV x QV, where N is the QxQ RSM
 // transition matrix for a single label.
 static inline GrB_Info build_routing(GrB_Matrix *K, GrB_Matrix N, GrB_Matrix I_V, GrB_Index QV)
@@ -314,20 +286,15 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
     LG_ASSERT(reachable != NULL, GrB_NULL_POINTER);
     // Set before any check that can fail: on error return *reachable is NULL.
     *reachable = GrB_NULL;
-    LG_ASSERT(rsm != NULL, GrB_NULL_POINTER);
-    LG_ASSERT(adj_matrices != NULL, GrB_NULL_POINTER);
-    LG_ASSERT(sources != NULL, GrB_NULL_POINTER);
 
-    // The vertex count is read from the first adjacency matrix (as in the
-    // advanced family), so at least one adjacency matrix is required.
-    LG_ASSERT_MSG(adj_matrices[0] != NULL, GrB_NULL_POINTER,
-                  "at least one adjacency matrix is required");
+    // Shared strong validators: the RSM struct and the adjacency matrices.
+    // check_adj_matrices derives the vertex count V from adj_matrices[0]; it
+    // checks adj_matrices[0] plus one matrix per terminal (adj_matrices[0]
+    // alone when there are no terminals, so V is always defined).
+    LG_TRY(LAGraph_CFL_check_rsm(rsm, msg));
     GrB_Index V;
-    GrB_Index rows, cols;
-    GRB_TRY(GrB_Matrix_nrows(&rows, adj_matrices[0]));
-    GRB_TRY(GrB_Matrix_ncols(&cols, adj_matrices[0]));
-    LG_ASSERT_MSG(rows == cols, GrB_DIMENSION_MISMATCH, "graph matrix must be square");
-    V = cols;
+    GrB_Index adj_count = (rsm->terminal_count > 0) ? rsm->terminal_count : 1;
+    LG_TRY(LAGraph_CFL_check_adj_matrices(adj_matrices, adj_count, &V, msg));
 
     Q = rsm->state_count;
     num_term = rsm->terminal_count;
@@ -339,36 +306,16 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
     GrB_Index *start_states = rsm->start_states;
     GrB_Vector *final_states = rsm->final_states;
 
-    LG_ASSERT(rsm_term != NULL, GrB_NULL_POINTER);
-    LG_ASSERT(rsm_nonterm != NULL, GrB_NULL_POINTER);
-    LG_ASSERT(start_states != NULL, GrB_NULL_POINTER);
-    LG_ASSERT(final_states != NULL, GrB_NULL_POINTER);
+    // RSM-specific: at least one source, every source in range, and the
+    // flattened workspace fits in a GraphBLAS matrix.
     LG_ASSERT(start_nonterm < num_nonterm, GrB_INVALID_VALUE);
     LG_ASSERT(num_sources > 0, GrB_INVALID_VALUE);
+    LG_ASSERT(sources != NULL, GrB_NULL_POINTER);
     LG_ASSERT(num_sources <= V, GrB_INVALID_VALUE);
-
-    // The flattened QV x V workspace must fit in a GraphBLAS matrix.
     LG_ASSERT_MSG(product_fits(V, V) && product_fits(Q, V), GrB_INVALID_VALUE,
                   "flattened matrix dimension exceeds the GraphBLAS limit");
     for (size_t i = 0; i < num_sources; ++i)
         LG_ASSERT_MSG(sources[i] < V, GrB_INVALID_INDEX, "source vertex out of range");
-    for (GrB_Index t = 0; t < num_term; ++t)
-    {
-        LG_TRY(check_square(rsm_term[t], Q));
-        LG_TRY(check_square(adj_matrices[t], V));
-    }
-    for (GrB_Index i = 0; i < num_nonterm; ++i)
-    {
-        if (i == start_nonterm || rsm_nonterm[i] != NULL)
-            LG_ASSERT_MSG(start_states[i] < Q, GrB_INVALID_INDEX, "start state out of range");
-        LG_TRY(check_square(rsm_nonterm[i], Q));
-        if (final_states[i] != NULL)
-        {
-            GrB_Index size;
-            GRB_TRY(GrB_Vector_size(&size, final_states[i]));
-            LG_ASSERT_MSG(size == Q, GrB_DIMENSION_MISMATCH, "final vector length must be Q");
-        }
-    }
 
     QV = Q * V; // safe: product_fits(Q, V) verified above
 
@@ -420,55 +367,27 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
     // routing matrix per terminal label
     for (GrB_Index t = 0; t < num_term; ++t)
     {
-        if (rsm_term[t] != GrB_NULL)
-        {
-            GRB_TRY(build_routing(&K_term[t], rsm_term[t], I_V, QV));
-        }
-        else
-        {
-            GRB_TRY(GrB_Matrix_new(&K_term[t], GrB_BOOL, QV, QV));
-        }
+        GRB_TRY(build_routing(&K_term[t], rsm_term[t], I_V, QV));
     }
 
     // routing + selectors per nonterminal
     GRB_TRY(GrB_Vector_new(&caller_mask, GrB_BOOL, Q));
     for (GrB_Index i = 0; i < num_nonterm; ++i)
     {
-        if (rsm_nonterm[i] != GrB_NULL)
-        {
-            GRB_TRY(build_routing(&K_nt[i], rsm_nonterm[i], I_V, QV));
-        }
-        else
-        {
-            GRB_TRY(GrB_Matrix_new(&K_nt[i], GrB_BOOL, QV, QV));
-        }
+        GRB_TRY(build_routing(&K_nt[i], rsm_nonterm[i], I_V, QV));
 
         // final-state selector: states present in final_states[i]
-        if (final_states[i] != GrB_NULL)
-        {
-            GrB_Index nfinal = Q;
-            GRB_TRY(GrB_Vector_extractTuples_BOOL(buf_idx, buf_vals, &nfinal, final_states[i]));
-            GRB_TRY(build_selector(&Final_sel[i], buf_idx, nfinal, V, QV, true_scalar));
-        }
-        else
-        {
-            GRB_TRY(GrB_Matrix_new(&Final_sel[i], GrB_BOOL, V, QV));
-        }
+        GrB_Index nfinal = Q;
+        GRB_TRY(GrB_Vector_extractTuples_BOOL(buf_idx, buf_vals, &nfinal, final_states[i]));
+        GRB_TRY(build_selector(&Final_sel[i], buf_idx, nfinal, V, QV, true_scalar));
 
         // caller-state selector: any row of rsm_nonterm[i] with an entry
-        if (rsm_nonterm[i] != GrB_NULL)
-        {
-            GRB_TRY(GrB_Vector_clear(caller_mask));
-            GRB_TRY(GrB_Matrix_reduce_Monoid(caller_mask, GrB_NULL, GrB_NULL, GrB_LOR_MONOID_BOOL,
-                                             rsm_nonterm[i], GrB_NULL));
-            GrB_Index ncaller = Q;
-            GRB_TRY(GrB_Vector_extractTuples_BOOL(buf_idx, buf_vals, &ncaller, caller_mask));
-            GRB_TRY(build_selector(&Caller_sel[i], buf_idx, ncaller, V, QV, true_scalar));
-        }
-        else
-        {
-            GRB_TRY(GrB_Matrix_new(&Caller_sel[i], GrB_BOOL, V, QV));
-        }
+        GRB_TRY(GrB_Vector_clear(caller_mask));
+        GRB_TRY(GrB_Matrix_reduce_Monoid(caller_mask, GrB_NULL, GrB_NULL, GrB_LOR_MONOID_BOOL,
+                                         rsm_nonterm[i], GrB_NULL));
+        GrB_Index ncaller = Q;
+        GRB_TRY(GrB_Vector_extractTuples_BOOL(buf_idx, buf_vals, &ncaller, caller_mask));
+        GRB_TRY(build_selector(&Caller_sel[i], buf_idx, ncaller, V, QV, true_scalar));
 
         // summary edges discovered for this nonterminal
         GRB_TRY(GrB_Matrix_new(&dG[i], GrB_BOOL, V, V));
@@ -554,10 +473,6 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
         // and delivers results to the correct destination state blocks.
         for (GrB_Index t = 0; t < num_term; ++t)
         {
-            if (adj_matrices[t] == GrB_NULL)
-            {
-                continue;
-            }
             GrB_Index k_nvals = 0;
             GRB_TRY(GrB_Matrix_nvals(&k_nvals, K_term[t]));
             if (k_nvals == 0)

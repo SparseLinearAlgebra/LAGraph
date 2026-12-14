@@ -66,67 +66,29 @@ static bool product_fits(GrB_Index a, GrB_Index b)
     return b == 0 || a <= CFL_REACHABILITY_MAX_DIM / b;
 }
 
-static int check_square(GrB_Matrix matrix, GrB_Index size, const char *description, char *msg)
-{
-    if (matrix == NULL)
-        return GrB_SUCCESS;
-
-    GrB_Index rows, cols;
-    GRB_TRY(GrB_Matrix_nrows(&rows, matrix));
-    GRB_TRY(GrB_Matrix_ncols(&cols, matrix));
-    LG_ASSERT_MSG(rows == size && cols == size, GrB_DIMENSION_MISMATCH, description);
-    return GrB_SUCCESS;
-}
-
 static int check_inputs(const RSM *rsm, const GrB_Matrix *graph, const GrB_Index *sources,
                         GrB_Index num_sources, GrB_Index *V, char *msg)
 {
-    LG_ASSERT(rsm != NULL, GrB_NULL_POINTER);
-    LG_ASSERT(rsm->terminal_count == 0 || rsm->terminal_matrices != NULL, GrB_NULL_POINTER);
-    // The vertex count is read from the first adjacency matrix (as in the
-    // advanced family), so at least one adjacency matrix is required.
-    LG_ASSERT_MSG(graph != NULL && graph[0] != NULL, GrB_NULL_POINTER,
-                  "at least one adjacency matrix is required");
-    LG_ASSERT(rsm->nonterminal_matrices && rsm->start_states && rsm->final_states,
-              GrB_NULL_POINTER);
-    // A query with no sources is meaningless: require at least one.
+    // Shared strong validators: the RSM struct and the adjacency matrices.
+    // check_adj_matrices derives the vertex count V from graph[0]; it checks
+    // graph[0] plus one matrix per terminal (graph[0] alone when there are no
+    // terminals, so V is always defined).
+    LG_TRY(LAGraph_CFL_check_rsm(rsm, msg));
+    LG_ASSERT(rsm->start_nonterminal < rsm->nonterminal_count, GrB_INVALID_VALUE);
+    GrB_Index adj_count = (rsm->terminal_count > 0) ? rsm->terminal_count : 1;
+    LG_TRY(LAGraph_CFL_check_adj_matrices(graph, adj_count, V, msg));
+
+    // RSM-specific: at least one source, every source in range, and the
+    // flattened workspace fits in a GraphBLAS matrix.
+    GrB_Index Q = rsm->state_count;
     LG_ASSERT(num_sources > 0, GrB_INVALID_VALUE);
     LG_ASSERT(sources != NULL, GrB_NULL_POINTER);
-    LG_ASSERT(rsm->start_nonterminal < rsm->nonterminal_count, GrB_INVALID_VALUE);
-
-    // Derive the vertex count from the first adjacency matrix and require it
-    // to be square.
-    GrB_Index rows, cols;
-    GRB_TRY(GrB_Matrix_nrows(&rows, graph[0]));
-    GRB_TRY(GrB_Matrix_ncols(&cols, graph[0]));
-    LG_ASSERT_MSG(rows == cols, GrB_DIMENSION_MISMATCH, "graph matrix must be square");
-    *V = cols;
-
-    GrB_Index Q = rsm->state_count;
     LG_ASSERT(num_sources <= *V, GrB_INVALID_VALUE);
     LG_ASSERT_MSG(product_fits(*V, *V) && product_fits(Q, *V), GrB_INVALID_VALUE,
                   "flattened matrix dimension exceeds the GraphBLAS limit");
     for (size_t i = 0; i < num_sources; ++i)
         LG_ASSERT_MSG(sources[i] < *V, GrB_INVALID_INDEX, "source vertex out of range");
 
-    for (GrB_Index t = 0; t < rsm->terminal_count; ++t)
-    {
-        LG_TRY(check_square(rsm->terminal_matrices[t], Q, "terminal matrix must be Q x Q", msg));
-        LG_TRY(check_square(graph[t], *V, "graph matrix must be V x V", msg));
-    }
-    for (GrB_Index i = 0; i < rsm->nonterminal_count; ++i)
-    {
-        if (i == rsm->start_nonterminal || rsm->nonterminal_matrices[i] != NULL)
-            LG_ASSERT_MSG(rsm->start_states[i] < Q, GrB_INVALID_INDEX, "start state out of range");
-        LG_TRY(
-            check_square(rsm->nonterminal_matrices[i], Q, "nonterminal matrix must be Q x Q", msg));
-        if (rsm->final_states[i] != NULL)
-        {
-            GrB_Index size;
-            GRB_TRY(GrB_Vector_size(&size, rsm->final_states[i]));
-            LG_ASSERT_MSG(size == Q, GrB_DIMENSION_MISMATCH, "final vector length must be Q");
-        }
-    }
     return GrB_SUCCESS;
 }
 
@@ -380,18 +342,15 @@ static int collect_transitions(Setup *s, const RSM *rsm, const GrB_Matrix *graph
     GrB_Index total = 0;
     for (GrB_Index t = 0; t < labels; ++t)
     {
-        if (rsm->terminal_matrices[t] && graph[t])
+        GrB_Index edges;
+        GRB_TRY(GrB_Matrix_nvals(&edges, graph[t]));
+        if (edges > 0)
         {
-            GrB_Index edges;
-            GRB_TRY(GrB_Matrix_nvals(&edges, graph[t]));
-            if (edges > 0)
-            {
-                GrB_Index count;
-                GRB_TRY(GrB_Matrix_nvals(&count, rsm->terminal_matrices[t]));
-                if (count > SIZE_MAX / sizeof(Transition) - total)
-                    return GrB_OUT_OF_MEMORY;
-                total += count;
-            }
+            GrB_Index count;
+            GRB_TRY(GrB_Matrix_nvals(&count, rsm->terminal_matrices[t]));
+            if (count > SIZE_MAX / sizeof(Transition) - total)
+                return GrB_OUT_OF_MEMORY;
+            total += count;
         }
         s->label_offsets[t + 1] = total;
     }
@@ -764,8 +723,7 @@ static GrB_Info init_query(Query *q, const GrB_Matrix *graph, const GrB_Index *s
     for (GrB_Index i = 0; i < rsm->nonterminal_count; ++i)
     {
         GRB_TRY(GrB_Matrix_new(&q->boxes[i].summary, GrB_BOOL, V, V));
-        if (rsm->nonterminal_matrices[i] != NULL)
-            GRB_TRY(GrB_Matrix_new(&q->boxes[i].waiting, GrB_BOOL, Q * V, V));
+        GRB_TRY(GrB_Matrix_new(&q->boxes[i].waiting, GrB_BOOL, Q * V, V));
     }
 
     GRB_TRY(GrB_Matrix_new(&q->frontier, GrB_BOOL, Q, V * V));
@@ -967,8 +925,6 @@ static int follow_calls(Query *q, char *msg)
     for (GrB_Index i = 0; i < q->rsm->nonterminal_count; ++i)
     {
         GrB_Matrix transitions = q->rsm->nonterminal_matrices[i];
-        if (transitions == NULL)
-            continue;
         LG_TRY(shift_frontier(q, transitions, msg));
         GrB_Index count;
         GRB_TRY(GrB_Matrix_nvals(&count, q->shifted));
@@ -1008,12 +964,9 @@ static int resume_callers(Query *q, Box *box, char *msg)
             return GrB_SUCCESS;
     }
     GRB_TRY(GrB_eWiseAdd(box->summary, NULL, NULL, GrB_LOR, box->summary, q->returns, NULL));
-    if (box->waiting != NULL)
-    {
-        GRB_TRY(GrB_Matrix_nvals(&count, box->waiting));
-        if (count > 0)
-            LG_TRY(add_product(&q->acc, box->waiting, q->returns, msg));
-    }
+    GRB_TRY(GrB_Matrix_nvals(&count, box->waiting));
+    if (count > 0)
+        LG_TRY(add_product(&q->acc, box->waiting, q->returns, msg));
     return GrB_SUCCESS;
 }
 
@@ -1022,8 +975,6 @@ static int follow_returns(Query *q, char *msg)
     for (GrB_Index i = 0; i < q->rsm->nonterminal_count; ++i)
     {
         GrB_Vector finals = q->rsm->final_states[i];
-        if (finals == NULL)
-            continue;
         // SuiteSparse vectors can serve as single-column matrices.
         GRB_TRY(GrB_mxm(q->returns, NULL, NULL, GxB_ANY_PAIR_BOOL, (GrB_Matrix)finals, q->frontier,
                         GrB_DESC_T0));

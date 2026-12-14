@@ -1036,7 +1036,8 @@ int LAGraph_SquareClustering
 //      Output: outputs[k] per symbol k; handle array of size symbols_amount,
 //              allocated by the caller; slots for symbols that are not
 //              nonterminals are NULL.
-//      Validation: inline (the shared validators are WCNF-only).
+//      Validation: shared validators (check_adj_matrices +
+//                  check_grammar_input_ewcnf).
 //
 //   3. RSM family (RSM struct, no CFG rules):
 //        LAGraph_CFL_reachability_RSM
@@ -1044,7 +1045,7 @@ int LAGraph_SquareClustering
 //      Input:  RSM (regular structured grammar) + adj_matrices[t] per terminal;
 //              sources[] / num_sources / V.
 //      Output: a single reachable vector, allocated by the function.
-//      Validation: inline.
+//      Validation: shared validators (check_rsm + check_adj_matrices).
 //
 //   4. Kronecker family (RSM struct, all-pairs):
 //        LAGraph_CFL_AllPaths_Kronecker
@@ -1052,7 +1053,7 @@ int LAGraph_SquareClustering
 //      Input:  RSM + adj_matrices[t] per terminal; terms_count (GrB_Index).
 //      Output: outputs[nt] per nonterminal + *M_intersect_out; handle array
 //              of size rsm->nonterminal_count, allocated by the caller.
-//      Validation: inline.
+//      Validation: shared validators (check_rsm + check_adj_matrices).
 //
 // Rule formats (WCNF vs EWCNF)
 // ============================
@@ -1122,11 +1123,24 @@ int LAGraph_SquareClustering
 //
 // Input validation
 // ================
-// The WCNF family validates through the shared validators
-// (LAGraph_CFL_check_grammar_input / check_graph_input / check_base_inputs).
-// The adv, RSM, and Kronecker families validate their inputs inline (NULL
-// checks, count consistency, symbol-range and square-matrix checks) because
-// their input shapes differ from the WCNF validators' expectations.
+// Every family validates its inputs through the shared strong validators in
+// LAGraph_CFL_check_base_inputs.c, so the checks are uniform across families
+// and cannot drift:
+//   - LAGraph_CFL_check_adj_matrices: the per-symbol adjacency matrices
+//     (array non-NULL, every matrix non-NULL, adj_matrices[0] square defining
+//     the vertex count V, every matrix V x V);
+//   - LAGraph_CFL_check_grammar_input: a WCNF grammar (WCNF family);
+//   - LAGraph_CFL_check_grammar_input_ewcnf: an EWCNF grammar (adv family);
+//   - LAGraph_CFL_check_rsm: an RSM struct (RSM and Kronecker families:
+//     state/nonterminal counts positive, every terminal/nonterminal matrix
+//     non-NULL and Q x Q, every start state in range, every final-state
+//     vector non-NULL with size Q);
+//   - LAGraph_CFL_check_base_inputs: the WCNF convenience (adjacency matrices
+//     + WCNF grammar).
+// Each family adds its own domain-specific checks on top: the RSM family
+// checks the sources and the start nonterminal; the Kronecker family checks
+// terminal_count == terms_count and that the Q x V Kronecker dimension fits
+// in a GraphBLAS matrix.
 //------------------------------------------------------------------------------
 
 // Production rule of Context-free grammar in Weak Chomsky Normal Form
@@ -1540,24 +1554,30 @@ GrB_Info LAGraph_CFL_check_grammar_input(
     char *msg                       // Message string for error reporting
 );
 
-// LAGraph_CFL_check_graph_input: Checks the input graph for CFL algorithms
+// LAGraph_CFL_check_adj_matrices: Checks the per-symbol adjacency matrices
 //
-// Checks:
-//   - The adjacency matrix array is not NULL
-//   - There are no entries equal to NULL in the adjacency matrix array
+// The graph is given as an array of adjacency matrices, one per symbol. This
+// validator enforces the invariants that hold for every CFL-r family:
+//   - the array is not NULL and has at least one matrix;
+//   - every matrix is non-NULL;
+//   - adj_matrices[0] is square, and its dimension is the vertex count V;
+//   - every matrix is V x V (mutually conformant).
+// On success *out_V (if non-NULL) receives the vertex count V.
 //
 // If an error occurs: adds a message using ADD_TO_MSG,
-// returns the corresponding GrB_NULL_POINTER
+// returns the corresponding GrB_Info
 
-GrB_Info LAGraph_CFL_check_graph_input(
-    const GrB_Matrix *adj_matrices, // Adjacency matrix array for terminals
-    GrB_Index terms_count,            // Number of terminal symbols
+GrB_Info LAGraph_CFL_check_adj_matrices(
+    const GrB_Matrix *adj_matrices, // Adjacency matrix array
+    GrB_Index count,                // Number of adjacency matrices (>= 1)
+    GrB_Index *out_V,               // [out] vertex count, or NULL
     char *msg                       // Message string for error reporting
 );
 
-// LAGraph_CFL_check_base_inputs: Checks the input graph and CFL grammar for algorithms working with it
-// Equivalent to calling LAGraph_CFL_check_graph_input + LAGraph_CFL_check_grammar_input
-// See LAGraph_CFL_check_graph_input and LAGraph_CFL_check_grammar_input for details
+// LAGraph_CFL_check_base_inputs: Checks the input graph and CFL grammar for
+// algorithms working with it. Equivalent to calling
+// LAGraph_CFL_check_adj_matrices + LAGraph_CFL_check_grammar_input. See those
+// two functions for details.
 GrB_Info LAGraph_CFL_check_base_inputs(
     const GrB_Matrix *adj_matrices, // Adjacency matrix array for terminals
     GrB_Index terms_count,            // Number of terminal symbols
@@ -1590,6 +1610,28 @@ typedef struct
     GrB_Vector *final_states; // final_states[nt]: accepting states of nt's
                               // machine (vector over the state set).
 } RSM;
+
+// LAGraph_CFL_check_rsm: Checks an RSM struct
+//
+// Enforces the invariants that hold for every RSM-based family (RSM and
+// Kronecker):
+//   - the struct is not NULL;
+//   - state_count > 0 and nonterminal_count > 0;
+//   - the terminal_matrices and nonterminal_matrices arrays are non-NULL and
+//     every element is non-NULL and Q x Q (Q = state_count);
+//   - start_states is non-NULL and every start_states[nt] < Q;
+//   - final_states is non-NULL and every final_states[nt] is non-NULL with
+//     size Q.
+// (The RSM family additionally checks start_nonterminal and the sources; the
+// Kronecker family additionally checks terminal_count == terms_count.)
+//
+// If an error occurs: adds a message using ADD_TO_MSG,
+// returns the corresponding GrB_Info
+
+GrB_Info LAGraph_CFL_check_rsm(
+    const RSM *rsm, // RSM struct to validate
+    char *msg       // Message string for error reporting
+);
 
 // LAGraph_CFL_reachability_RSM: Context-Free Language Reachability via a Recursive
 // State Machine
@@ -1789,6 +1831,24 @@ enum {
     GrB_Index indexed_count; // Number of indexed rules (zero if not indexed)
     uint8_t indexed;        // Bitmask of indexed symbols
 } LAGraph_rule_EWCNF;
+
+// LAGraph_CFL_check_grammar_input_ewcnf: Checks an EWCNF grammar
+//
+// Checks:
+//   - The rule array is not NULL
+//   - Valid number of symbols/rules (> 0)
+//   - Correctly formed grammar rules in EWCNF format (symbol ranges, indexed
+//     groups in range, and no symbol used both in an indexed family and alone)
+//
+// If an error occurs: adds a message using ADD_TO_MSG,
+// returns the corresponding GrB_Info
+
+GrB_Info LAGraph_CFL_check_grammar_input_ewcnf(
+    GrB_Index symbols_amount,        // Total number of symbols
+    const LAGraph_rule_EWCNF *rules, // Array of rules
+    GrB_Index rules_count,           // Number of rules
+    char *msg                        // Message string for error reporting
+);
 
 // LAGraph_CFL_reachability: Context-Free Language Reachability Matrix-Based Algorithm
 //

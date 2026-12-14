@@ -103,6 +103,19 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
+// Largest matrix dimension the GraphBLAS backend can address.
+#if GxB_VERSION_MAJOR > 10 || (GxB_VERSION_MAJOR == 10 && GxB_VERSION_MINOR >= 3)
+#define KRON_MAX_DIM ((GrB_Index)GxB_INDEX_MAX)
+#else
+#define KRON_MAX_DIM ((GrB_Index)(1ULL << 60))
+#endif
+
+// product_fits: true if a*b does not exceed the largest GraphBLAS dimension.
+static bool product_fits(GrB_Index a, GrB_Index b)
+{
+    return b == 0 || a <= KRON_MAX_DIM / b;
+}
+
 //------------------------------------------------------------------------------
 // LAGraph_CFL_Kronecker_setup: shared setup for LAGraph_CFL_AllPaths_Kronecker
 // and LAGraph_CFL_AllPaths_Kronecker_incr
@@ -201,55 +214,18 @@ GrB_Info LAGraph_CFL_Kronecker_setup
 
     SETUP_ASSERT_MSG (outputs != NULL, GrB_NULL_POINTER,
         "The outputs array cannot be null.");
-    SETUP_ASSERT_MSG (adj_matrices != NULL, GrB_NULL_POINTER,
-        "The adjacency matrices array cannot be null.");
-    SETUP_ASSERT_MSG (rsm != NULL, GrB_NULL_POINTER, "The RSM cannot be null.");
-    SETUP_ASSERT_MSG (terms_count > 0, GrB_INVALID_VALUE,
-        "The number of terminals must be greater than zero.");
-    SETUP_ASSERT_MSG (rsm->nonterminal_count > 0, GrB_INVALID_VALUE,
-        "The number of non-terminals must be greater than zero.");
-    for (GrB_Index t = 0; t < terms_count; ++t)
-    {
-        SETUP_ASSERT_MSGF (adj_matrices [t] != NULL, GrB_NULL_POINTER,
-            "Adjacency matrix with index %" PRId64 " is null.", t);
-    }
 
-    // The RSM and the graph must describe the same terminal alphabet, and the
-    // RSM must be complete and well-formed.
+    // Shared strong validators: the RSM struct and the adjacency matrices.
+    // check_adj_matrices derives the vertex count g_dim from adj_matrices[0].
+    SETUP_TRY (LAGraph_CFL_check_rsm (rsm, msg));
+    // The RSM and the graph must describe the same terminal alphabet.
     SETUP_ASSERT_MSG (rsm->terminal_count == (GrB_Index)terms_count,
         GrB_INVALID_VALUE, "terms_count must equal rsm->terminal_count.");
-    SETUP_ASSERT_MSG (rsm->terminal_matrices != NULL, GrB_NULL_POINTER,
-        "The RSM terminal matrices array cannot be null.");
-    SETUP_ASSERT_MSG (rsm->nonterminal_matrices != NULL, GrB_NULL_POINTER,
-        "The RSM nonterminal matrices array cannot be null.");
-    SETUP_ASSERT_MSG (rsm->start_states != NULL, GrB_NULL_POINTER,
-        "The RSM start states array cannot be null.");
-    SETUP_ASSERT_MSG (rsm->final_states != NULL, GrB_NULL_POINTER,
-        "The RSM final states array cannot be null.");
-    for (GrB_Index nt = 0; nt < rsm->nonterminal_count; ++nt)
-    {
-        SETUP_ASSERT_MSGF (rsm->start_states [nt] < rsm->state_count,
-            GrB_INVALID_VALUE,
-            "Start state of nonterminal %" PRId64 " is out of range [0, Q).", nt);
-    }
-    for (GrB_Index t = 0; t < terms_count; ++t)
-    {
-        GrB_Index r, c;
-        SETUP_TRY (GrB_Matrix_nrows (&r, rsm->terminal_matrices [t]));
-        SETUP_TRY (GrB_Matrix_ncols (&c, rsm->terminal_matrices [t]));
-        SETUP_ASSERT_MSGF (r == rsm->state_count && c == rsm->state_count,
-            GrB_INVALID_VALUE,
-            "Terminal matrix with index %" PRId64 " must be Q x Q.", t);
-    }
-    for (GrB_Index nt = 0; nt < rsm->nonterminal_count; ++nt)
-    {
-        GrB_Index r, c;
-        SETUP_TRY (GrB_Matrix_nrows (&r, rsm->nonterminal_matrices [nt]));
-        SETUP_TRY (GrB_Matrix_ncols (&c, rsm->nonterminal_matrices [nt]));
-        SETUP_ASSERT_MSGF (r == rsm->state_count && c == rsm->state_count,
-            GrB_INVALID_VALUE,
-            "Nonterminal matrix with index %" PRId64 " must be Q x Q.", nt);
-    }
+    SETUP_TRY (LAGraph_CFL_check_adj_matrices (adj_matrices, terms_count, g_dim, msg));
+
+    // The flattened Kronecker workspace (Q x V) must fit in a GraphBLAS matrix.
+    SETUP_ASSERT_MSG (product_fits (rsm->state_count, *g_dim), GrB_INVALID_VALUE,
+        "Kronecker dimension exceeds the GraphBLAS limit.");
 
     *nt_count = rsm->nonterminal_count;
     for (GrB_Index nt = 0; nt < *nt_count; ++nt)
@@ -257,20 +233,6 @@ GrB_Info LAGraph_CFL_Kronecker_setup
         outputs [nt] = NULL;
     }
 
-    SETUP_TRY (GrB_Matrix_ncols (&(*g_dim), adj_matrices [0]));
-    GrB_Index g_rows;
-    SETUP_TRY (GrB_Matrix_nrows (&g_rows, adj_matrices [0]));
-    SETUP_ASSERT_MSG (g_rows == *g_dim, GrB_INVALID_VALUE,
-        "The adjacency matrices must be square.");
-    for (GrB_Index t = 1; t < terms_count; ++t)
-    {
-        GrB_Index r, c;
-        SETUP_TRY (GrB_Matrix_nrows (&r, adj_matrices [t]));
-        SETUP_TRY (GrB_Matrix_ncols (&c, adj_matrices [t]));
-        SETUP_ASSERT_MSGF (r == *g_dim && c == *g_dim, GrB_INVALID_VALUE,
-            "Adjacency matrix with index %" PRId64 " has incompatible dimensions.",
-            t);
-    }
     *r_dim = rsm->state_count;
     *kronecker_dim = *r_dim * *g_dim;
 

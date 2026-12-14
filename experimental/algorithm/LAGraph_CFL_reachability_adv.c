@@ -203,78 +203,18 @@ GrB_Info LAGraph_CFL_reachability_adv(
     GRB_TRY(LAGraph_Calloc((void **)&temp_matrices, symbols_amount, sizeof(CFL_Matrix *),
                        msg));
 
-    LG_ASSERT_MSG(symbols_amount > 0, GrB_INVALID_VALUE,
-                  "The number of symbols must be greater than zero.");
-    LG_ASSERT_MSG(rules_count > 0, GrB_INVALID_VALUE,
-                  "The number of rules must be greater than zero.");
     LG_ASSERT_MSG(outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
-    LG_ASSERT_MSG(rules != NULL, GrB_NULL_POINTER, "The rules array cannot be null.");
-    LG_ASSERT_MSG(adj_matrices != NULL, GrB_NULL_POINTER,
-                  "The adjacency matrices array cannot be null.");
 
     for (size_t i = 0; i < symbols_amount; i++) {
         outputs[i] = NULL;
     }
     outputs_initialized = true;
 
-    // Find null adjacency matrices
-    bool found_null = false;
-    for (size_t i = 0; i < symbols_amount; i++) {
-        if (adj_matrices[i] != NULL)
-            continue;
-
-        if (!found_null) {
-            ADD_TO_MSG(msg_len, "Adjacency matrices with these indexes are null: ");
-            ADD_TO_MSG(msg_len, "%zu", i);
-        } else {
-            ADD_TO_MSG(msg_len, ", %zu", i);
-        }
-
-        found_null = true;
-    }
-
-    if (found_null) {
-        LG_FREE_ALL;
-        return GrB_NULL_POINTER;
-    }
-
-    // Validate original rules before grouping symbols or expanding indexed rules.
-    for (size_t i = 0; i < rules_count; i++) {
-        LAGraph_rule_EWCNF rule = rules[i];
-        LG_ASSERT_MSGF(rule.prod_A != -1 || rule.prod_B == -1, GrB_INVALID_VALUE,
-                       "Rule with index %zu has an invalid [Variable -> _ B] form.", i);
-
-        int32_t prods[3] = {rule.nonterm, rule.prod_A, rule.prod_B};
-        int bitmasks[3] = {LAGraph_EWNCF_INDEX_NONTERM, LAGraph_EWNCF_INDEX_PROD_A,
-                           LAGraph_EWNCF_INDEX_PROD_B};
-
-        for (size_t j = 0; j < 3; j++) {
-            if (j != 0 && prods[j] == -1) {
-                continue;
-            }
-
-            LG_ASSERT_MSGF(prods[j] >= 0 && (size_t)prods[j] < symbols_amount,
-                           GrB_INVALID_VALUE,
-                           "Rule with index %zu has an invalid symbol index %d.",
-                           i, prods[j]);
-
-            if (rule.indexed & bitmasks[j]) {
-                LG_ASSERT_MSGF(rule.indexed_count <= symbols_amount - (size_t)prods[j],
-                               GrB_INVALID_VALUE,
-                               "Rule with index %zu has an indexed group outside the "
-                               "symbol range.", i);
-            }
-        }
-    }
-
-    int64_t mixed;
-    GRB_TRY(LAGraph_CFL_EWCNF_find_mixed_symbol(rules, rules_count, symbols_amount, &mixed, msg));
-    LG_ASSERT_MSGF(mixed < 0, GrB_INVALID_VALUE,
-                   "Symbol %lld is used both in an indexed family and alone.",
-                   (long long)mixed);
-
+    // Validate the graph and the EWCNF grammar through the shared strong
+    // validators. check_adj_matrices also derives the vertex count n.
     GrB_Index n;
-    GRB_TRY(GrB_Matrix_ncols(&n, adj_matrices[0]));
+    LG_TRY(LAGraph_CFL_check_adj_matrices(adj_matrices, symbols_amount, &n, msg));
+    LG_TRY(LAGraph_CFL_check_grammar_input_ewcnf(symbols_amount, rules, rules_count, msg));
 
     GRB_TRY(LAGraph_CFL_EWCNF_get_new_symbols_map(rules, rules_count, symbols_amount, &to_new_symbols_map,
                             &new_symbols_amount, msg, optimizations));
