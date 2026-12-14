@@ -7,7 +7,8 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 // Contributed by Ilhom Kombaev (@homka122), Semyon Grigoriev (@gsvgit),
-// St. Petersburg State University.
+// St. Petersburg State University; Aleksey Churkin (@aleksisch), Moscow
+// Institute of Physics and Technology.
 
 //------------------------------------------------------------------------------
 

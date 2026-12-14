@@ -6,7 +6,8 @@
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
 // SPDX-License-Identifier: BSD-2-Clause
 
-// Contributed by Ilhom Kombaev, Semyon Grigoriev, St. Petersburg State University.
+// Contributed by Ilhom Kombaev, Semyon Grigoriev, St. Petersburg State
+// University; Aleksey Churkin, Moscow Institute of Physics and Technology.
 
 //------------------------------------------------------------------------------
 
