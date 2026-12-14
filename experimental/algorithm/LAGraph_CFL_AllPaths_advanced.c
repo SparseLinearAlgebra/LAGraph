@@ -78,6 +78,7 @@
 #include "LAGraph_CFL_AllPaths_common.h"
 #include "LG_internal.h"
 #include <LAGraphX.h>
+#include "LAGraph_CFL_rule_classify.h"
 
 // The AllPathsElem element algebra (merge/insert/add/mult/set and the
 // matrix cleanup) is shared with the WCNF variant in
@@ -234,16 +235,8 @@ GrB_Info LAGraph_CFL_AllPaths_adv(
     LG_TRY(LAGraph_Calloc((void**)&term_rules, new_rules_count, sizeof(GrB_Index), msg));
     LG_TRY(LAGraph_Calloc((void**)&bin_rules, new_rules_count, sizeof(GrB_Index), msg));
 
-    for (size_t i = 0; i < new_rules_count; i++) {
-        LAGraph_rule_EWCNF rule = new_rules[i];
-        bool is_rule_eps = rule.prod_A == -1 && rule.prod_B == -1;
-        bool is_rule_term = rule.prod_A != -1 && rule.prod_B == -1;
-        bool is_rule_bin = rule.prod_A != -1 && rule.prod_B != -1;
-
-        if (is_rule_eps) { eps_rules[eps_rules_count++] = i; continue; }
-        if (is_rule_term) { term_rules[term_rules_count++] = i; continue; }
-        if (is_rule_bin) { bin_rules[bin_rules_count++] = i; continue; }
-    }
+    CFL_CLASSIFY_RULES(new_rules, new_rules_count, eps_rules, eps_rules_count,
+                       term_rules, term_rules_count, bin_rules, bin_rules_count);
 
     for (size_t i = 0; i < term_rules_count; i++) {
         LAGraph_rule_EWCNF term_rule = new_rules[term_rules[i]];

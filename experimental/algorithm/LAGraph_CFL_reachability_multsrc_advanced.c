@@ -64,6 +64,7 @@
 #include "LAGraph_CFL_optimized_matrix_opt.h"
 #include <LAGraphX.h>
 #include "LAGraph_CFL_inner_try.h"
+#include "LAGraph_CFL_rule_classify.h"
 
 // Folds a block vector into a single vector: a[j] = OR over the blocks i of
 // a_vec[i * n + j]
@@ -291,20 +292,8 @@ GrB_Info LAGraph_CFL_reachability_multsrc_adv
 
     // Classify the mapped rules. They are guaranteed well-formed: the original
     // rules were validated above and the symbol mapping preserves rule structure.
-    for (size_t i = 0; i < new_rules_count; i++) {
-        LAGraph_rule_EWCNF rule = new_rules[i];
-
-        if (rule.prod_A == -1) {
-            // [Variable -> eps]
-            eps_rules[eps_rules_count++] = i;
-        } else if (rule.prod_B == -1) {
-            // [Variable -> term]
-            term_rules[term_rules_count++] = i;
-        } else {
-            // [Variable -> A B]
-            bin_rules[bin_rules_count++] = i;
-        }
-    }
+    CFL_CLASSIFY_RULES(new_rules, new_rules_count, eps_rules, eps_rules_count,
+                       term_rules, term_rules_count, bin_rules, bin_rules_count);
 
     // A term rule whose symbol is produced by some rule is a unit rule [Variable -> Variable]
     GRB_TRY(LAGraph_Calloc((void **)&is_nonterm, new_symbols_amount, sizeof(bool), msg));

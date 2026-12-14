@@ -23,6 +23,7 @@
 
 #include "LG_internal.h"
 #include <LAGraphX.h>
+#include "LAGraph_CFL_rule_classify.h"
 
 // This function groups rules of a context-free grammar in Weak Chomsky Normal Form
 // (represented by LAGraph_rule_WCNF structure) by their type:
@@ -50,28 +51,6 @@ void LAGraph_CFL_classify_rules(
     const LAGraph_rule_WCNF *rules, // Array of all rules
     GrB_Index rules_count             // Number of rules
 ) {
-    for (GrB_Index i = 0; i < rules_count; i++) {
-        LAGraph_rule_WCNF rule = rules[i];
-
-        bool is_rule_eps = rule.prod_A == -1 && rule.prod_B == -1;
-        bool is_rule_term = rule.prod_A != -1 && rule.prod_B == -1;
-        bool is_rule_bin = rule.prod_A != -1 && rule.prod_B != -1;
-
-        // [Variable -> eps]
-        if (is_rule_eps) {
-            eps_rules[(*eps_count)++] = i;
-            continue;
-        }
-
-        // [Variable -> term]
-        if (is_rule_term) {
-            term_rules[(*term_count)++] = i;
-            continue;
-        }
-
-        // [Variable -> A B]
-        if (is_rule_bin) {
-            bin_rules[(*bin_count)++] = i;
-        }
-    }
+    CFL_CLASSIFY_RULES(rules, rules_count, eps_rules, *eps_count,
+                       term_rules, *term_count, bin_rules, *bin_count);
 }

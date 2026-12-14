@@ -65,6 +65,7 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 #include "LAGraph_CFL_inner_try.h"
+#include "LAGraph_CFL_rule_classify.h"
 
 // Like GRB_TRY, but also records the current iteration and rule index in msg
 // for diagnostics. Must be used inside the fixed-point loop, where iteration
@@ -287,20 +288,8 @@ GrB_Info LAGraph_CFL_reachability_adv(
     GRB_TRY(LAGraph_Calloc((void **)&bin_rules, new_rules_count, sizeof(GrB_Index), msg));
 
     // Process rules
-    for (size_t i = 0; i < new_rules_count; i++) {
-        LAGraph_rule_EWCNF rule = new_rules[i];
-
-        if (rule.prod_A == -1) {
-            // [Variable -> eps]
-            eps_rules[eps_rules_count++] = i;
-        } else if (rule.prod_B == -1) {
-            // [Variable -> term]
-            term_rules[term_rules_count++] = i;
-        } else {
-            // [Variable -> A B]
-            bin_rules[bin_rules_count++] = i;
-        }
-    }
+    CFL_CLASSIFY_RULES(new_rules, new_rules_count, eps_rules, eps_rules_count,
+                       term_rules, term_rules_count, bin_rules, bin_rules_count);
 
     // Collect symbols used by rules. An unused symbol is never read or written
     // by the algorithm, so its output is just a copy of its adjacency matrix.
