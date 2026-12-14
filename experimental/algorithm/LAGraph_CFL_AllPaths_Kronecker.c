@@ -101,6 +101,7 @@
 
 #include "LAGraph_CFL_Kronecker_internal.h"
 #include "LG_internal.h"
+#include "LAGraph_CFL_inner_try.h"
 #include <LAGraphX.h>
 
 // Largest matrix dimension the GraphBLAS backend can address.
@@ -160,37 +161,9 @@ GrB_Info LAGraph_CFL_Kronecker_setup
                             // per-nonterminal selection matrices)
 
     // The file-level LG_FREE_ALL references the entry function's locals, so
-    // the helper manages its own workspace with local macros.
-#undef SETUP_TRY
-#undef SETUP_ASSERT_MSGF
-#undef SETUP_ASSERT_MSG
-#undef FREE_SETUP_WORK
-
-#define SETUP_TRY(expression)                                               \
-    {                                                                        \
-        GrB_Info LG_GrB_Info = expression;                                   \
-        if (LG_GrB_Info < GrB_SUCCESS)                                       \
-        {                                                                    \
-            FREE_SETUP_WORK ();                                              \
-            return (LG_GrB_Info);                                            \
-        }                                                                    \
-    }
-
-#define SETUP_ASSERT_MSGF(expression, error_status, expression_format, ...) \
-    {                                                                        \
-        if (!(expression))                                                   \
-        {                                                                    \
-            LG_ERROR_MSG ("LAGraph failure (file %s, line %d): "             \
-                expression_format, __FILE__, __LINE__, __VA_ARGS__);         \
-            FREE_SETUP_WORK ();                                              \
-            return (error_status);                                           \
-        }                                                                    \
-    }
-
-#define SETUP_ASSERT_MSG(expression, error_status, expression_message)      \
-    SETUP_ASSERT_MSGF (expression, error_status, "%s", expression_message)
-
-#define FREE_SETUP_WORK()                                                   \
+    // the helper manages its own workspace with a local FREE_INNER hook.
+#undef FREE_INNER
+#define FREE_INNER()                                                   \
     {                                                                        \
         GrB_free (&ones_diag);                                               \
         GrB_free (identity_matrix);                                          \
@@ -212,19 +185,19 @@ GrB_Info LAGraph_CFL_Kronecker_setup
         }                                                                    \
     }
 
-    SETUP_ASSERT_MSG (outputs != NULL, GrB_NULL_POINTER,
+    ASSERT_INNER_MSG (outputs != NULL, GrB_NULL_POINTER,
         "The outputs array cannot be null.");
 
     // Shared strong validators: the RSM struct and the adjacency matrices.
     // check_adj_matrices derives the vertex count g_dim from adj_matrices[0].
-    SETUP_TRY (LAGraph_CFL_check_rsm (rsm, msg));
+    TRY_INNER (LAGraph_CFL_check_rsm (rsm, msg));
     // The RSM and the graph must describe the same terminal alphabet.
-    SETUP_ASSERT_MSG (rsm->terminal_count == (GrB_Index)terms_count,
+    ASSERT_INNER_MSG (rsm->terminal_count == (GrB_Index)terms_count,
         GrB_INVALID_VALUE, "terms_count must equal rsm->terminal_count.");
-    SETUP_TRY (LAGraph_CFL_check_adj_matrices (adj_matrices, terms_count, g_dim, msg));
+    TRY_INNER (LAGraph_CFL_check_adj_matrices (adj_matrices, terms_count, g_dim, msg));
 
     // The flattened Kronecker workspace (Q x V) must fit in a GraphBLAS matrix.
-    SETUP_ASSERT_MSG (product_fits (rsm->state_count, *g_dim), GrB_INVALID_VALUE,
+    ASSERT_INNER_MSG (product_fits (rsm->state_count, *g_dim), GrB_INVALID_VALUE,
         "Kronecker dimension exceeds the GraphBLAS limit.");
 
     *nt_count = rsm->nonterminal_count;
@@ -236,23 +209,23 @@ GrB_Info LAGraph_CFL_Kronecker_setup
     *r_dim = rsm->state_count;
     *kronecker_dim = *r_dim * *g_dim;
 
-    SETUP_TRY (GrB_Vector_new (&ones_diag, GrB_BOOL, *g_dim));
-    SETUP_TRY (GrB_Vector_assign_BOOL (ones_diag, NULL, NULL, true, GrB_ALL,
+    TRY_INNER (GrB_Vector_new (&ones_diag, GrB_BOOL, *g_dim));
+    TRY_INNER (GrB_Vector_assign_BOOL (ones_diag, NULL, NULL, true, GrB_ALL,
         *g_dim, NULL));
-    SETUP_TRY (GrB_Matrix_diag (identity_matrix, ones_diag, 0));
-    SETUP_TRY (GrB_free (&ones_diag));
+    TRY_INNER (GrB_Matrix_diag (identity_matrix, ones_diag, 0));
+    TRY_INNER (GrB_free (&ones_diag));
 
-    SETUP_TRY (GrB_Matrix_new (adj_work, GrB_BOOL, *kronecker_dim,
+    TRY_INNER (GrB_Matrix_new (adj_work, GrB_BOOL, *kronecker_dim,
         *kronecker_dim));
-    SETUP_TRY (GrB_Matrix_new (row_block, GrB_BOOL, *g_dim, *kronecker_dim));
-    SETUP_TRY (GrB_Matrix_new (delta, GrB_BOOL, *g_dim, *g_dim));
-    SETUP_TRY (GrB_Matrix_new (final_column, GrB_BOOL, *r_dim, 1));
-    SETUP_TRY (LAGraph_Calloc ((void **) &sel, *nt_count,
+    TRY_INNER (GrB_Matrix_new (row_block, GrB_BOOL, *g_dim, *kronecker_dim));
+    TRY_INNER (GrB_Matrix_new (delta, GrB_BOOL, *g_dim, *g_dim));
+    TRY_INNER (GrB_Matrix_new (final_column, GrB_BOOL, *r_dim, 1));
+    TRY_INNER (LAGraph_Calloc ((void **) &sel, *nt_count,
         sizeof (GrB_Matrix), msg));
 
     for (GrB_Index t = 0; t < terms_count; ++t)
     {
-        SETUP_TRY (GrB_kronecker (*adj_work, NULL, GxB_ANY_BOOL, GxB_PAIR_BOOL,
+        TRY_INNER (GrB_kronecker (*adj_work, NULL, GxB_ANY_BOOL, GxB_PAIR_BOOL,
             rsm->terminal_matrices [t], adj_matrices [t], NULL));
     }
 
@@ -272,37 +245,34 @@ GrB_Info LAGraph_CFL_Kronecker_setup
         }
         else if (info < GrB_SUCCESS)
         {
-            FREE_SETUP_WORK ();
+            FREE_INNER ();
             return (info);
         }
 
         if (is_final)
         {
-            SETUP_TRY (GrB_Matrix_dup (&outputs [nt], *identity_matrix));
-            SETUP_TRY (GrB_kronecker (*adj_work, NULL, GxB_ANY_BOOL,
+            TRY_INNER (GrB_Matrix_dup (&outputs [nt], *identity_matrix));
+            TRY_INNER (GrB_kronecker (*adj_work, NULL, GxB_ANY_BOOL,
                 GxB_PAIR_BOOL, rsm->nonterminal_matrices [nt],
                 *identity_matrix, NULL));
         }
         else
         {
-            SETUP_TRY (GrB_Matrix_new (&outputs [nt], GrB_BOOL, *g_dim,
+            TRY_INNER (GrB_Matrix_new (&outputs [nt], GrB_BOOL, *g_dim,
                 *g_dim));
         }
 
-        SETUP_TRY (GrB_Col_assign (*final_column, NULL, NULL,
+        TRY_INNER (GrB_Col_assign (*final_column, NULL, NULL,
             rsm->final_states [nt], GrB_ALL, *r_dim, 0, NULL));
-        SETUP_TRY (GrB_Matrix_new (&sel [nt], GrB_BOOL, *kronecker_dim,
+        TRY_INNER (GrB_Matrix_new (&sel [nt], GrB_BOOL, *kronecker_dim,
             *g_dim));
-        SETUP_TRY (GrB_kronecker (sel [nt], NULL, NULL, GxB_PAIR_BOOL,
+        TRY_INNER (GrB_kronecker (sel [nt], NULL, NULL, GxB_PAIR_BOOL,
             *final_column, *identity_matrix, NULL));
     }
 
     *final_sel = sel;
 
-#undef SETUP_TRY
-#undef SETUP_ASSERT_MSGF
-#undef SETUP_ASSERT_MSG
-#undef FREE_SETUP_WORK
+#undef FREE_INNER
 
     return (GrB_SUCCESS);
 #else

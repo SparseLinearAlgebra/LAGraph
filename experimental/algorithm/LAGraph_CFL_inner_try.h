@@ -1,6 +1,6 @@
 //----------------------------------------------------------------------------
-// LAGraph_CFL_inner_try.h: shared TRY_INNER error-handling macro for CFL-r
-// helper functions
+// LAGraph_CFL_inner_try.h: shared error-handling macros for CFL-r helper
+// functions
 //----------------------------------------------------------------------------
 //
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
@@ -17,17 +17,50 @@
 
 #include "LG_internal.h"   // for LG_ERROR_MSG
 
-// Checks the return value of a GraphBLAS/LAGraph call inside a helper function.
-// On failure, records the error in msg (if provided), invokes FREE_INNER() to
-// release any resources allocated within the current function, and returns the
-// error code.
+//------------------------------------------------------------------------------
+// Error handling for CFL-r helper functions
+//------------------------------------------------------------------------------
 //
-// FREE_INNER() must be defined by the caller before using this macro, e.g.:
+// LAGraph's house idiom is: a top-level function owns all of its resources,
+// defines LG_FREE_ALL (via LG_FREE_WORK), and checks every GraphBLAS/LAGraph
+// call with GRB_TRY / LG_TRY, whose GRB_CATCH / LAGRAPH_CATCH record the error
+// in msg, run LG_FREE_ALL, and return the code.
 //
-//     #define FREE_INNER() { LAGraph_Free(&a); GrB_free(&M); }
+// A helper function in the same file cannot reuse LG_FREE_ALL (that macro is
+// already bound to the entry function's locals), so it releases its own
+// workspace through a per-function FREE_INNER() hook instead. The macros below
+// are the helper-level counterparts of GRB_TRY / LG_ASSERT_MSG: they differ
+// from the house macros only in the cleanup hook (FREE_INNER vs LG_FREE_ALL)
+// and, for the *_NOMSG variant, in not touching msg.
 //
-// Note: use GRB_TRY instead when the function is not a helper (i.e., it has
-// its own top-level LG_FREE_ALL cleanup).
+// Two axes determine which macro a helper uses:
+//   - does the helper have a `msg` in scope?  -> TRY_INNER vs TRY_INNER_NOMSG
+//   - does the helper own workspace to free?  -> define FREE_INNER() or not
+//
+// FREE_INNER() defaults to a no-op. A helper that allocates local resources
+// #defines FREE_INNER() (after its local declarations) to free them, and
+// #undefs it before the next function, e.g.:
+//
+//     #undef FREE_INNER
+//     #define FREE_INNER() { LAGraph_Free((void **)&a, NULL); GrB_free(&M); }
+//
+// All variants test `info < GrB_SUCCESS`, so GrB_NO_VALUE (1) is treated as
+// success, matching GRB_TRY.
+//
+// Note: use GRB_TRY / LG_TRY (with LG_FREE_ALL) instead when the function is
+// the top-level entry point, not a helper.
+
+// FREE_INNER: per-function cleanup hook, invoked by the macros below on error.
+// The free primitives used (LAGraph_Free / GrB_free / CFL_matrix_free) are
+// null-safe, so listing every possibly-allocated resource is correct even when
+// an early allocation failed. Defaults to a no-op for helpers that allocate
+// nothing.
+#ifndef FREE_INNER
+#define FREE_INNER()
+#endif
+
+// Helper WITH a `msg` in scope: record the failing call in msg, release the
+// function's local workspace via FREE_INNER(), and return the error code.
 #define TRY_INNER(GrB_method)                                                            \
     {                                                                                    \
         GrB_Info LG_GrB_Info = GrB_method;                                               \
@@ -38,5 +71,34 @@
             return (LG_GrB_Info);                                                        \
         }                                                                                \
     }
+
+// Helper WITHOUT a `msg` in scope: release the function's local workspace via
+// FREE_INNER() and propagate the error code. The caller (which has a msg) wraps
+// the call in GRB_TRY and records the message there.
+#define TRY_INNER_NOMSG(GrB_method)                                                       \
+    {                                                                                    \
+        GrB_Info LG_GrB_Info = GrB_method;                                               \
+        if (LG_GrB_Info < GrB_SUCCESS) {                                                 \
+            FREE_INNER();                                                                \
+            return (LG_GrB_Info);                                                        \
+        }                                                                                \
+    }
+
+// Helper-level assertion with a printf-style message: on failure, record the
+// message in msg, release the function's local workspace via FREE_INNER(), and
+// return the given error status. Counterpart of LG_ASSERT_MSGF.
+#define ASSERT_INNER_MSGF(expression, error_status, expression_format, ...)              \
+    {                                                                                    \
+        if (!(expression)) {                                                             \
+            LG_ERROR_MSG("LAGraph failure (file %s, line %d): "                           \
+                         expression_format, __FILE__, __LINE__, __VA_ARGS__);            \
+            FREE_INNER();                                                                \
+            return (error_status);                                                       \
+        }                                                                                \
+    }
+
+// Helper-level assertion with a plain message string. Counterpart of LG_ASSERT_MSG.
+#define ASSERT_INNER_MSG(expression, error_status, expression_message)                   \
+    ASSERT_INNER_MSGF (expression, error_status, "%s", expression_message)
 
 #endif

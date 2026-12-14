@@ -82,6 +82,7 @@
 #include "LAGraph.h"
 #include "LAGraphX.h"
 #include "LG_internal.h"
+#include "LAGraph_CFL_inner_try.h"
 #include <GraphBLAS.h>
 
 #include <stddef.h>
@@ -97,20 +98,11 @@
 // helper macros / functions
 //------------------------------------------------------------------------------
 
-// Minimal error handler for the file-scope helpers below. It deliberately
-// returns the code without touching msg or freeing workspace: the helpers have
-// no `msg` parameter and are compiled before this file's LG_FREE_ALL is
-// redefined to reference the entry function's locals, so the house GRB_TRY /
-// LG_TRY macros (which expand LG_ERROR_MSG and LG_FREE_ALL) cannot be used
-// here. Callers wrap these helpers in GRB_TRY, which reports and frees.
-#define H_TRY(expr)                                                                                \
-    {                                                                                              \
-        GrB_Info _hi = (expr);                                                                     \
-        if (_hi != GrB_SUCCESS)                                                                    \
-        {                                                                                          \
-            return _hi;                                                                            \
-        }                                                                                          \
-    }
+// The file-scope helpers below have no `msg` parameter and are compiled before
+// this file's LG_FREE_ALL is redefined to reference the entry function's
+// locals, so they use the shared TRY_INNER_NOMSG macro (see
+// LAGraph_CFL_inner_try.h): it frees local workspace (none here) and propagates
+// the code. Callers wrap these helpers in GRB_TRY, which reports and frees.
 
 // free an array of GrB_Matrix handles (allocated by LAGraph_Malloc)
 static inline void free_matrix_array(GrB_Matrix **A, GrB_Index n)
@@ -146,8 +138,8 @@ static bool product_fits(GrB_Index a, GrB_Index b)
 static inline GrB_Info build_routing(GrB_Matrix *K, GrB_Matrix N, GrB_Matrix I_V, GrB_Index QV)
 {
     *K = GrB_NULL;
-    H_TRY(GrB_Matrix_new(K, GrB_BOOL, QV, QV));
-    H_TRY(GrB_Matrix_kronecker_Semiring(*K, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, N, I_V,
+    TRY_INNER_NOMSG(GrB_Matrix_new(K, GrB_BOOL, QV, QV));
+    TRY_INNER_NOMSG(GrB_Matrix_kronecker_Semiring(*K, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, N, I_V,
                                         GrB_DESC_T0));
     return GrB_SUCCESS;
 }
@@ -159,7 +151,7 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
                                GrB_Index V, GrB_Index QV, GrB_Scalar true_scalar)
 {
     *sel = GrB_NULL;
-    H_TRY(GrB_Matrix_new(sel, GrB_BOOL, V, QV));
+    TRY_INNER_NOMSG(GrB_Matrix_new(sel, GrB_BOOL, V, QV));
     if (nstates == 0)
     {
         return GrB_SUCCESS;

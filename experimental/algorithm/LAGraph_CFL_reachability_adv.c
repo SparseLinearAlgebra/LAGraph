@@ -19,35 +19,35 @@
 
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \
-        TRY_INNER(CFL_matrix_free(&iden));                                               \
-        TRY_INNER(GrB_free(&identity_matrix));                                           \
-        TRY_INNER(GrB_free(&v_diag));                                                    \
-        TRY_INNER(GrB_free(&new_adj_matrix));                                            \
-        TRY_INNER(LAGraph_Free((void **)&to_new_symbols_map, NULL));                     \
-        TRY_INNER(LAGraph_Free((void **)&new_rules, NULL));                              \
-        TRY_INNER(LAGraph_Free((void **)&used_symbols, NULL));                           \
-        TRY_INNER(LAGraph_Free((void **)&nonterm_symbols, NULL));                        \
-        TRY_INNER(LAGraph_Free((void **)&active_symbols, NULL));                         \
-        TRY_INNER(LAGraph_Free((void **)&eps_rules, NULL));                              \
-        TRY_INNER(LAGraph_Free((void **)&term_rules, NULL));                             \
-        TRY_INNER(LAGraph_Free((void **)&bin_rules, NULL));                              \
+        CFL_matrix_free(&iden);                                                          \
+        GrB_free(&identity_matrix);                                                      \
+        GrB_free(&v_diag);                                                               \
+        GrB_free(&new_adj_matrix);                                                       \
+        LAGraph_Free((void **)&to_new_symbols_map, NULL);                                \
+        LAGraph_Free((void **)&new_rules, NULL);                                         \
+        LAGraph_Free((void **)&used_symbols, NULL);                                      \
+        LAGraph_Free((void **)&nonterm_symbols, NULL);                                   \
+        LAGraph_Free((void **)&active_symbols, NULL);                                    \
+        LAGraph_Free((void **)&eps_rules, NULL);                                         \
+        LAGraph_Free((void **)&term_rules, NULL);                                        \
+        LAGraph_Free((void **)&bin_rules, NULL);                                         \
         for (size_t i = 0; i < new_symbols_amount; i++) {                                \
             if (temp_matrices != NULL)                                                  \
-                TRY_INNER(CFL_matrix_free(&temp_matrices[i]));                           \
+                CFL_matrix_free(&temp_matrices[i]);                                      \
             if (delta_matrices != NULL)                                                 \
-                TRY_INNER(CFL_matrix_free(&delta_matrices[i]));                          \
+                CFL_matrix_free(&delta_matrices[i]);                                     \
             if (matrices != NULL)                                                       \
-                TRY_INNER(CFL_matrix_free(&matrices[i]));                                \
+                CFL_matrix_free(&matrices[i]);                                           \
             if (new_adj_matrices != NULL && new_adj_matrices != adj_matrices) {         \
-                TRY_INNER(GrB_free(&new_adj_matrices[i]));                               \
+                GrB_free(&new_adj_matrices[i]);                                          \
             }                                                                            \
         }                                                                                \
         if (new_adj_matrices != adj_matrices) {                                          \
-            TRY_INNER(LAGraph_Free((void **)&new_adj_matrices, NULL));                   \
+            LAGraph_Free((void **)&new_adj_matrices, NULL);                              \
         }                                                                                \
-        TRY_INNER(LAGraph_Free((void **)&delta_matrices, NULL));                         \
-        TRY_INNER(LAGraph_Free((void **)&matrices, NULL));                               \
-        TRY_INNER(LAGraph_Free((void **)&temp_matrices, NULL));                          \
+        LAGraph_Free((void **)&delta_matrices, NULL);                                    \
+        LAGraph_Free((void **)&matrices, NULL);                                          \
+        LAGraph_Free((void **)&temp_matrices, NULL);                                     \
     }
 
 #define LG_FREE_ALL                                                                      \
@@ -55,7 +55,7 @@
         LG_FREE_WORK;                                                                    \
         if (outputs_initialized) {                                                       \
             for (size_t k = 0; k < symbols_amount; k++) {                                \
-                TRY_INNER(GrB_free(&outputs[k]));                                        \
+                GrB_free(&outputs[k]);                                                   \
             }                                                                            \
         }                                                                                \
     }
@@ -163,10 +163,6 @@ GrB_Info LAGraph_CFL_reachability_adv(
     int8_t optimizations,            // Optimizations flags
     char *msg                        // Message string for error reporting.
 ) {
-#undef FREE_INNER
-
-#define FREE_INNER()
-
     // Declare workspace and clear the msg string, if not NULL
     CFL_Matrix **delta_matrices = NULL, **matrices = NULL, **temp_matrices = NULL;
     CFL_Matrix *iden = NULL;

@@ -38,6 +38,7 @@
 
 #include "LAGraph_CFL_reachability_internal.h"
 #include "LG_internal.h"
+#include "LAGraph_CFL_inner_try.h"
 #include <LAGraphX.h>
 
 // LAGraph_CFL_reachability_nvals: generic CFL_reachability_get_nvals callback that returns the
@@ -75,34 +76,25 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
     GrB_Matrix identity_matrix = NULL;
     GrB_Vector v_diag = NULL;
     GrB_Index n = 0;
-    GrB_Info info;
 
 // Frees the helper's own temporaries. The caller-owned arrays
 // (nonterm_matrices, t_empty_flags, rule-index arrays, including any
 // partially created nonterm_matrices[i] matrices) are freed by the caller.
-#define FREE_SETUP_WORK()                                                                \
+#undef FREE_INNER
+#define FREE_INNER()                                                                     \
     {                                                                                    \
         GrB_free(&false_scalar);                                                         \
         GrB_free(&identity_matrix);                                                      \
         GrB_free(&v_diag);                                                               \
     }
 
-#define SETUP_TRY(expr)                                                                  \
-    do {                                                                                 \
-        info = (expr);                                                                   \
-        if (info != GrB_SUCCESS) {                                                       \
-            FREE_SETUP_WORK();                                                           \
-            return info;                                                                 \
-        }                                                                                \
-    } while (0)
-
-    SETUP_TRY(GrB_Scalar_new(&false_scalar, GrB_BOOL));
-    SETUP_TRY(GrB_Scalar_setElement_BOOL(false_scalar, false));
-    SETUP_TRY(GrB_Matrix_ncols(&n, adj_matrices[0]));
+    TRY_INNER(GrB_Scalar_new(&false_scalar, GrB_BOOL));
+    TRY_INNER(GrB_Scalar_setElement_BOOL(false_scalar, false));
+    TRY_INNER(GrB_Matrix_ncols(&n, adj_matrices[0]));
 
     // Create nonterms matrices
     for (GrB_Index i = 0; i < nonterms_count; i++) {
-        SETUP_TRY(GrB_Matrix_new(&nonterm_matrices[i], semiring->type, n, n));
+        TRY_INNER(GrB_Matrix_new(&nonterm_matrices[i], semiring->type, n, n));
         t_empty_flags[i] = true;
     }
 
@@ -113,7 +105,7 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
     for (GrB_Index i = 0; i < *term_rules_count; i++) {
         LAGraph_rule_WCNF term_rule = rules[term_rules[i]];
         GrB_Index adj_matrix_nnz = 0;
-        SETUP_TRY(GrB_Matrix_nvals(&adj_matrix_nnz, adj_matrices[term_rule.prod_A]));
+        TRY_INNER(GrB_Matrix_nvals(&adj_matrix_nnz, adj_matrices[term_rule.prod_A]));
 
         if (adj_matrix_nnz == 0) {
             continue;
@@ -135,9 +127,9 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
         t_empty_flags[term_rule.nonterm] = false;
     }
 
-    SETUP_TRY(GrB_Vector_new(&v_diag, GrB_BOOL, n));
-    SETUP_TRY(GrB_Vector_assign_BOOL(v_diag, GrB_NULL, GrB_NULL, true, GrB_ALL, n, NULL));
-    SETUP_TRY(GrB_Matrix_diag(&identity_matrix, v_diag, 0));
+    TRY_INNER(GrB_Vector_new(&v_diag, GrB_BOOL, n));
+    TRY_INNER(GrB_Vector_assign_BOOL(v_diag, GrB_NULL, GrB_NULL, true, GrB_ALL, n, NULL));
+    TRY_INNER(GrB_Matrix_diag(&identity_matrix, v_diag, 0));
     GrB_free(&v_diag);
 
     // Rule [Variable -> eps]
@@ -152,9 +144,8 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
         t_empty_flags[eps_rule.nonterm] = false;
     }
 
-    FREE_SETUP_WORK();
-#undef FREE_SETUP_WORK
-#undef SETUP_TRY
+    FREE_INNER();
+#undef FREE_INNER
     return GrB_SUCCESS;
 #endif
 }
