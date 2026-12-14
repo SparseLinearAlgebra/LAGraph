@@ -1,5 +1,5 @@
 //----------------------------------------------------------------------------
-// LAGraph_CFL_cfpq_internal.h: internal helpers shared by the WCNF-family
+// LAGraph_CFL_reachability_internal.h: internal helpers shared by the WCNF-family
 // CFL algorithms
 //----------------------------------------------------------------------------
 //
@@ -12,12 +12,12 @@
 // funding and support from the U.S. Government (see Acknowledgments.txt file).
 // DM22-0790
 
-#ifndef LAGRAPH_CFL_CFPQ_INTERNAL_H
-#define LAGRAPH_CFL_CFPQ_INTERNAL_H
+#ifndef LAGRAPH_CFL_REACHABILITY_INTERNAL_H
+#define LAGRAPH_CFL_REACHABILITY_INTERNAL_H
 
 #include <LAGraphX.h>
 
-// LAGraph_CFL_cfpq_setup_seeded: shared WCNF setup for LAGraph_CFPQ_core and
+// LAGraph_CFL_reachability_setup_seeded: shared WCNF setup for LAGraph_CFL_reachability_core and
 // LAGraph_CFL_AllPaths (mode 0).
 //
 // Creates the per-nonterminal result matrices nonterm_matrices[i] (of type
@@ -33,7 +33,7 @@
 // for freeing them on error, including any partially created
 // nonterm_matrices[i] matrices. The helper frees its own temporaries on
 // every path.
-GrB_Info LAGraph_CFL_cfpq_setup_seeded(
+GrB_Info LAGraph_CFL_reachability_setup_seeded(
     // In/out
     GrB_Matrix *nonterm_matrices, // nonterm_matrices[i] is created for i in
                                   // [0, nonterms_count)
@@ -51,9 +51,9 @@ GrB_Info LAGraph_CFL_cfpq_setup_seeded(
     char *msg // Message string for error reporting
 );
 
-// LAGraph_CFL_cfpq_nvals: generic CFPQ_get_nvals callback returning the number
+// LAGraph_CFL_reachability_nvals: generic CFL_reachability_get_nvals callback returning the number
 // of entries of a matrix (emptiness decided by nnz). Used by the Boolean
 // reachability variants (single-source and multiple-source).
-GrB_Info LAGraph_CFL_cfpq_nvals(GrB_Index *nvals, const GrB_Matrix A, void *context);
+GrB_Info LAGraph_CFL_reachability_nvals(GrB_Index *nvals, const GrB_Matrix A, void *context);
 
 #endif

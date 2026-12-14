@@ -54,7 +54,7 @@
     }
 
 #include "LG_internal.h"
-#include "LAGraph_CFL_cfpq_internal.h"
+#include "LAGraph_CFL_reachability_internal.h"
 #include <LAGraphX.h>
 
 // LAGraph_CFL_reachability_multsrc: Multiple-Source Context-Free Language Reachability
@@ -165,7 +165,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
                              .mult = GxB_PAIR_BOOL,
                              .init_path = GxB_PAIR_BOOL,
                              .bottom_scalar = false_scalar,
-                             .get_nvals = LAGraph_CFL_cfpq_nvals};
+                             .get_nvals = LAGraph_CFL_reachability_nvals};
 
     LG_TRY(LAGraph_Calloc((void **)&reach_matrices, nonterms_count, sizeof(GrB_Matrix), msg));
     LG_TRY(LAGraph_Calloc((void **)&src_reach_matrices, nonterms_count, sizeof(GrB_Matrix), msg));
@@ -200,7 +200,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
 
     // Create the reach matrices, classify the rules, and seed the terminal and
     // epsilon rules (shared WCNF setup, identical to single-source reachability).
-    LG_TRY(LAGraph_CFL_cfpq_setup_seeded(reach_matrices, t_empty_flags,
+    LG_TRY(LAGraph_CFL_reachability_setup_seeded(reach_matrices, t_empty_flags,
                                          eps_rules, &eps_rules_count,
                                          term_rules, &term_rules_count,
                                          bin_rules, &bin_rules_count,

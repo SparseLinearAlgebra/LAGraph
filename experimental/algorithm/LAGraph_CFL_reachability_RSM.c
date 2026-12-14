@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFPQ_RSM.c: Context-Free Path Querying via Recursive State Machines
+// LAGraph_CFL_reachability_RSM.c: Context-Free Path Querying via Recursive State Machines
 //------------------------------------------------------------------------------
 //
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
@@ -52,9 +52,9 @@
 #include <string.h>
 
 #if defined(GxB_SUITESPARSE_GRAPHBLAS)
-#define CFPQ_MAX_DIM ((GrB_Index)GxB_INDEX_MAX)
+#define CFL_REACHABILITY_MAX_DIM ((GrB_Index)GxB_INDEX_MAX)
 #else
-#define CFPQ_MAX_DIM ((GrB_Index)(1ULL << 60))
+#define CFL_REACHABILITY_MAX_DIM ((GrB_Index)(1ULL << 60))
 #endif
 
 #define ALLOC(array, n) LAGraph_Malloc((void **)&(array), (n), sizeof *(array), msg)
@@ -63,7 +63,7 @@
 
 static bool product_fits(GrB_Index a, GrB_Index b)
 {
-    return b == 0 || a <= CFPQ_MAX_DIM / b;
+    return b == 0 || a <= CFL_REACHABILITY_MAX_DIM / b;
 }
 
 static int check_square(GrB_Matrix matrix, GrB_Index size, const char *description, char *msg)
@@ -1063,7 +1063,7 @@ static GrB_Info run_query(Query *q, GrB_Vector *reachable, char *msg)
     return GrB_SUCCESS;
 }
 
-GrB_Info LAGraph_CFPQ_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *graph_term,
+GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *graph_term,
                           const GrB_Index *sources, GrB_Index num_sources, GrB_Index V,
                           bool batch_terminal_transitions, char *msg)
 {

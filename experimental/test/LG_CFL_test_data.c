@@ -1795,7 +1795,7 @@ const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_allpaths_adv_two_term_rules_ewcnf
 
 
 //------------------------------------------------------------------------------
-// RSMs (test_CFPQ_RSM.c)
+// RSMs (test_CFL_reachability_RSM.c)
 //------------------------------------------------------------------------------
 
 

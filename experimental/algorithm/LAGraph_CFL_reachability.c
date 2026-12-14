@@ -22,7 +22,7 @@
     }
 
 #include "LG_internal.h"
-#include "LAGraph_CFL_cfpq_internal.h"
+#include "LAGraph_CFL_reachability_internal.h"
 #include <LAGraphX.h>
 
 // LAGraph_CFL_reachability: Context-Free Language Reachability Matrix-Based Algorithm
@@ -99,8 +99,8 @@ GrB_Info LAGraph_CFL_reachability(
                              .mult = GxB_PAIR_BOOL,
                              .init_path = GxB_PAIR_BOOL,
                              .bottom_scalar = false_scalar,
-                             .get_nvals = LAGraph_CFL_cfpq_nvals};
-    LG_TRY(LAGraph_CFPQ_core(outputs, adj_matrices, terms_count, nonterms_count, rules,
+                             .get_nvals = LAGraph_CFL_reachability_nvals};
+    LG_TRY(LAGraph_CFL_reachability_core(outputs, adj_matrices, terms_count, nonterms_count, rules,
                              rules_count, &semiring, msg));
     LG_FREE_WORK;
     return GrB_SUCCESS;

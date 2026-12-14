@@ -71,7 +71,7 @@ void set_path_index(PathIndex *z, const PathIndex *x, GrB_Index ix, GrB_Index jx
     }
 }
 
-// Wrapper matching the CFPQ_get_nvals signature; the context is unused.
+// Wrapper matching the CFL_reachability_get_nvals signature; the context is unused.
 static GrB_Info path_index_nvals(GrB_Index *nvals, const GrB_Matrix A, void *context) {
     (void)context;
     return GrB_Matrix_nvals(nvals, A);
@@ -254,9 +254,9 @@ GrB_Info LAGraph_CFL_single_path(
                              // Entry-count change detection: sound for PathIndex because
                              // every entry is created exactly once at its minimum height
                              // and never updated (proof at the fixpoint loop in
-                             // LAGraph_CFPQ_core).
+                             // LAGraph_CFL_reachability_core).
                              .get_nvals = path_index_nvals};
-    LG_TRY(LAGraph_CFPQ_core(outputs, adj_matrices, terms_count, nonterms_count, rules,
+    LG_TRY(LAGraph_CFL_reachability_core(outputs, adj_matrices, terms_count, nonterms_count, rules,
                              rules_count, &semiring, msg));
     LG_FREE_WORK;
     return GrB_SUCCESS;

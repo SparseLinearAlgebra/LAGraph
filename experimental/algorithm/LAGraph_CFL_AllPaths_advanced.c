@@ -257,7 +257,7 @@ GrB_Info LAGraph_CFL_AllPaths_adv(
         // init_path index-op is invoked over the union of the sparsity
         // patterns, and at positions where all_paths_matrices already has an
         // entry but this rule's edge does not exist it would otherwise
-        // overwrite the existing entry (see CFPQ_core).
+        // overwrite the existing entry (see CFL_reachability_core).
         GrB_BinaryOp acc_op = t_empty_flags[term_rule.nonterm] ? GrB_NULL : AllPaths_add;
         GxB_eWiseUnion(
             all_paths_matrices[term_rule.nonterm], GrB_NULL, acc_op, AllPaths_set,

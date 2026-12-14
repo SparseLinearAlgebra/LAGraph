@@ -1,6 +1,6 @@
 //------------------------------------------------------------------------------
 // LAGraph/experimental/test/test_CFL_single_path_convergence.c: differential
-// test for the LAGraph_CFPQ_core convergence metric used by
+// test for the LAGraph_CFL_reachability_core convergence metric used by
 // LAGraph_CFL_single_path.
 //
 // The core loop stops when no result matrix gains a new ENTRY (nnz-based
@@ -478,7 +478,7 @@ void test_convergence_nasty(void)
 }
 
 //------------------------------------------------------------------------------
-// Test 3: regression for the terminal-rule seeding bug (CFPQ_core).
+// Test 3: regression for the terminal-rule seeding bug (CFL_reachability_core).
 //
 // A nonterminal with SEVERAL terminal rules: seeding the second rule must not
 // destroy the entries of the first. Before the fix, the second GxB_eWiseUnion

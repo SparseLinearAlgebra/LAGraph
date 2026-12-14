@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFPQ_core.c: Core Context-Free Path Querying Matrix-Based Algorithm
+// LAGraph_CFL_reachability_core.c: Core Context-Free Path Querying Matrix-Based Algorithm
 //------------------------------------------------------------------------------
 //
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
@@ -36,25 +36,25 @@
         LG_FREE_WORK;                                                                    \
     }
 
-#include "LAGraph_CFL_cfpq_internal.h"
+#include "LAGraph_CFL_reachability_internal.h"
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
-// LAGraph_CFL_cfpq_nvals: generic CFPQ_get_nvals callback that returns the
+// LAGraph_CFL_reachability_nvals: generic CFL_reachability_get_nvals callback that returns the
 // number of entries of a matrix. Used by the Boolean reachability variants
 // (single-source and multiple-source), where emptiness is decided by nnz.
-GrB_Info LAGraph_CFL_cfpq_nvals(GrB_Index *nvals, const GrB_Matrix A, void *context) {
+GrB_Info LAGraph_CFL_reachability_nvals(GrB_Index *nvals, const GrB_Matrix A, void *context) {
     (void)context;
     return GrB_Matrix_nvals(nvals, A);
 }
 
-// LAGraph_CFL_cfpq_setup_seeded: shared WCNF setup for LAGraph_CFPQ_core and
+// LAGraph_CFL_reachability_setup_seeded: shared WCNF setup for LAGraph_CFL_reachability_core and
 // LAGraph_CFL_AllPaths (mode 0).
 //
 // Creates the per-nonterminal result matrices, classifies the rules, and seeds
 // the terminal and epsilon rules into the matrices. See
-// LAGraph_CFL_cfpq_internal.h for the full contract.
-GrB_Info LAGraph_CFL_cfpq_setup_seeded(
+// LAGraph_CFL_reachability_internal.h for the full contract.
+GrB_Info LAGraph_CFL_reachability_setup_seeded(
     GrB_Matrix *nonterm_matrices,
     bool *t_empty_flags,
     GrB_Index *eps_rules, GrB_Index *eps_rules_count,
@@ -159,7 +159,7 @@ GrB_Info LAGraph_CFL_cfpq_setup_seeded(
 #endif
 }
 
-// LAGraph_CFPQ_core: Context-Free Path Querying Matrix-Based Algorithm
+// LAGraph_CFL_reachability_core: Context-Free Path Querying Matrix-Based Algorithm
 //
 // Internal core function for context-free language path finding.
 // Computes path information for all non-terminals using matrix operations defined by the
@@ -187,7 +187,7 @@ GrB_Info LAGraph_CFL_cfpq_setup_seeded(
 // The concrete values stored depend on the semiring: the PathIndex semiring
 // stores the minimum derivation height, the AllPaths semiring stores the set of
 // witness paths, and the Boolean reachability semiring stores true.
-GrB_Info LAGraph_CFPQ_core(
+GrB_Info LAGraph_CFL_reachability_core(
     // Output
     GrB_Matrix
         *outputs, // Array of matrices containing results.
@@ -239,7 +239,7 @@ GrB_Info LAGraph_CFPQ_core(
     LG_ASSERT_MSG(outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
     LG_ASSERT_MSG(semiring != NULL, GrB_NULL_POINTER, "The semiring cannot be null.");
 
-    LG_TRY(LAGraph_CFL_cfpq_setup_seeded(nonterm_matrices, t_empty_flags,
+    LG_TRY(LAGraph_CFL_reachability_setup_seeded(nonterm_matrices, t_empty_flags,
                                          eps_rules, &eps_rules_count,
                                          term_rules, &term_rules_count,
                                          bin_rules, &bin_rules_count,

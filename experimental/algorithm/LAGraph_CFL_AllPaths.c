@@ -71,7 +71,7 @@
         }                                                                 \
     }
 
-#include "LAGraph_CFL_cfpq_internal.h"
+#include "LAGraph_CFL_reachability_internal.h"
 #include "LAGraph_CFL_AllPaths_common.h"
 #include "LG_internal.h"
 #include <LAGraphX.h>
@@ -336,7 +336,7 @@ GrB_Info LAGraph_CFL_AllPaths(
 
     // CFPQ core mode
     if (mode == LAGRAPH_CFL_ALLPATHS_MODE_CORE) {
-        LG_TRY(LAGraph_CFPQ_core(outputs, adj_matrices, terms_count, nonterms_count, rules, rules_count, &semiring, msg));
+        LG_TRY(LAGraph_CFL_reachability_core(outputs, adj_matrices, terms_count, nonterms_count, rules, rules_count, &semiring, msg));
     }
     // postprocessing mode
     else if (mode == LAGRAPH_CFL_ALLPATHS_MODE_POSTPROCESSING) {
@@ -355,7 +355,7 @@ GrB_Info LAGraph_CFL_AllPaths(
         LG_TRY(LAGraph_Calloc((void**)&term_rules, rules_count, sizeof(GrB_Index), msg));
         LG_TRY(LAGraph_Calloc((void**)&bin_rules, rules_count, sizeof(GrB_Index), msg));
 
-        LG_TRY(LAGraph_CFL_cfpq_setup_seeded(nonterm_matrices, t_empty_flags,
+        LG_TRY(LAGraph_CFL_reachability_setup_seeded(nonterm_matrices, t_empty_flags,
           eps_rules, &eps_rules_count,
           term_rules, &term_rules_count,
           bin_rules, &bin_rules_count,

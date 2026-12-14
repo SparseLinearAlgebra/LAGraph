@@ -130,7 +130,7 @@ extern const LG_CFL_graph LG_CFL_data_graph_conv_path;
 extern const LG_CFL_graph LG_CFL_data_graph_conv_three_term_rules;
 
 //------------------------------------------------------------------------------
-// RSM test graphs (test_CFPQ_RSM.c)
+// RSM test graphs (test_CFL_reachability_RSM.c)
 //------------------------------------------------------------------------------
 
 // 2 vertices: a: 0->0, 0->1; b: 1->1.
@@ -263,7 +263,7 @@ extern const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_reach_adv_alloc_fail_ewcnf
 extern const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_allpaths_adv_two_term_rules_ewcnf;
 
 //------------------------------------------------------------------------------
-// RSMs (test_CFPQ_RSM.c)
+// RSMs (test_CFL_reachability_RSM.c)
 //------------------------------------------------------------------------------
 
 // S -> a S b | a b: Q=4; a: 0->1; b: 1->3, 2->3; S: 1->2; start 0; final {3}.

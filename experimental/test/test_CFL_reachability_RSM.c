@@ -1,6 +1,6 @@
 //------------------------------------------------------------------------------
-// LAGraph/experimental/test/test_CFPQ_RSM.c: test cases for the RSM-based
-// CFL path querying algorithms (LAGraph_CFPQ_RSM / LAGraph_CFPQ_RSM_blocked)
+// LAGraph/experimental/test/test_CFL_reachability_RSM.c: test cases for the RSM-based
+// CFL path querying algorithms (LAGraph_CFL_reachability_RSM / LAGraph_CFL_reachability_RSM_blocked)
 //------------------------------------------------------------------------------
 //
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
@@ -8,9 +8,9 @@
 
 //------------------------------------------------------------------------------
 //
-// LAGraph_CFPQ_RSM and LAGraph_CFPQ_RSM_blocked compute the same reachable
+// LAGraph_CFL_reachability_RSM and LAGraph_CFL_reachability_RSM_blocked compute the same reachable
 // set with different internal architectures (per-configuration boxes vs
-// blocked frontier matrices); LAGraph_CFPQ_RSM additionally offers the
+// blocked frontier matrices); LAGraph_CFL_reachability_RSM additionally offers the
 // batch_terminal_transitions hint, which groups terminal transitions into
 // families. Every functional test below therefore runs the query with all
 // three implementations and expects the same reachable set from each.
@@ -94,9 +94,9 @@ static void check_reachable(GrB_Vector result, GrB_Index V, const GrB_Index *exp
     free(got);
 }
 
-// Run the query with all three implementations - LAGraph_CFPQ_RSM without
-// batching (impl 0), LAGraph_CFPQ_RSM with batch_terminal_transitions (impl
-// 1), and LAGraph_CFPQ_RSM_blocked (impl 2) - and check the reachable set
+// Run the query with all three implementations - LAGraph_CFL_reachability_RSM without
+// batching (impl 0), LAGraph_CFL_reachability_RSM with batch_terminal_transitions (impl
+// 1), and LAGraph_CFL_reachability_RSM_blocked (impl 2) - and check the reachable set
 // against the expectation for each.
 static void check_all_impls(const char *name, RSM *rsm, GrB_Matrix *graph_term,
                             GrB_Index V, const GrB_Index *sources, size_t n_sources,
@@ -106,9 +106,9 @@ static void check_all_impls(const char *name, RSM *rsm, GrB_Matrix *graph_term,
     {
         GrB_Vector result = GrB_NULL;
         GrB_Info info = (impl == 2)
-            ? LAGraph_CFPQ_RSM_blocked(&result, rsm, graph_term, sources, n_sources,
+            ? LAGraph_CFL_reachability_RSM_blocked(&result, rsm, graph_term, sources, n_sources,
                                        V, msg)
-            : LAGraph_CFPQ_RSM(&result, rsm, graph_term, sources, n_sources, V,
+            : LAGraph_CFL_reachability_RSM(&result, rsm, graph_term, sources, n_sources, V,
                                impl == 1, msg);
         char tname[32];
         snprintf(tname, sizeof(tname), "%s/impl%d", name, impl);
@@ -364,7 +364,7 @@ void test_TC10_c_alias_overflow(void)
     GrB_Vector result = GrB_NULL;
 
     GrB_Index sources[] = {0};
-    GrB_Info info = LAGraph_CFPQ_RSM(&result, rsm, graph_term, sources, /*num_sources=*/1,
+    GrB_Info info = LAGraph_CFL_reachability_RSM(&result, rsm, graph_term, sources, /*num_sources=*/1,
                                      graph->n, false, msg);
     if (info == GrB_SUCCESS)
     {
@@ -401,17 +401,17 @@ void test_TC12_zero_sources(void)
 
     GrB_Index sources[] = {0};
 
-    // LAGraph_CFPQ_RSM: num_sources = 0 -> GrB_INVALID_VALUE
-    GrB_Info info = LAGraph_CFPQ_RSM(&result, rsm, graph_term, sources, 0, graph->n, false,
+    // LAGraph_CFL_reachability_RSM: num_sources = 0 -> GrB_INVALID_VALUE
+    GrB_Info info = LAGraph_CFL_reachability_RSM(&result, rsm, graph_term, sources, 0, graph->n, false,
                                      msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
-    TEST_MSG("LAGraph_CFPQ_RSM: expected GrB_INVALID_VALUE for 0 sources, got %d (%s)",
+    TEST_MSG("LAGraph_CFL_reachability_RSM: expected GrB_INVALID_VALUE for 0 sources, got %d (%s)",
              (int)info, msg);
 
-    // LAGraph_CFPQ_RSM_blocked: num_sources = 0 -> GrB_INVALID_VALUE
-    info = LAGraph_CFPQ_RSM_blocked(&result, rsm, graph_term, sources, 0, graph->n, msg);
+    // LAGraph_CFL_reachability_RSM_blocked: num_sources = 0 -> GrB_INVALID_VALUE
+    info = LAGraph_CFL_reachability_RSM_blocked(&result, rsm, graph_term, sources, 0, graph->n, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
-    TEST_MSG("LAGraph_CFPQ_RSM_blocked: expected GrB_INVALID_VALUE for 0 sources, got %d (%s)",
+    TEST_MSG("LAGraph_CFL_reachability_RSM_blocked: expected GrB_INVALID_VALUE for 0 sources, got %d (%s)",
              (int)info, msg);
 
     GrB_free(&result);
@@ -745,16 +745,16 @@ void test_TC24_dim_mismatch(void)
     GrB_Index sources[] = {0};
     GrB_Vector result = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFPQ_RSM(&result, rsm, graph_term, sources, 1, graph->n, false,
+    GrB_Info info = LAGraph_CFL_reachability_RSM(&result, rsm, graph_term, sources, 1, graph->n, false,
                                      msg);
     TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
-    TEST_MSG("TC24: LAGraph_CFPQ_RSM: expected GrB_DIMENSION_MISMATCH, got %d (%s)", (int)info,
+    TEST_MSG("TC24: LAGraph_CFL_reachability_RSM: expected GrB_DIMENSION_MISMATCH, got %d (%s)", (int)info,
              msg);
     GrB_free(&result);
 
-    info = LAGraph_CFPQ_RSM_blocked(&result, rsm, graph_term, sources, 1, graph->n, msg);
+    info = LAGraph_CFL_reachability_RSM_blocked(&result, rsm, graph_term, sources, 1, graph->n, msg);
     TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
-    TEST_MSG("TC24: LAGraph_CFPQ_RSM_blocked: expected GrB_DIMENSION_MISMATCH, got %d (%s)",
+    TEST_MSG("TC24: LAGraph_CFL_reachability_RSM_blocked: expected GrB_DIMENSION_MISMATCH, got %d (%s)",
              (int)info, msg);
     GrB_free(&result);
 

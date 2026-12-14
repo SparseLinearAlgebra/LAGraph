@@ -16,7 +16,8 @@ Dec 8, 2026: version 1.2.2
         - LAGraph_CFL_AllPaths_Kronecker / LAGraph_CFL_AllPaths_Kronecker_incr:
             all-pairs CFL reachability via Kronecker products (full and
             incremental)
-        - LAGraph_CFPQ_RSM / LAGraph_CFPQ_RSM_blocked: CFL reachability via
+        - LAGraph_CFL_reachability_RSM / LAGraph_CFL_reachability_RSM_blocked:
+            CFL reachability via
             recursive state machines (standard and blocked)
 
 Sept 1, 2025: version 1.2.1

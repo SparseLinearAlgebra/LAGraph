@@ -1015,7 +1015,7 @@ int LAGraph_SquareClustering
 // The algorithms split into four families by grammar input shape and by the
 // shared core they are built on:
 //
-//   1. WCNF family (LAGraph_rule_WCNF rules, built on LAGraph_CFPQ_core):
+//   1. WCNF family (LAGraph_rule_WCNF rules, built on LAGraph_CFL_reachability_core):
 //        LAGraph_CFL_reachability           reachability per nonterminal
 //        LAGraph_CFL_AllPaths               all-paths info per nonterminal
 //        LAGraph_CFL_single_path            one witness path per pair
@@ -1039,8 +1039,8 @@ int LAGraph_SquareClustering
 //      Validation: inline (the shared validators are WCNF-only).
 //
 //   3. RSM family (RSM struct, no CFG rules):
-//        LAGraph_CFPQ_RSM
-//        LAGraph_CFPQ_RSM_blocked
+//        LAGraph_CFL_reachability_RSM
+//        LAGraph_CFL_reachability_RSM_blocked
 //      Input:  RSM (regular structured grammar) + graph_term[t] per terminal;
 //              sources[] / num_sources / V.
 //      Output: a single reachable vector, allocated by the function.
@@ -1155,10 +1155,10 @@ int LAGraph_SquareClustering
  } LAGraph_rule_WCNF;
 
 
-typedef GrB_Info (*CFPQ_get_nvals)(GrB_Index *nvals, const GrB_Matrix A,
+typedef GrB_Info (*CFL_reachability_get_nvals)(GrB_Index *nvals, const GrB_Matrix A,
     void *context);
 
-// Semiring bundle parameterizing LAGraph_CFPQ_core and the WCNF family.
+// Semiring bundle parameterizing LAGraph_CFL_reachability_core and the WCNF family.
 // Each field selects the GraphBLAS object the core uses for a specific
 // problem variant (reachability, all-paths, single-path, ...).
 typedef struct
@@ -1169,7 +1169,7 @@ typedef struct
     GrB_BinaryOp mult; // Multiplication operator of the semiring.
     GrB_BinaryOp init_path; // Function for defining elements used to describe information about paths of length 0 and 1.
                             // Depends on the specific task, therefore it is included in this structure.
-    CFPQ_get_nvals get_nvals; // Callback returning the number of entries of a
+    CFL_reachability_get_nvals get_nvals; // Callback returning the number of entries of a
                               // matrix (used for emptiness checks).
     void *context; // Opaque pointer passed to get_nvals; holds any state the
                    // callback needs (must outlive the call that uses it).
@@ -1218,7 +1218,7 @@ typedef struct
 // Internal core function for context-free language path finding.
 // Computes path information for all non-terminals using matrix operations defined by the input semiring.
 // The semiring determines the specific problem variant being solved.
-GrB_Info LAGraph_CFPQ_core
+GrB_Info LAGraph_CFL_reachability_core
 (
     // Output
     GrB_Matrix *outputs, // Array of matrices containing results.
@@ -1591,7 +1591,7 @@ typedef struct
                               // machine (vector over the state set).
 } RSM;
 
-// LAGraph_CFPQ_RSM: Context-Free Language Reachability via a Recursive
+// LAGraph_CFL_reachability_RSM: Context-Free Language Reachability via a Recursive
 // State Machine
 //
 // Determines the set of vertices reachable from the given sources by a path
@@ -1613,18 +1613,18 @@ typedef struct
 //              terminal transitions are applied in batches.
 //   msg: (input/output) error message buffer of LAGRAPH_MSG_LEN bytes.
 LAGRAPHX_PUBLIC
-GrB_Info LAGraph_CFPQ_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *graph_term,
+GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *graph_term,
                           const GrB_Index *sources, GrB_Index num_sources, GrB_Index V,
                           bool batch_terminal_transitions, char *msg);
 
-// LAGraph_CFPQ_RSM_blocked: alternative (blocked) implementation of the same
-// query as LAGraph_CFPQ_RSM.
+// LAGraph_CFL_reachability_RSM_blocked: alternative (blocked) implementation of the same
+// query as LAGraph_CFL_reachability_RSM.
 //
 // Computes the same reachable set using a different internal architecture
 // (blocked frontier matrices instead of per-configuration boxes). Parameters
-// and the output contract are identical to LAGraph_CFPQ_RSM, except that
+// and the output contract are identical to LAGraph_CFL_reachability_RSM, except that
 // there is no batch_terminal_transitions hint.
-GrB_Info LAGraph_CFPQ_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
+GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
                                   const GrB_Matrix *graph_term, const GrB_Index *sources,
                                   GrB_Index num_sources, GrB_Index V, char *msg);
 

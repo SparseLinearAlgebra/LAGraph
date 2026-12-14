@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFPQ_RSM_blocked: block-matrix CFPQ via RSM
+// LAGraph_CFL_reachability_RSM_blocked: block-matrix CFPQ via RSM
 //------------------------------------------------------------------------------
 
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
@@ -88,9 +88,9 @@
 #include <stdint.h>
 
 #if defined(GxB_SUITESPARSE_GRAPHBLAS)
-#define CFPQ_MAX_DIM ((GrB_Index)GxB_INDEX_MAX)
+#define CFL_REACHABILITY_MAX_DIM ((GrB_Index)GxB_INDEX_MAX)
 #else
-#define CFPQ_MAX_DIM ((GrB_Index)(1ULL << 60))
+#define CFL_REACHABILITY_MAX_DIM ((GrB_Index)(1ULL << 60))
 #endif
 
 //------------------------------------------------------------------------------
@@ -135,14 +135,14 @@ static inline GrB_Info replace_with_mask(GrB_Matrix C, GrB_Matrix A, GrB_Matrix 
 }
 
 // product_fits: true if a*b does not exceed the largest GraphBLAS dimension.
-// Mirrors the helper in LAGraph_CFPQ_RSM.
+// Mirrors the helper in LAGraph_CFL_reachability_RSM.
 static bool product_fits(GrB_Index a, GrB_Index b)
 {
-    return b == 0 || a <= CFPQ_MAX_DIM / b;
+    return b == 0 || a <= CFL_REACHABILITY_MAX_DIM / b;
 }
 
 // check_square: true if matrix is size x size; a NULL matrix is treated as
-// empty and accepted. Mirrors the helper in LAGraph_CFPQ_RSM. Deliberately
+// empty and accepted. Mirrors the helper in LAGraph_CFL_reachability_RSM. Deliberately
 // macro-free: LG_TRY/LG_ASSERT_MSG would expand this file's LG_FREE_ALL,
 // which references the entry function's locals.
 static GrB_Info check_square(GrB_Matrix matrix, GrB_Index size)
@@ -228,7 +228,7 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
 }
 
 //------------------------------------------------------------------------------
-// LAGraph_CFPQ_RSM_blocked
+// LAGraph_CFL_reachability_RSM_blocked
 //------------------------------------------------------------------------------
 
 #undef LG_FREE_WORK
@@ -268,9 +268,9 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
         GrB_free(reachable);                                                                       \
     }
 
-// LAGraph_CFPQ_RSM_blocked: single/multi-source context-free path querying by
+// LAGraph_CFL_reachability_RSM_blocked: single/multi-source context-free path querying by
 // the block-matrix formulation of the RSM algorithm.
-GrB_Info LAGraph_CFPQ_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
+GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
                                   const GrB_Matrix *graph_term, const GrB_Index *sources,
                                   GrB_Index num_sources, GrB_Index V, char *msg)
 {
