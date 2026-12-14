@@ -158,33 +158,23 @@ GrB_Info LAGraph_CFL_EWCNF_explode_rules(const LAGraph_rule_EWCNF *rules,
         LAGraph_Free((void **)new_rules, NULL);                                           \
     }
 
-    size_t new_rules_size = 0;
-    size_t new_rules_capacity = 1;
+    // Pass 1: the exact number of concrete rules after exploding indexed ones.
+    size_t new_rules_total = 0;
+    for (size_t i_rule = 0; i_rule < rules_count; i_rule++) {
+        new_rules_total += (rules[i_rule].indexed_count == 0) ? 1 : rules[i_rule].indexed_count;
+    }
 
-    TRY_INNER(LAGraph_Calloc((void **)new_rules, new_rules_capacity,
+    TRY_INNER(LAGraph_Calloc((void **)new_rules, new_rules_total,
                              sizeof(LAGraph_rule_EWCNF), msg));
 
-    // explode rules
+    // Pass 2: explode the rules into the buffer.
+    size_t new_rules_size = 0;
     for (size_t i_rule = 0; i_rule < rules_count; i_rule++) {
         LAGraph_rule_EWCNF rule = rules[i_rule];
-
-        if (new_rules_size == new_rules_capacity) {
-            TRY_INNER(LAGraph_Realloc((void **)new_rules, new_rules_capacity * 2,
-                                      new_rules_capacity, sizeof(LAGraph_rule_EWCNF),
-                                      msg));
-            new_rules_capacity *= 2;
-        }
 
         if (rule.indexed_count == 0) {
             (*new_rules)[new_rules_size++] = rule;
         } else {
-            while (new_rules_size + rule.indexed_count >= new_rules_capacity) {
-                TRY_INNER(LAGraph_Realloc((void **)new_rules, new_rules_capacity * 2,
-                                          new_rules_capacity, sizeof(LAGraph_rule_EWCNF),
-                                          msg));
-                new_rules_capacity *= 2;
-            }
-
             for (size_t rule_index = 0; rule_index < rule.indexed_count; rule_index++) {
                 LAGraph_rule_EWCNF new_rule = rule;
                 new_rule.indexed_count = 0;
