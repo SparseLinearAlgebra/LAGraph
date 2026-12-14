@@ -83,6 +83,7 @@
 #include "LAGraphX.h"
 #include "LG_internal.h"
 #include "LAGraph_CFL_inner_try.h"
+#include "LAGraph_CFL_RSM_internal.h"
 #include <GraphBLAS.h>
 
 #include <stddef.h>
@@ -198,7 +199,6 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
         GrB_free(&caller_OR);                                                                      \
         GrB_free(&call_mask);                                                                      \
         GrB_free(&caller_mask);                                                                    \
-        GrB_free(&source_mask);                                                                    \
         GrB_free(&true_scalar);                                                                    \
         GrB_free(&I_V);                                                                            \
         free_matrix_array(&K_term, num_term);                                                      \
@@ -242,7 +242,6 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
 
     GrB_Vector call_mask = GrB_NULL;   // active entry vertices, V
     GrB_Vector caller_mask = GrB_NULL; // per-state caller flags, Q
-    GrB_Vector source_mask = GrB_NULL; // source vertices,       V
 
     GrB_Matrix *K_term = NULL;     // per terminal label:    QV x QV
     GrB_Matrix *K_nt = NULL;       // per nonterminal label: QV x QV
@@ -378,7 +377,6 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
     GRB_TRY(GrB_Matrix_new(&inject, GrB_BOOL, QV, V));
     GRB_TRY(GrB_Matrix_new(&caller_OR, GrB_BOOL, V, V));
     GRB_TRY(GrB_Vector_new(&call_mask, GrB_BOOL, V));
-    GRB_TRY(GrB_Vector_new(&source_mask, GrB_BOOL, V));
     GRB_TRY(GrB_Vector_new(reachable, GrB_BOOL, V));
 
     // G_nt[i] = summary matrix for nonterminal i, initially empty
@@ -629,21 +627,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
     // extract the result: union of the source rows of G_nt[start_nonterm]
     //--------------------------------------------------------------------------
 
-    {
-        bool *vals = NULL;
-        LG_TRY(LAGraph_Malloc((void **)&vals, num_sources, sizeof(bool), msg));
-        for (size_t i = 0; i < num_sources; ++i)
-        {
-            vals[i] = true;
-        }
-        GrB_Info bi =
-            GrB_Vector_build_BOOL(source_mask, sources, vals, num_sources, GrB_SECOND_BOOL);
-        LAGraph_Free((void **)&vals, NULL);
-        GRB_TRY(bi);
-    }
-
-    GRB_TRY(GrB_mxv(*reachable, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, G_nt[start_nonterm],
-                    source_mask, GrB_DESC_T0));
+    LG_TRY(cfl_rsm_extract_reachable(reachable, G_nt[start_nonterm], sources, num_sources, msg));
 
     LG_FREE_WORK;
     return GrB_SUCCESS;

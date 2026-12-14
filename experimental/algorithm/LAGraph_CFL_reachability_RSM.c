@@ -47,6 +47,7 @@
 #include "LAGraphX.h"
 #include "LG_internal.h"
 #include "LAGraph_CFL_maxdim.h"
+#include "LAGraph_CFL_RSM_internal.h"
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -647,13 +648,15 @@ typedef struct
 {
     const RSM *rsm;
     GrB_Index V;
+    const GrB_Index *sources; // source vertices (used for result extraction)
+    GrB_Index num_sources;
 
     TerminalPlan terminals;
     Box *boxes;
     GrB_Matrix frontier, seen, calls; // row = state, column = entry*V+current
     GrB_Matrix shifted, returns, square;
     Accumulator acc;
-    GrB_Vector source_mask, active_rows, call_entries;
+    GrB_Vector active_rows, call_entries;
     GrB_Index *active_states;
     bool *active;
     Tuples scratch, call_tuples;
@@ -679,7 +682,6 @@ static void free_query(Query *q)
     GrB_free(&q->square);
     GrB_free(&q->acc.entries);
     GrB_free(&q->acc.product);
-    GrB_free(&q->source_mask);
     GrB_free(&q->active_rows);
     GrB_free(&q->call_entries);
     FREE(q->active_states);
@@ -693,6 +695,8 @@ static GrB_Info init_query(Query *q, const GrB_Matrix *graph, const GrB_Index *s
 {
     const RSM *rsm = q->rsm;
     GrB_Index Q = rsm->state_count, V = q->V;
+    q->sources = sources;
+    q->num_sources = num_sources;
 
     Setup setup = {0};
     GrB_Info status = build_plan(&q->terminals, &setup, rsm, graph, V, batch_terminal_transitions,
@@ -716,7 +720,6 @@ static GrB_Info init_query(Query *q, const GrB_Matrix *graph, const GrB_Index *s
     q->acc.empty = true;
     if (q->terminals.count > 0)
         GRB_TRY(GrB_Matrix_new(&q->square, GrB_BOOL, V, V));
-    GRB_TRY(GrB_Vector_new(&q->source_mask, GrB_BOOL, V));
     GRB_TRY(GrB_Vector_new(&q->call_entries, GrB_BOOL, V));
     GRB_TRY(GrB_Vector_new(&q->active_rows, GrB_BOOL, Q));
     LG_TRY(ALLOC(q->active, Q));
@@ -727,7 +730,6 @@ static GrB_Info init_query(Query *q, const GrB_Matrix *graph, const GrB_Index *s
     {
         GrB_Index s = sources[i];
         GRB_TRY(GrB_Matrix_setElement_BOOL(q->frontier, true, start, s * V + s));
-        GRB_TRY(GrB_Vector_setElement_BOOL(q->source_mask, true, s));
     }
     GRB_TRY(GrB_Matrix_dup(&q->seen, q->frontier));
     return GrB_SUCCESS;
@@ -1002,8 +1004,7 @@ static GrB_Info run_query(Query *q, GrB_Vector *reachable, char *msg)
 
     Box *start = &q->boxes[q->rsm->start_nonterminal];
     GRB_TRY(GrB_Vector_new(reachable, GrB_BOOL, q->V));
-    GRB_TRY(GrB_mxv(*reachable, NULL, NULL, GxB_ANY_PAIR_BOOL, start->summary, q->source_mask,
-                    GrB_DESC_T0));
+    LG_TRY(cfl_rsm_extract_reachable(reachable, start->summary, q->sources, q->num_sources, msg));
     return GrB_SUCCESS;
 }
 
