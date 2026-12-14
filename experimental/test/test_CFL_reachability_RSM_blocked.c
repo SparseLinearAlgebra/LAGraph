@@ -2,7 +2,7 @@
 // test_CFL_reachability_RSM_blocked.c: tests for LAGraph_CFL_reachability_RSM_blocked
 //------------------------------------------------------------------------------
 
-// LAGraph, (c) 2019-2025 by The LAGraph Contributors, All Rights Reserved.
+// LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
 // SPDX-License-Identifier: BSD-2-Clause
 //
 // For additional details (including references to third party source code and
