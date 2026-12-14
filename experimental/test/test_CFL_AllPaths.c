@@ -492,7 +492,7 @@ void test_CFL_AllPaths_invalid_rules(void)
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
-    LAGraph_Free((void **)&rules, msg);
+    LAGraph_Free((void **)&rules, NULL);
     LAGraph_CFL_AllPaths_free_outputs(outputs, grammar->nonterms_count, &all_paths_t);
     LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
     teardown();
@@ -990,7 +990,7 @@ void test_CFL_AllPathsPost_invalid_rules(void)
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
-    LAGraph_Free((void **)&rules, msg);
+    LAGraph_Free((void **)&rules, NULL);
     LAGraph_CFL_AllPaths_free_outputs(outputs, grammar->nonterms_count, &all_paths_t);
     LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
     teardown();

@@ -46,7 +46,7 @@
         char *expected = output_to_str(0);                                               \
         TEST_CHECK(strcmp(result, expected) == 0);                                       \
         TEST_MSG("Wrong result. Actual: %s", expected);                                  \
-        LAGraph_Free((void **)&expected, msg);                                           \
+        LAGraph_Free((void **)&expected, NULL);                                           \
         GrB_free(&output);                                                               \
     }
 
@@ -91,9 +91,9 @@ char *output_to_str(size_t nonterm) {
             row[i], col[i]);
     }
 
-    LAGraph_Free ((void **) &row, msg);
-    LAGraph_Free ((void **) &col, msg);
-    LAGraph_Free ((void **) &val, msg);
+    LAGraph_Free ((void **) &row, NULL);
+    LAGraph_Free ((void **) &col, NULL);
+    LAGraph_Free ((void **) &val, NULL);
 
     return result_str;
 }
@@ -104,12 +104,12 @@ void free_workspace() {
     for (size_t i = 0; i < n_adj_matrices; i++) {
         GrB_free(&adj_matrices[i]);
     }
-    LAGraph_Free ((void **) &adj_matrices, msg);
+    LAGraph_Free ((void **) &adj_matrices, NULL);
     n_adj_matrices = 0;
 
     GrB_free(&output);
 
-    LAGraph_Free ((void **) &grammar.rules, msg);
+    LAGraph_Free ((void **) &grammar.rules, NULL);
     grammar = (grammar_t){0, 0, 0, NULL};
 }
 

@@ -43,7 +43,7 @@ void teardown(void) { LAGraph_Finalize(msg); }
         if (actual != NULL)                                                              \
         {                                                                                \
             TEST_MSG("expected: %s\nactual:   %s", expected, actual);                    \
-            LAGraph_Free((void **)&actual, msg);                                         \
+            LAGraph_Free((void **)&actual, NULL);                                         \
         }                                                                                \
     } while (0)
 
@@ -550,7 +550,7 @@ void test_CFL_reachability_invalid_rules(void)
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
-    LAGraph_Free((void **)&rules, msg);
+    LAGraph_Free((void **)&rules, NULL);
     LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
     GrB_free(&output);
     teardown();

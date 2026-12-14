@@ -194,10 +194,10 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
                      path_index_matrices, terms_count, nonterms_count, rules, rules_count,
                      msg)) != GrB_SUCCESS) {
                 if (info == GrB_NO_VALUE) {
-                    LG_TRY(LAGraph_Free((void **)&left.edges, msg));
+                    LG_TRY(LAGraph_Free((void **)&left.edges, NULL));
                     continue;
                 }
-                LG_TRY(LAGraph_Free((void **)&left.edges, msg));
+                LG_TRY(LAGraph_Free((void **)&left.edges, NULL));
                 LG_FREE_WORK;
                 return info;
             }
@@ -212,8 +212,8 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
                     LAGraph_Calloc((void **)&output->edges, output->len, sizeof(Edge), msg);
                 if (calloc_info < GrB_SUCCESS) {
                     // Calloc failed: release the sub-path edges before bailing out.
-                    LAGraph_Free((void **)&left.edges, msg);
-                    LAGraph_Free((void **)&right.edges, msg);
+                    LAGraph_Free((void **)&left.edges, NULL);
+                    LAGraph_Free((void **)&right.edges, NULL);
                     LG_FREE_WORK;
                     return calloc_info;
                 }
@@ -222,8 +222,8 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
                 memcpy(output->edges + left.len, right.edges, right.len * sizeof(Edge));
             }
             // Release the sub-path edges (simple frees that effectively cannot fail).
-            LAGraph_Free((void **)&left.edges, msg);
-            LAGraph_Free((void **)&right.edges, msg);
+            LAGraph_Free((void **)&left.edges, NULL);
+            LAGraph_Free((void **)&right.edges, NULL);
             LG_FREE_WORK;
             return GrB_SUCCESS;
         }

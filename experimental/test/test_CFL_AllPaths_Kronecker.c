@@ -495,7 +495,7 @@ void test_CFL_Kron_invalid_inputs(void)
         info = kron_variants[0](&M, outputs, adj, terms, &bad, msg);
         TEST_CHECK(info == GrB_INVALID_INDEX);
         TEST_MSG("start_states[0] out of range: %s", msg);
-        LAGraph_Free((void **)&ss, msg);
+        LAGraph_Free((void **)&ss, NULL);
         bad = *rsm;
     }
 
@@ -515,7 +515,7 @@ void test_CFL_Kron_invalid_inputs(void)
         TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
         TEST_MSG("terminal_matrices[0] not QxQ: %s", msg);
         GrB_free(&small);
-        LAGraph_Free((void **)&tm, msg);
+        LAGraph_Free((void **)&tm, NULL);
         bad = *rsm;
     }
 
@@ -535,7 +535,7 @@ void test_CFL_Kron_invalid_inputs(void)
         TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
         TEST_MSG("nonterminal_matrices[0] not QxQ: %s", msg);
         GrB_free(&small);
-        LAGraph_Free((void **)&nm, msg);
+        LAGraph_Free((void **)&nm, NULL);
         bad = *rsm;
     }
 
@@ -552,7 +552,7 @@ void test_CFL_Kron_invalid_inputs(void)
         TEST_MSG("adj not square: %s", msg);
         GrB_free(&adj_ns[0]);
         GrB_free(&adj_ns[1]);
-        LAGraph_Free((void **)&adj_ns, msg);
+        LAGraph_Free((void **)&adj_ns, NULL);
     }
 
     // Later adjacency matrices must match the first one's dimensions.
@@ -566,7 +566,7 @@ void test_CFL_Kron_invalid_inputs(void)
         TEST_MSG("adj[1] incompatible: %s", msg);
         GrB_free(&adj_inc[0]);
         GrB_free(&adj_inc[1]);
-        LAGraph_Free((void **)&adj_inc, msg);
+        LAGraph_Free((void **)&adj_inc, NULL);
     }
 
     LG_CFL_free_outputs(outputs, (int32_t)rsm->nonterminal_count);

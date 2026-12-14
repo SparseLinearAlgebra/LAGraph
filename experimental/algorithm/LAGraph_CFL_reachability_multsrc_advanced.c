@@ -30,24 +30,24 @@
         CFL_matrix_free(&M_vec);                                                         \
         CFL_matrix_free(&M2_vec);                                                        \
         CFL_matrix_free(&A);                                                             \
-        LAGraph_Free((void **) &nnzs_T, msg);                                            \
-        LAGraph_Free((void **) &nnzs_TSrc, msg);                                         \
-        LAGraph_Free((void **) &reach_matrices, msg);                                                 \
-        LAGraph_Free((void **) &src_reach_matrices, msg);                                              \
-        LAGraph_Free((void **) &Adj, msg);                                               \
-        LAGraph_Free((void **) &new_rules, msg);                                         \
-        LAGraph_Free((void **) &to_new_symbols_map, msg);                                \
-        LAGraph_Free((void **) &eps_rules, msg);                                         \
-        LAGraph_Free((void **) &term_rules, msg);                                        \
-        LAGraph_Free((void **) &unit_rules, msg);                                        \
-        LAGraph_Free((void **) &bin_rules, msg);                                         \
-        LAGraph_Free((void **) &is_nonterm, msg);                                        \
+        LAGraph_Free((void **) &nnzs_T, NULL);                                            \
+        LAGraph_Free((void **) &nnzs_TSrc, NULL);                                         \
+        LAGraph_Free((void **) &reach_matrices, NULL);                                                 \
+        LAGraph_Free((void **) &src_reach_matrices, NULL);                                              \
+        LAGraph_Free((void **) &Adj, NULL);                                               \
+        LAGraph_Free((void **) &new_rules, NULL);                                         \
+        LAGraph_Free((void **) &to_new_symbols_map, NULL);                                \
+        LAGraph_Free((void **) &eps_rules, NULL);                                         \
+        LAGraph_Free((void **) &term_rules, NULL);                                        \
+        LAGraph_Free((void **) &unit_rules, NULL);                                        \
+        LAGraph_Free((void **) &bin_rules, NULL);                                         \
+        LAGraph_Free((void **) &is_nonterm, NULL);                                        \
         /* with OPT_BLOCK the adjacency matrices are rebuilt, otherwise aliased */       \
         if (new_adj_matrices != NULL && new_adj_matrices != adj_matrices) {              \
             for (size_t i = 0; i < new_symbols_amount; i++) {                            \
                 GrB_Matrix_free(&new_adj_matrices[i]);                                   \
             }                                                                            \
-            LAGraph_Free((void **) &new_adj_matrices, msg);                              \
+            LAGraph_Free((void **) &new_adj_matrices, NULL);                              \
         }                                                                                \
         GrB_Vector_free(&ones_vec);                                                      \
         GrB_Vector_free(&a);                                                             \

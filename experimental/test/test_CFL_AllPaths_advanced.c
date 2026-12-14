@@ -127,12 +127,12 @@ static void check_allpaths_equal(const char *name, GrB_Matrix A, GrB_Matrix B)
         }
     }
 
-    LAGraph_Free((void **)&ra, msg);
-    LAGraph_Free((void **)&ca, msg);
-    LAGraph_Free((void **)&va, msg);
-    LAGraph_Free((void **)&rb, msg);
-    LAGraph_Free((void **)&cb, msg);
-    LAGraph_Free((void **)&vb, msg);
+    LAGraph_Free((void **)&ra, NULL);
+    LAGraph_Free((void **)&ca, NULL);
+    LAGraph_Free((void **)&va, NULL);
+    LAGraph_Free((void **)&rb, NULL);
+    LAGraph_Free((void **)&cb, NULL);
+    LAGraph_Free((void **)&vb, NULL);
 }
 
 //------------------------------------------------------------------------------
@@ -177,9 +177,9 @@ static void check_udt_positions(const char *name, GrB_Matrix M,
                  ", %" PRIu64, name, (uint64_t)r[i], (uint64_t)c[i],
                  (uint64_t)rows[i], (uint64_t)cols[i]);
     }
-    LAGraph_Free((void **)&r, msg);
-    LAGraph_Free((void **)&c, msg);
-    LAGraph_Free((void **)&v, msg);
+    LAGraph_Free((void **)&r, NULL);
+    LAGraph_Free((void **)&c, NULL);
+    LAGraph_Free((void **)&v, NULL);
 }
 
 //------------------------------------------------------------------------------

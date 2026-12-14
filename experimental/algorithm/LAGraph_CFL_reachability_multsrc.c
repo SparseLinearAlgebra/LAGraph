@@ -18,16 +18,16 @@
 
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \
-        LAGraph_Free((void **)&nnzs_reach, msg);                                             \
-        LAGraph_Free((void **)&nnzs_src_reach_B, msg);                                        \
-        LAGraph_Free((void **)&nnzs_src_reach_C, msg);                                        \
-        LAGraph_Free((void **)&t_empty_flags, msg);                                      \
-        LAGraph_Free((void **)&eps_rules, msg);                                          \
-        LAGraph_Free((void **)&term_rules, msg);                                         \
-        LAGraph_Free((void **)&bin_rules, msg);                                          \
+        LAGraph_Free((void **)&nnzs_reach, NULL);                                             \
+        LAGraph_Free((void **)&nnzs_src_reach_B, NULL);                                        \
+        LAGraph_Free((void **)&nnzs_src_reach_C, NULL);                                        \
+        LAGraph_Free((void **)&t_empty_flags, NULL);                                      \
+        LAGraph_Free((void **)&eps_rules, NULL);                                          \
+        LAGraph_Free((void **)&term_rules, NULL);                                         \
+        LAGraph_Free((void **)&bin_rules, NULL);                                          \
         GrB_free(&ones_vec);                                                             \
-        LAGraph_Free((void **)&reach_matrices, msg);                                                  \
-        LAGraph_Free((void **)&src_reach_matrices, msg);                                               \
+        LAGraph_Free((void **)&reach_matrices, NULL);                                                  \
+        LAGraph_Free((void **)&src_reach_matrices, NULL);                                               \
         GrB_free(&MSrc);                                                                 \
         GrB_free(&M);                                                                    \
         GrB_free(&A);                                                                    \

@@ -220,10 +220,10 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
         free_matrix_array(&Caller_sel, num_nonterm);                                               \
         free_matrix_array(&dG, num_nonterm);                                                       \
         free_matrix_array(&G_nt, num_nonterm);                                                     \
-        LAGraph_Free((void **)&buf_rows, msg);                                                     \
-        LAGraph_Free((void **)&buf_cols, msg);                                                     \
-        LAGraph_Free((void **)&buf_idx, msg);                                                      \
-        LAGraph_Free((void **)&buf_vals, msg);                                                     \
+        LAGraph_Free((void **)&buf_rows, NULL);                                                     \
+        LAGraph_Free((void **)&buf_cols, NULL);                                                     \
+        LAGraph_Free((void **)&buf_idx, NULL);                                                      \
+        LAGraph_Free((void **)&buf_vals, NULL);                                                     \
     }
 
 #define LG_FREE_ALL                                                                                \
@@ -659,7 +659,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
         }
         GrB_Info bi =
             GrB_Vector_build_BOOL(source_mask, sources, vals, num_sources, GrB_SECOND_BOOL);
-        LAGraph_Free((void **)&vals, GrB_NULL);
+        LAGraph_Free((void **)&vals, NULL);
         GRB_TRY(bi);
     }
 

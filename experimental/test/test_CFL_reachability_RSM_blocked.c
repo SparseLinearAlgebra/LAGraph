@@ -102,13 +102,13 @@ static void free_rsm(void)
     {
         for (size_t i = 0; i < rsm->terminal_count; ++i)
             GrB_free(&rsm->terminal_matrices[i]);
-        LAGraph_Free((void **)&rsm->terminal_matrices, msg);
+        LAGraph_Free((void **)&rsm->terminal_matrices, NULL);
     }
     if (rsm->nonterminal_matrices != NULL)
     {
         for (size_t i = 0; i < rsm->nonterminal_count; ++i)
             GrB_free(&rsm->nonterminal_matrices[i]);
-        LAGraph_Free((void **)&rsm->nonterminal_matrices, msg);
+        LAGraph_Free((void **)&rsm->nonterminal_matrices, NULL);
     }
 
     if (rsm->final_states != NULL)
@@ -117,11 +117,11 @@ static void free_rsm(void)
         {
             GrB_free(&rsm->final_states[i]);
         }
-        LAGraph_Free((void **)&rsm->final_states, msg);
+        LAGraph_Free((void **)&rsm->final_states, NULL);
     }
 
-    LAGraph_Free((void **)&rsm->start_states, msg);
-    LAGraph_Free((void **)&rsm, msg);
+    LAGraph_Free((void **)&rsm->start_states, NULL);
+    LAGraph_Free((void **)&rsm, NULL);
 }
 
 static void free_graph(void)
@@ -130,7 +130,7 @@ static void free_graph(void)
         return;
     for (size_t i = 0; i < n_graph_term; ++i)
         GrB_free(&graph_term[i]);
-    LAGraph_Free((void **)&graph_term, msg);
+    LAGraph_Free((void **)&graph_term, NULL);
     n_graph_term = 0;
     V = 0;
 }

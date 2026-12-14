@@ -97,10 +97,10 @@ void free_path_array(PathArray *paths)
     {
         for (size_t i = 0; i < paths->count; i++)
         {
-            LAGraph_Free((void **)&paths->paths[i].edges, msg);
+            LAGraph_Free((void **)&paths->paths[i].edges, NULL);
         }
     }
-    LAGraph_Free((void **)&paths->paths, msg);
+    LAGraph_Free((void **)&paths->paths, NULL);
     paths->capacity = 0;
     paths->count = 0;
 }
@@ -168,7 +168,7 @@ void test_CFL_extract_single_path_two_cycle_fixed(void)
                 char *actual = path_to_str(paths.paths[0]);
                 TEST_CHECK(strcmp(expected_path[idx], actual) == 0);
                 TEST_MSG("Wrong path. Actual: %s", actual);
-                LAGraph_Free((void **)&actual, msg);
+                LAGraph_Free((void **)&actual, NULL);
             }
             free_path_array(&paths);
         }
@@ -744,7 +744,7 @@ void test_CFL_extract_single_path_invalid_rules(void)
     TEST_CHECK(is_path_array_correct(&paths, 0));
     TEST_MSG("Path array invalid after error");
 
-    LAGraph_Free((void **)&rules, msg);
+    LAGraph_Free((void **)&rules, NULL);
     LG_CFL_free_outputs(outputs, grammar->nonterms_count);
     GrB_free(&path_index_t);
     LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);

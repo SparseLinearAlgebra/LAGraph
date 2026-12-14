@@ -52,9 +52,9 @@ static char *output_to_str(GrB_Matrix M)
                 row[i], col[i], val[i].middle, val[i].height);
     }
 
-    LAGraph_Free((void **)&row, msg);
-    LAGraph_Free((void **)&col, msg);
-    LAGraph_Free((void **)&val, msg);
+    LAGraph_Free((void **)&row, NULL);
+    LAGraph_Free((void **)&col, NULL);
+    LAGraph_Free((void **)&val, NULL);
 
     return result_str;
 }
@@ -68,7 +68,7 @@ static char *output_to_str(GrB_Matrix M)
         if (actual != NULL)                                                              \
         {                                                                                \
             TEST_MSG("expected: %s\nactual:   %s", expected, actual);                    \
-            LAGraph_Free((void **)&actual, msg);                                         \
+            LAGraph_Free((void **)&actual, NULL);                                         \
         }                                                                                \
     } while (0)
 
@@ -446,7 +446,7 @@ void test_CFL_single_path_invalid_rules(void)
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
-    LAGraph_Free((void **)&rules, msg);
+    LAGraph_Free((void **)&rules, NULL);
     GrB_free(&path_index_t);
     LG_CFL_free_outputs(outputs, grammar->nonterms_count);
     LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);

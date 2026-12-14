@@ -38,7 +38,7 @@ void teardown(void) { LAGraph_Finalize(msg); }
         if (actual != NULL)                                                              \
         {                                                                                \
             TEST_MSG("expected: %s\nactual:   %s", expected, actual);                    \
-            LAGraph_Free((void **)&actual, msg);                                         \
+            LAGraph_Free((void **)&actual, NULL);                                         \
         }                                                                                \
     } while (0)
 
@@ -716,7 +716,7 @@ void test_CFL_reachability_invalid_rules(void)
         }
     }
 
-    LAGraph_Free((void **)&rules, msg);
+    LAGraph_Free((void **)&rules, NULL);
     LG_CFL_free_outputs(outputs, grammar->symbols_amount);
     LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
     teardown();
