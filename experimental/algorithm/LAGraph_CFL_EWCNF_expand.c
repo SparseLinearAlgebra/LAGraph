@@ -16,21 +16,7 @@
 #include "LAGraph_CFL_EWCNF_expand.h"
 #include "LG_internal.h"
 #include <LAGraphX.h>
-
-// Checks the return value of a GraphBLAS/LAGraph call inside a helper function.
-// On failure, records the error in msg (if provided), invokes FREE_INNER() to
-// release any resources allocated within the current function, and returns the
-// error code.
-#define TRY_INNER(GrB_method)                                                            \
-    {                                                                                    \
-        GrB_Info LG_GrB_Info = GrB_method;                                               \
-        if (LG_GrB_Info < GrB_SUCCESS) {                                                 \
-            LG_ERROR_MSG("LAGraph failure (file %s, line %d): info: %d", __FILE__,       \
-                         __LINE__, LG_GrB_Info);                                         \
-            FREE_INNER();                                                                \
-            return (LG_GrB_Info);                                                        \
-        }                                                                                \
-    }
+#include "LAGraph_CFL_inner_try.h"
 
 #ifndef FREE_INNER
 #define FREE_INNER()
