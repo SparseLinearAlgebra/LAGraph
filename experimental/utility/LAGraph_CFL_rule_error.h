@@ -34,7 +34,7 @@ typedef struct {
 //
 // snprintf returns the length that WOULD have been written, so once the list
 // overflows the buffer, len_indices_str exceeds LAGRAPH_MSG_LEN. The guard
-// (mirroring ADD_TO_MSG in LAGraphX.h) makes every subsequent append a no-op,
+// (mirroring LAGraph_CFL_add_to_msg in LAGraph_CFL_msg.h) makes every subsequent append a no-op,
 // so LAGRAPH_MSG_LEN - len_indices_str can never underflow. The buffer stays
 // NUL-terminated: snprintf with a size >= 1 always terminates within it.
 // rule.count keeps counting all invalid rules regardless of truncation.

@@ -32,6 +32,7 @@
 
 #include "LG_internal.h"
 #include <LAGraphX.h>
+#include "LAGraph_CFL_msg.h"
 
 // See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_extract_single_path(
@@ -100,10 +101,10 @@ GrB_Info LAGraph_CFL_extract_single_path(
             continue;
 
         if (!found_null) {
-            ADD_TO_MSG (msg_len,
-                       "path_index_matrices matrices with these indexes are null:");
+            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
+                "path_index_matrices matrices with these indexes are null:");
         }
-        ADD_TO_MSG (msg_len, " %" PRId64, i);
+        LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__, " %" PRId64, i);
 
         found_null = true;
     }

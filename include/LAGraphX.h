@@ -1595,22 +1595,6 @@ void LAGraph_CFL_classify_rules(
     GrB_Index rules_count             // Number of rules
 );
 
-#define ADD_TO_MSG(msg_len, ...)                                      \
-{                                                                     \
-    if (msg != NULL && msg_len == 0)                                  \
-    {                                                                 \
-        msg_len +=                                                    \
-            snprintf(msg, LAGRAPH_MSG_LEN,                            \
-                     "LAGraph failure (file %s, line %d): ",          \
-                     __FILE__, __LINE__);                             \
-    }                                                                 \
-    if (msg != NULL && msg_len < LAGRAPH_MSG_LEN)                     \
-    {                                                                 \
-        msg_len += snprintf(msg + msg_len, LAGRAPH_MSG_LEN - msg_len, \
-                            __VA_ARGS__);                             \
-    }                                                                 \
-}
-
 // LAGraph_CFL_check_grammar_input: Checks the input CFL grammar
 //
 // Checks:
@@ -1618,7 +1602,7 @@ void LAGraph_CFL_classify_rules(
 //   - Valid number of terms/non-terms/rules (> 0)
 //   - Correctly formed grammar rules in WCNF format
 //
-// If an error occurs: adds a message using ADD_TO_MSG,
+// If an error occurs: adds a message to the msg buffer,
 // returns the corresponding GrB_Info
 
 LAGRAPHX_PUBLIC
@@ -1640,7 +1624,7 @@ GrB_Info LAGraph_CFL_check_grammar_input(
 //   - every matrix is V x V (mutually conformant).
 // On success *out_V (if non-NULL) receives the vertex count V.
 //
-// If an error occurs: adds a message using ADD_TO_MSG,
+// If an error occurs: adds a message to the msg buffer,
 // returns the corresponding GrB_Info
 
 LAGRAPHX_PUBLIC
@@ -1703,7 +1687,7 @@ typedef struct
 // (The RSM family additionally checks start_nonterminal and the sources; the
 // Kronecker family additionally checks terminal_count == terms_count.)
 //
-// If an error occurs: adds a message using ADD_TO_MSG,
+// If an error occurs: adds a message to the msg buffer,
 // returns the corresponding GrB_Info
 
 LAGRAPHX_PUBLIC
@@ -1725,7 +1709,7 @@ GrB_Info LAGraph_CFL_check_rsm(
 //   - every sources[i] < V.
 //
 // Must be called after LAGraph_CFL_check_rsm and LAGraph_CFL_check_adj_matrices
-// (the latter derives V). If an error occurs: adds a message using ADD_TO_MSG,
+// (the latter derives V). If an error occurs: adds a message to the msg buffer,
 // returns the corresponding GrB_Info.
 
 LAGRAPHX_PUBLIC
@@ -1955,7 +1939,7 @@ enum {
 //   - Correctly formed grammar rules in EWCNF format (symbol ranges, indexed
 //     groups in range, and no symbol used both in an indexed family and alone)
 //
-// If an error occurs: adds a message using ADD_TO_MSG,
+// If an error occurs: adds a message to the msg buffer,
 // returns the corresponding GrB_Info
 
 LAGRAPHX_PUBLIC

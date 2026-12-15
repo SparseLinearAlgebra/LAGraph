@@ -55,22 +55,7 @@
     LG_FREE_WORK; \
 }
 
-#define ADD_TO_MSG_ALL_PATHS(...)                                                   \
-    {                                                                     \
-        if (msg_len == 0)                                                 \
-        {                                                                 \
-            msg_len +=                                                    \
-                snprintf (msg, LAGRAPH_MSG_LEN,                            \
-                         "LAGraph failure (file %s, line %d): ",          \
-                         __FILE__, __LINE__);                             \
-        }                                                                 \
-        if (msg_len < LAGRAPH_MSG_LEN)                                    \
-        {                                                                 \
-            msg_len += snprintf (msg + msg_len, LAGRAPH_MSG_LEN - msg_len, \
-                                __VA_ARGS__);                             \
-        }                                                                 \
-    }
-
+#include "LAGraph_CFL_msg.h"
 #include "LAGraph_CFL_reachability_internal.h"
 #include "LAGraph_CFL_AllPaths_common.h"
 #include "LG_internal.h"
@@ -264,7 +249,8 @@ GrB_Info LAGraph_CFL_AllPaths(
             MULT_ALL_PATHS_POST_DEFN));
     }
     else {
-        ADD_TO_MSG_ALL_PATHS("Mode must be 0(postprocessing) or 1(CFPQ Core)");
+        LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
+            "Mode must be 0(postprocessing) or 1(CFPQ Core)");
         LG_FREE_WORK;
         return GrB_INVALID_VALUE;
     }

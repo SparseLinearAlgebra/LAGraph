@@ -31,12 +31,13 @@
 //     terminal/nonterminal transition matrices, start/final states);
 //   - LAGraph_CFL_check_base_inputs: the WCNF convenience (adjacency matrices
 //     + WCNF grammar).
-// Errors are reported through the msg buffer (ADD_TO_MSG).
+// Errors are reported through the msg buffer (LAGraph_CFL_add_to_msg).
 //------------------------------------------------------------------------------
 
 #include "LAGraph_CFL_rule_error.h"
 #include "LAGraph_CFL_EWCNF_expand.h"
 #include "LAGraph_CFL_maxdim.h"
+#include "LAGraph_CFL_msg.h"
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
@@ -101,22 +102,27 @@ LAGraph_CFL_check_grammar_input (GrB_Index terms_count,    // Number of terminal
     }
 
     if (term_err.count + nonterm_err.count + invalid_err.count > 0) {
-        ADD_TO_MSG (msg_len, "Count of invalid rules: %" PRId64 ".\n",
-                   (int64_t)(term_err.count + nonterm_err.count + invalid_err.count));
+        LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
+            "Count of invalid rules: %" PRId64 ".\n",
+            (int64_t)(term_err.count + nonterm_err.count + invalid_err.count));
 
         if (nonterm_err.count > 0) {
-            ADD_TO_MSG (msg_len, "Non-terminals must be in range [0, nonterms_count). ");
-            ADD_TO_MSG (msg_len, "Indexes of invalid rules: %s\n",
-                       nonterm_err.indices_str);
+            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
+                "Non-terminals must be in range [0, nonterms_count). ");
+            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
+                "Indexes of invalid rules: %s\n", nonterm_err.indices_str);
         }
         if (term_err.count > 0) {
-            ADD_TO_MSG (msg_len, "Terminals must be in range [0, terms_count). ");
-            ADD_TO_MSG (msg_len, "Indexes of invalid rules: %s\n", term_err.indices_str);
+            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
+                "Terminals must be in range [0, terms_count). ");
+            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
+                "Indexes of invalid rules: %s\n", term_err.indices_str);
         }
         if (invalid_err.count > 0) {
-            ADD_TO_MSG (msg_len, "[Variable -> _ B] type of rule is not acceptable. ");
-            ADD_TO_MSG (msg_len, "Indexes of invalid rules: %.120s\n",
-                       invalid_err.indices_str);
+            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
+                "[Variable -> _ B] type of rule is not acceptable. ");
+            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
+                "Indexes of invalid rules: %.120s\n", invalid_err.indices_str);
         }
         return GrB_INVALID_VALUE;
     }
@@ -194,10 +200,11 @@ GrB_Info LAGraph_CFL_check_adj_matrices(
             continue;
 
         if (!found_null) {
-            ADD_TO_MSG (msg_len, "Adjacency matrices with these indexes are null: ");
-            ADD_TO_MSG (msg_len, "%" PRId64, i);
+            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
+                "Adjacency matrices with these indexes are null: ");
+            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__, "%" PRId64, i);
         } else {
-            ADD_TO_MSG (msg_len, ", %" PRId64, i);
+            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__, ", %" PRId64, i);
         }
 
         found_null = true;

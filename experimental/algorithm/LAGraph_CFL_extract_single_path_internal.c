@@ -27,6 +27,7 @@
 
 #include "LG_internal.h"
 #include <LAGraphX.h>
+#include "LAGraph_CFL_msg.h"
 
 // See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_extract_single_path_internal(
@@ -118,8 +119,9 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
             // path_index_matrices. This is a hard error (not "no path"): the matrices
             // are inconsistent with the grammar/graph.
             LG_FREE_WORK;
-            ADD_TO_MSG (msg_len, "Path information matrices were constructed with "
-                                "different grammar/graph.");
+            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
+                "Path information matrices were constructed with "
+                "different grammar/graph.");
             return GrB_INVALID_VALUE;
         }
         // Rules of the form Nonterm -> Nonterm * Nonterm are traversed recursively and
@@ -221,8 +223,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
         // grammar differs from those used to construct the path_index_matrices. This
         // is a hard error (not "no path"): the matrices are inconsistent.
         LG_FREE_WORK;
-        ADD_TO_MSG (
-            msg_len,
+        LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
             "Path information matrices were constructed with different grammar/graph.");
         return GrB_INVALID_VALUE;
     }

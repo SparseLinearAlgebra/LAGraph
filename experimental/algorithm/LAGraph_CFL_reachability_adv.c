@@ -70,6 +70,7 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 #include "LAGraph_CFL_inner_try.h"
+#include "LAGraph_CFL_msg.h"
 #include "LAGraph_CFL_rule_classify.h"
 
 // Like GRB_TRY, but also records the current iteration and rule index in msg
@@ -79,7 +80,8 @@
     {                                                                                    \
         GrB_Info LG_GrB_Info = GrB_method;                                               \
         if (LG_GrB_Info < GrB_SUCCESS) {                                                 \
-            ADD_TO_MSG (msg_len, " (iteration %" PRIu64 ", i %" PRIu64 ")", iteration, i);                \
+            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,                                   \
+                " (iteration %" PRIu64 ", i %" PRIu64 ")", iteration, i);                                \
             GRB_CATCH (LG_GrB_Info);                                                      \
         }                                                                                \
     }
