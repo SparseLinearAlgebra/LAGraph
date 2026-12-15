@@ -165,7 +165,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
             }
 
             // Height compliance check
-            int32_t max_height =
+            GrB_Index max_height =
                 (indexB.height > indexC.height ? indexB.height : indexC.height);
             if (index.height != max_height + 1) {
                 continue;

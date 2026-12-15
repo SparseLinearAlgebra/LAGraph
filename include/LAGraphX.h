@@ -1165,7 +1165,7 @@ int LAGraph_SquareClustering
     int32_t nonterm; // prod_A != -1 && prod_B != -1 => Type of Rule is [Variable -> AB]
     int32_t prod_A;  // prod_A == -1 && prod_B == -1 => Type of Rule is [Variable -> eps]
     int32_t prod_B;  // prod_A != -1 && prod_B == -1 => Type of Rule is [Variable -> term]
-    int32_t index;   // For rules that can be grouped by index
+    GrB_Index index;  // For rules that can be grouped by index
  } LAGraph_rule_WCNF;
 
 
@@ -1226,7 +1226,7 @@ typedef struct
 typedef struct
 {
     GrB_Index middle; // Auxiliary vertex for merging paths
-    int32_t height;   // Minimum height of the derivation tree of the string formed by this path from a nonterminal
+    GrB_Index height;  // Minimum height of the derivation tree of the string formed by this path from a nonterminal
 } PathIndex;
 
 // Internal core function for context-free language path finding.

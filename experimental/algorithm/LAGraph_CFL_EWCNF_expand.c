@@ -379,14 +379,14 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_rules(const LAGraph_rule_EWCNF *rules,
         for (GrB_Index i_sym = 0; i_sym < map_size; i_sym++) {
             CFL_Symbol sym = map[i_sym];
 
-            if (rule.nonterm != -1 && rule.nonterm == sym.base_index) {
-                new_rule.nonterm = sym.index;
+            if (rule.nonterm != -1 && (GrB_Index)rule.nonterm == sym.base_index) {
+                new_rule.nonterm = (int32_t)sym.index;
             }
-            if (rule.prod_A != -1 && rule.prod_A == sym.base_index) {
-                new_rule.prod_A = sym.index;
+            if (rule.prod_A != -1 && (GrB_Index)rule.prod_A == sym.base_index) {
+                new_rule.prod_A = (int32_t)sym.index;
             }
-            if (rule.prod_B != -1 && rule.prod_B == sym.base_index) {
-                new_rule.prod_B = sym.index;
+            if (rule.prod_B != -1 && (GrB_Index)rule.prod_B == sym.base_index) {
+                new_rule.prod_B = (int32_t)sym.index;
             }
         }
 

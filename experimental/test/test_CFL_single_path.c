@@ -48,7 +48,7 @@ static char *output_to_str(GrB_Matrix M)
     for (GrB_Index i = 0; i < nnz; i++)
     {
         sprintf(result_str + strlen(result_str),
-                "(%" PRIu64 ", %" PRIu64 "): middle=%" PRIu64 " height=%" PRId32 " ",
+                "(%" PRIu64 ", %" PRIu64 "): middle=%" PRIu64 " height=%" PRIu64 " ",
                 row[i], col[i], val[i].middle, val[i].height);
     }
 

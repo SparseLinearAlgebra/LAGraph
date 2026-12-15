@@ -53,7 +53,7 @@ void teardown(void) { LAGraph_Finalize(msg); }
 // themselves minimum, so the relaxation is complete).
 //------------------------------------------------------------------------------
 
-static int32_t oracle_h[MAX_NONTERMS][MAX_N][MAX_N];
+static GrB_Index oracle_h[MAX_NONTERMS][MAX_N][MAX_N];
 
 static void oracle_compute(
     int n, int nonterms, const LAGraph_rule_WCNF *rules, int rules_count,
@@ -100,12 +100,12 @@ static void oracle_compute(
             for (int i = 0; i < n; i++) {
                 for (int k = 0; k < n; k++) {
                     for (int j = 0; j < n; j++) {
-                        int32_t ha = oracle_h[rule.prod_A][i][k];
-                        int32_t hb = oracle_h[rule.prod_B][k][j];
+                        GrB_Index ha = oracle_h[rule.prod_A][i][k];
+                        GrB_Index hb = oracle_h[rule.prod_B][k][j];
                         if (ha == INF_HEIGHT || hb == INF_HEIGHT) {
                             continue;
                         }
-                        int32_t cand = (ha > hb ? ha : hb) + 1;
+                        GrB_Index cand = (ha > hb ? ha : hb) + 1;
                         if (cand < oracle_h[rule.nonterm][i][j]) {
                             oracle_h[rule.nonterm][i][j] = cand;
                             changed = true;
@@ -298,7 +298,7 @@ static void run_random_trial(int trial)
                 TEST_MSG("trial %d: HEIGHT MISMATCH: nonterm %d (%d,%d): "
                          "algorithm %d, oracle %d (n=%d terms=%d nonterms=%d "
                          "rules=%d)", trial, a, i, j, (int) vals[e].height,
-                         oracle_h[a][i][j], n, terms, nonterms, rules_count);
+                         (int)oracle_h[a][i][j], n, terms, nonterms, rules_count);
             }
         }
         // False negatives: oracle entry with no algorithm entry
@@ -318,7 +318,7 @@ static void run_random_trial(int trial)
                 if (!present) {
                     TEST_MSG("trial %d: FALSE NEGATIVE: nonterm %d (%d,%d) "
                              "missing (oracle height %d)", trial, a, i, j,
-                             oracle_h[a][i][j]);
+                             (int)oracle_h[a][i][j]);
                 }
             }
         }

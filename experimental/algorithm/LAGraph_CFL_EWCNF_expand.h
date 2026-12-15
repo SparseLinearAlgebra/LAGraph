@@ -24,9 +24,9 @@
 //   base_index - the original index of the first symbol in the indexed group
 //   count      - the number of indexed symbols in the group (0 if not indexed)
 typedef struct {
-    int32_t index;
-    int32_t base_index;
-    int32_t count;
+    GrB_Index index;
+    GrB_Index base_index;
+    GrB_Index count;
 } CFL_Symbol;
 
 // Constraint 1 of LAGraph_rule_EWCNF: a symbol indexed in one rule must be
