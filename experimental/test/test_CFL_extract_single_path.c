@@ -1091,7 +1091,7 @@ void test_CFL_extract_single_path_inconsistent_path_index(void)
 }
 
 TEST_LIST = {
-#if GxB_IMPLEMENTATION >= GxB_VERSION(9, 4, 5)
+#if LAGRAPH_SUITESPARSE
     {"CFL_extract_single_path_two_cycle_fixed",
      test_CFL_extract_single_path_two_cycle_fixed},
     {"CFL_extract_single_path_cycle_fixed", test_CFL_extract_single_path_cycle_fixed},

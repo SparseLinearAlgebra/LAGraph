@@ -125,6 +125,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
     char *msg                           // Message string for error reporting.
 )
 {
+#if LAGRAPH_SUITESPARSE
     CFL_Matrix **reach_matrices = NULL;
     CFL_Matrix **Adj = NULL;
     CFL_Matrix **src_reach_matrices = NULL;
@@ -380,4 +381,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
 
     LG_FREE_ALL;
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
 }

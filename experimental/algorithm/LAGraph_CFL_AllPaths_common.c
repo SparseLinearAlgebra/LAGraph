@@ -195,6 +195,7 @@ void set_all_paths (AllPathsElem *z, const AllPathsElem *x,
 
 void free_AllPaths_matrix (GrB_Matrix *ptr_output)
 {
+#if LAGRAPH_SUITESPARSE
     GxB_Iterator iterator = NULL ;
     GrB_Info info = GxB_Iterator_new (&iterator) ;
     if (info == GrB_SUCCESS) {
@@ -222,4 +223,7 @@ void free_AllPaths_matrix (GrB_Matrix *ptr_output)
 
     GrB_free (&iterator) ;
     GrB_free (ptr_output) ;
+#else
+    return ;
+#endif
 }

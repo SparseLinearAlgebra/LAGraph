@@ -1079,7 +1079,7 @@ void test_CFL_AllPathsPost_null_pointers(void)
 }
 
 TEST_LIST = {
-#if GxB_IMPLEMENTATION >= GxB_VERSION(9, 4, 5)
+#if LAGRAPH_SUITESPARSE
     {"CFL_AllPaths_complex_grammar", test_CFL_AllPaths_complex_grammar},
     {"CFL_AllPaths_cycle", test_CFL_AllPaths_cycle},
     {"CFL_AllPaths_two_cycle", test_CFL_AllPaths_two_cycle},

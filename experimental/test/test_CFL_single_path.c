@@ -514,7 +514,7 @@ void test_CFL_single_path_null_pointers(void)
 }
 
 TEST_LIST = {
-#if GxB_IMPLEMENTATION >= GxB_VERSION(9, 4, 5)
+#if LAGRAPH_SUITESPARSE
     {"CFL_reachability_cycle", test_CFL_single_path_cycle},
     {"CFL_path_two_cycle", test_CFL_single_path_two_cycle},
     {"CFL_single_path_labels_more_than_nonterms",

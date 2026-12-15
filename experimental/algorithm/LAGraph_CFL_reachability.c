@@ -49,6 +49,7 @@ GrB_Info LAGraph_CFL_reachability(
     GrB_Index rules_count,            // The total number of rules in the CFG.
     char *msg                       // Message string for error reporting.
 ) {
+#if LAGRAPH_SUITESPARSE
     GrB_Scalar false_scalar;
     GRB_TRY (GrB_Scalar_new (&false_scalar, GrB_BOOL));
     GRB_TRY (GrB_Scalar_setElement_BOOL (false_scalar, false));
@@ -63,4 +64,7 @@ GrB_Info LAGraph_CFL_reachability(
                              rules_count, &semiring, msg));
     LG_FREE_WORK;
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
 }

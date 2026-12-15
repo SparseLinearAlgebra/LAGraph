@@ -82,6 +82,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     GrB_Index rules_count,             // The total number of rules in the CFG.
     char *msg                       // Message string for error reporting.
 ) {
+#if LAGRAPH_SUITESPARSE
     // Declare workspace and clear the msg string, if not NULL
     GrB_Matrix *reach_matrices = NULL; // reach_matrices[k]: (i, j) = true iff a
                                        // path from i to j derives nonterminal k
@@ -251,4 +252,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     LG_FREE_ALL;
 
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
 }

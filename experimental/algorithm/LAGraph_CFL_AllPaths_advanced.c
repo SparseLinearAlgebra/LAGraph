@@ -130,9 +130,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     GrB_Matrix identity_matrix = NULL;
     GrB_Vector v_diag = NULL;
 
-#if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
-    return (GrB_NOT_IMPLEMENTED);
-#else
+#if LAGRAPH_SUITESPARSE
     GrB_BinaryOp AllPaths_add = NULL;
     GrB_Monoid AllPaths_monoid = NULL;
     GxB_IndexBinaryOp IAllPaths_mult = NULL;
@@ -290,15 +288,15 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
 
     LG_FREE_WORK;
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
 #endif
 }
 
 // See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_AllPaths_advanced_free_outputs(GrB_Matrix* outputs, GrB_Index symbols_amount, GrB_Type* all_paths_ptr_t)
 {
-#if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
-    return (GrB_NOT_IMPLEMENTED);
-#else
+#if LAGRAPH_SUITESPARSE
     if (outputs) {
         for (GrB_Index i = 0; i < symbols_amount; i++) {
             if (outputs[i] == NULL)
@@ -310,5 +308,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced_free_outputs(GrB_Matrix* outputs, GrB_Ind
     }
     GrB_free (all_paths_ptr_t);
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
 #endif
 }

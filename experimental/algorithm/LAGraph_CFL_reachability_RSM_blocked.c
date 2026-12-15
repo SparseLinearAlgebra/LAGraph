@@ -101,6 +101,7 @@
 // the code. Callers wrap these helpers in GRB_TRY, which reports and frees.
 
 // free an array of GrB_Matrix handles (allocated by LAGraph_Malloc)
+#if LAGRAPH_SUITESPARSE
 static inline void free_matrix_array(GrB_Matrix **A, GrB_Index n)
 {
     if (A == NULL || *A == NULL)
@@ -179,6 +180,7 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
     LAGraph_Free ((void **)&cols, NULL);
     return bi;
 }
+#endif
 
 //------------------------------------------------------------------------------
 // LAGraph_CFL_reachability_RSM_blocked
@@ -225,6 +227,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
                                   const GrB_Matrix *adj_matrices, const GrB_Index *sources,
                                   GrB_Index num_sources, char *msg)
 {
+#if LAGRAPH_SUITESPARSE
     LG_CLEAR_MSG;
 
     // working matrices / vectors
@@ -631,4 +634,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
 
     LG_FREE_WORK;
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
 }

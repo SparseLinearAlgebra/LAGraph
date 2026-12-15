@@ -185,9 +185,7 @@ GrB_Info LAGraph_CFL_AllPaths(
     GrB_Index* term_rules = NULL, term_rules_count = 0; // [Variable -> term]
     GrB_Index* bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
 
-#if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
-    return (GrB_NOT_IMPLEMENTED);
-#else
+#if LAGRAPH_SUITESPARSE
     // Create a semiring for the CFPQ core and postprocessing modes
     GrB_Type AllPaths_type = NULL;
     GrB_BinaryOp AllPaths_add = NULL;
@@ -366,15 +364,15 @@ GrB_Info LAGraph_CFL_AllPaths(
     } // End of postprocessing mode
     LG_FREE_WORK;
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
 #endif
 }
 
 // See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_AllPaths_free_outputs(GrB_Matrix* outputs, GrB_Index nonterms_count, GrB_Type* all_paths_ptr_t)
 {
-#if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
-    return (GrB_NOT_IMPLEMENTED);
-#else
+#if LAGRAPH_SUITESPARSE
     if (outputs) {
         for (GrB_Index i = 0; i < nonterms_count; i++) {
             if (outputs[i] == NULL)
@@ -386,5 +384,7 @@ GrB_Info LAGraph_CFL_AllPaths_free_outputs(GrB_Matrix* outputs, GrB_Index nonter
     }
     GrB_free (all_paths_ptr_t);
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
 #endif
 }

@@ -54,6 +54,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if LAGRAPH_SUITESPARSE
 #define ALLOC(array, n) LAGraph_Malloc((void **)&(array), (n), sizeof *(array), msg)
 #define CALLOC(array, n) LAGraph_Calloc((void **)&(array), (n), sizeof *(array), msg)
 #define FREE(array) LAGraph_Free((void **)&(array), NULL)
@@ -1008,12 +1009,14 @@ static GrB_Info run_query(Query *q, GrB_Vector *reachable, char *msg)
     LG_TRY (cfl_rsm_extract_reachable(reachable, start->summary, q->sources, q->num_sources, msg));
     return GrB_SUCCESS;
 }
+#endif
 
 // See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *adj_matrices,
                           const GrB_Index *sources, GrB_Index num_sources,
                           bool batch_terminal_transitions, char *msg)
 {
+#if LAGRAPH_SUITESPARSE
     LG_CLEAR_MSG;
     LG_ASSERT (reachable != NULL, GrB_NULL_POINTER);
     *reachable = NULL;
@@ -1029,4 +1032,7 @@ GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const RSM *rsm, con
     if (status != GrB_SUCCESS)
         GrB_free (reachable);
     return status;
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
 }

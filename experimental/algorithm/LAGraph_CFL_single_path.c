@@ -144,9 +144,7 @@ GrB_Info LAGraph_CFL_single_path(
     char *msg                       // Message string for error reporting.
 ) {
 
-#if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
-    return (GrB_NOT_IMPLEMENTED);
-#else
+#if LAGRAPH_SUITESPARSE
     // Semiring components
     GrB_BinaryOp PathIndex_add = NULL;
     GrB_Monoid PathIndex_monoid = NULL;
@@ -214,5 +212,7 @@ GrB_Info LAGraph_CFL_single_path(
                              rules_count, &semiring, msg));
     LG_FREE_WORK;
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
 #endif
 }

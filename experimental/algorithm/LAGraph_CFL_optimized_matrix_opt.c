@@ -327,6 +327,7 @@ GrB_Info matrix_dup_block(CFL_Matrix *output, CFL_Matrix *input, uint8_t optimiz
 // block optimization specific methods
 
 GrB_Info block_matrix_hyper_rotate_i(CFL_Matrix *matrix, enum CFL_Matrix_block format) {
+#if LAGRAPH_SUITESPARSE
     if (matrix->is_lazy) {
         for (GrB_Index i = 0; i < matrix->base_matrices_count; i++) {
             TRY_INNER_NOMSG (block_matrix_hyper_rotate_i(matrix->base_matrices[i], format));
@@ -418,9 +419,13 @@ GrB_Info block_matrix_hyper_rotate_i(CFL_Matrix *matrix, enum CFL_Matrix_block f
 
 #undef FREE_INNER
 #define FREE_INNER()
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
 }
 
 GrB_Info block_matrix_to_diag(CFL_Matrix *diag, CFL_Matrix *input) {
+#if LAGRAPH_SUITESPARSE
     if (input->block_type == CELL) {
         return GrB_SUCCESS;
     }
@@ -467,9 +472,13 @@ GrB_Info block_matrix_to_diag(CFL_Matrix *diag, CFL_Matrix *input) {
 
 #undef FREE_INNER
 #define FREE_INNER()
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
 }
 
 GrB_Info block_matrix_reduce(CFL_Matrix *matrix, CFL_Matrix *input, uint8_t optimizations) {
+#if LAGRAPH_SUITESPARSE
     if (input->block_type == CELL) {
         TRY_INNER_NOMSG (matrix_dup_block(matrix, input, optimizations));
         return GrB_SUCCESS;
@@ -517,10 +526,14 @@ GrB_Info block_matrix_reduce(CFL_Matrix *matrix, CFL_Matrix *input, uint8_t opti
 
 #undef FREE_INNER
 #define FREE_INNER()
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
 }
 
 GrB_Info block_matrix_repeat_into_vector(CFL_Matrix *matrix, CFL_Matrix *input,
                                          GrB_Index block_count) {
+#if LAGRAPH_SUITESPARSE
     GrB_Matrix *tiles = NULL;
 
 #undef FREE_INNER
@@ -547,6 +560,9 @@ GrB_Info block_matrix_repeat_into_vector(CFL_Matrix *matrix, CFL_Matrix *input,
 
 #undef FREE_INNER
 #define FREE_INNER()
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
 }
 
 // lazy optimization specific methods
@@ -900,6 +916,7 @@ GrB_Info CFL_matrix_free(CFL_Matrix **matrix_p) {
 // concatenation to hold.
 GrB_Info matrix_mxm(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *second, bool accum,
                     bool swap) {
+#if LAGRAPH_SUITESPARSE
     CFL_Matrix *left = swap ? second : first;
     CFL_Matrix *right = swap ? first : second;
 
@@ -909,6 +926,9 @@ GrB_Info matrix_mxm(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *second, b
     TRY_INNER_NOMSG (CFL_matrix_update(output));
 
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
 }
 
 GrB_Info matrix_mxm_format(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *second, bool accum,
@@ -1155,6 +1175,7 @@ GrB_Info matrix_mxm_block(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *sec
 // wise operations
 
 GrB_Info matrix_wise(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *second, bool accum) {
+#if LAGRAPH_SUITESPARSE
     GrB_BinaryOp accum_op = accum ? GxB_ANY_BOOL : GrB_NULL;
     if (output == first)
         accum_op = GrB_NULL;
@@ -1169,6 +1190,9 @@ GrB_Info matrix_wise(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *second, 
     TRY_INNER_NOMSG (CFL_matrix_update(output));
 
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
 }
 
 GrB_Info matrix_wise_format(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *second, bool accum,
@@ -1437,6 +1461,7 @@ GrB_Info matrix_wise_block(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *se
 // ~struct(mask), so only the entries of output that are structurally absent
 // from mask survive (ANY(output, output) = output).
 GrB_Info matrix_rsub(CFL_Matrix *output, CFL_Matrix *mask) {
+#if LAGRAPH_SUITESPARSE
     TRY_INNER_NOMSG (GrB_eWiseAdd (output->base, mask->base, GrB_NULL, GxB_ANY_BOOL, output->base,
                      output->base, GrB_DESC_RSC));
     TRY_INNER_NOMSG (matrix_drop_other_format(output));
@@ -1444,6 +1469,9 @@ GrB_Info matrix_rsub(CFL_Matrix *output, CFL_Matrix *mask) {
     TRY_INNER_NOMSG (CFL_matrix_update(output));
 
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
 }
 
 GrB_Info matrix_rsub_format(CFL_Matrix *output, CFL_Matrix *mask, uint8_t optimizations) {

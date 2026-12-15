@@ -204,6 +204,7 @@ GrB_Info LAGraph_CFL_EWCNF_explode_rules(const LAGraph_rule_EWCNF *rules,
 
 GrB_Info LAGraph_CFL_EWCNF_split_CFL_matrix(GrB_Matrix *outputs, CFL_Matrix *matrix,
                                             uint8_t optimizations) {
+#if LAGRAPH_SUITESPARSE
     char msg[LAGRAPH_MSG_LEN] = {0};
     GrB_Matrix base = NULL;
     GrB_Index *nrows = NULL, *ncols = NULL;
@@ -262,6 +263,9 @@ GrB_Info LAGraph_CFL_EWCNF_split_CFL_matrix(GrB_Matrix *outputs, CFL_Matrix *mat
 #define FREE_INNER()
 
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
 }
 
 GrB_Info LAGraph_CFL_EWCNF_get_new_symbols_map(const LAGraph_rule_EWCNF *rules,
@@ -299,6 +303,7 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_adj_matrices(const GrB_Matrix *adj_matrices,
                                                 CFL_Symbol *map, GrB_Index map_size,
                                                 GrB_Matrix **new_adj_matrices_p,
                                                 char *msg, uint8_t optimizations) {
+#if LAGRAPH_SUITESPARSE
 #undef FREE_INNER
 
 // Frees the matrices created so far together with the array itself.
@@ -348,6 +353,9 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_adj_matrices(const GrB_Matrix *adj_matrices,
 #define FREE_INNER()
 
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
 }
 
 GrB_Info LAGraph_CFL_EWCNF_get_new_rules(const LAGraph_rule_EWCNF *rules,

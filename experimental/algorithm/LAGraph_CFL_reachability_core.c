@@ -69,9 +69,7 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
     const CFL_Semiring *semiring,
     char *msg)
 {
-#if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
-    return (GrB_NOT_IMPLEMENTED);
-#else
+#if LAGRAPH_SUITESPARSE
     GrB_Scalar false_scalar = NULL;
     GrB_Matrix identity_matrix = NULL;
     GrB_Vector v_diag = NULL;
@@ -147,6 +145,8 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
     FREE_INNER();
 #undef FREE_INNER
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
 #endif
 }
 
@@ -178,9 +178,7 @@ GrB_Info LAGraph_CFL_reachability_core(
     char *msg                       // Message string for error reporting.
 ) {
 
-#if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
-    return (GrB_NOT_IMPLEMENTED);
-#else
+#if LAGRAPH_SUITESPARSE
     // Declare workspace and clear the msg string, if not NULL
     GrB_Matrix *nonterm_matrices = NULL;
     bool *t_empty_flags = NULL; // t_empty_flags[i] == true <=> nonterm_matrices[i] is empty
@@ -276,5 +274,7 @@ GrB_Info LAGraph_CFL_reachability_core(
 
     LG_FREE_WORK;
     return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
 #endif
 }
