@@ -928,6 +928,47 @@ void test_CFL_extract_single_path_vertex_out_the_graph(void)
 }
 
 //------------------------------------------------------------------------------
+// An out-of-range end vertex is rejected with GrB_INVALID_INDEX and a
+// descriptive message (the start vertex is covered by the test above).
+//------------------------------------------------------------------------------
+void test_CFL_extract_single_path_end_vertex_out_the_graph(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
+
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    GrB_Matrix *outputs = NULL;
+    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    GrB_Type path_index_t = NULL;
+    PathArray paths = {0};
+
+    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+                               grammar->nonterms_count, grammar->rules, grammar->rules_count,
+                               msg));
+
+    GrB_Index st = 2;
+    GrB_Index en = 4; // Vertex outside the graph
+    GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices, outputs,
+                                                    grammar->terms_count, grammar->nonterms_count,
+                                                    grammar->rules, grammar->rules_count, msg);
+    TEST_CHECK(info == GrB_INVALID_INDEX);
+    TEST_MSG("Retval = %d (%s)", info, msg);
+    TEST_CHECK(msg[0] != '\0'); // the error must be descriptive
+    TEST_MSG("Expected a non-empty message, got: %s", msg);
+    TEST_CHECK(is_path_array_correct(&paths, 0));
+    TEST_MSG("Path array invalid after error");
+
+    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
+    GrB_free(&path_index_t);
+    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    teardown();
+#endif
+}
+
+//------------------------------------------------------------------------------
 // A3: a negative nonterminal index is rejected (the lower bound of the
 // [0, nonterms_count) range is validated, not only the upper bound).
 //------------------------------------------------------------------------------
@@ -1074,6 +1115,8 @@ TEST_LIST = {
      test_CFL_extract_single_path_null_path_index},
     {"CFL_extract_single_path_vertex_out_the_graph",
      test_CFL_extract_single_path_vertex_out_the_graph},
+    {"CFL_extract_single_path_end_vertex_out_the_graph",
+     test_CFL_extract_single_path_end_vertex_out_the_graph},
     {"CFL_extract_single_path_negative_nonterm",
      test_CFL_extract_single_path_negative_nonterm},
     {"CFL_extract_single_path_empty_graph",

@@ -1444,9 +1444,13 @@ GrB_Info LAGraph_CFL_extract_single_path(
                        // When both start and end are fixed (non-NULL), the array contains at most one path.
                        // When start or end is NULL (or both), the array may contain multiple paths — one for each valid pair.
     // Input
-    GrB_Index *start,                      // Source vertex of a graph path.
+    GrB_Index *start,                      // Source vertex of a graph path, in the range [0, n),
+                                           // where n is the number of vertices of the graph
+                                           // (GrB_INVALID_INDEX is returned otherwise).
                                            // Pass NULL to get paths from all vertices of the graph.
-    GrB_Index *end,                        // Destination vertex of a graph path.
+    GrB_Index *end,                        // Destination vertex of a graph path, in the range [0, n),
+                                           // where n is the number of vertices of the graph
+                                           // (GrB_INVALID_INDEX is returned otherwise).
                                            // Pass NULL to get paths to all vertices of the graph.
     GrB_Index nonterm,                       // Non-terminal symbol to derive paths for.
     const GrB_Matrix *adj_matrices,        // Array of adjacency matrices representing the graph.

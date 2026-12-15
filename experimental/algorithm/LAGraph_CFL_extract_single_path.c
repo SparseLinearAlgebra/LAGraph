@@ -90,9 +90,13 @@ GrB_Info LAGraph_CFL_extract_single_path(
                        // When start or end is NULL (or both), the array may contain
                        // multiple paths — one for each valid pair.
     // Input
-    GrB_Index *start, // Source vertex of a graph path.
+    GrB_Index *start, // Source vertex of a graph path, in the range [0, n),
+                      // where n is the number of vertices of the graph
+                      // (GrB_INVALID_INDEX is returned otherwise).
                       // Pass NULL to get paths from all vertices of the graph.
-    GrB_Index *end,   // Destination vertex of a graph path.
+    GrB_Index *end,   // Destination vertex of a graph path, in the range [0, n),
+                      // where n is the number of vertices of the graph
+                      // (GrB_INVALID_INDEX is returned otherwise).
                       // Pass NULL to get paths to all vertices of the graph.
     GrB_Index nonterm,  // Non-terminal symbol to derive paths for.
     const GrB_Matrix *adj_matrices, // Array of adjacency matrices representing the graph.
@@ -165,6 +169,21 @@ GrB_Info LAGraph_CFL_extract_single_path(
     if (n == 0) {
         output->capacity = 0;
         return GrB_SUCCESS;
+    }
+
+    // Fixed vertices must be in the graph. (An out-of-range vertex would
+    // otherwise only fail inside the helper via extractElement - without a
+    // message - or, if path_index_matrices is larger than the graph, go
+    // unnoticed.)
+    if (start != NULL) {
+        LG_ASSERT_MSGF(*start < n, GrB_INVALID_INDEX,
+                       "The start vertex %" PRIu64 " is out of range [0, %" PRIu64 ").",
+                       *start, n);
+    }
+    if (end != NULL) {
+        LG_ASSERT_MSGF(*end < n, GrB_INVALID_INDEX,
+                       "The end vertex %" PRIu64 " is out of range [0, %" PRIu64 ").",
+                       *end, n);
     }
 
     // Classify the rules once for the whole extraction: the recursive helper
