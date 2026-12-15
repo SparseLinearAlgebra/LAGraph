@@ -17,14 +17,49 @@
 // Both algorithms store, at each (i, j), an AllPathsElem: the sorted list of
 // intermediate vertices of the witness paths from i to j. These helpers
 // implement the set-union "add", the "multiply", the "set", and the cleanup
-// of those elements. They are the single source of truth for that algebra;
-// the per-family string templates used to serialize the UDT operators stay
-// with their call sites.
+// of those elements. They are the single source of truth for that algebra,
+// together with the JIT source templates below, which serialize the UDT
+// operators for GraphBLAS.
 
 #ifndef LAGRAPH_CFL_ALLPATHS_COMMON_H
 #define LAGRAPH_CFL_ALLPATHS_COMMON_H
 
 #include <LAGraphX.h>
+
+//------------------------------------------------------------------------------
+// JIT source templates for the AllPathsElem UDT operators.
+//
+// These strings are the JIT-side twins of the C implementations in
+// LAGraph_CFL_AllPaths_common.c (mult_all_paths / mult_all_paths_post) and of
+// the AllPathsElem definition in LAGraphX.h. Keep them in sync with those
+// definitions: if a C body or the struct layout changes, the matching
+// template must change with it.
+
+// The AllPathsElem struct layout, as seen by the JIT compiler.
+#define ALL_PATHS_ELEM_DEFN \
+"typedef struct{GrB_Index n;union{GrB_Index single_elem;GrB_Index* middle;}data;}AllPathsElem;"
+
+// JIT twin of mult_all_paths (the CFPQ-core multiplication operator).
+#define MULT_ALL_PATHS_DEFN                                                        \
+"static void mult_all_paths(AllPathsElem *z, \n"      \
+"                     const AllPathsElem *x, GrB_Index ix, GrB_Index jx, \n"      \
+"                     const AllPathsElem *y, GrB_Index iy, GrB_Index jy, \n"      \
+"                     const void *theta) \n"      \
+"{ \n"      \
+"  z->data.single_elem = jx; \n"      \
+"  z->n = 1; \n"      \
+"}"
+
+// JIT twin of mult_all_paths_post (the two-phase multiplication operator).
+#define MULT_ALL_PATHS_POST_DEFN                                                   \
+"static void mult_all_paths_post(AllPathsElem *z, \n"      \
+"                     const void *x, GrB_Index ix, GrB_Index jx, \n"      \
+"                     const void *y, GrB_Index iy, GrB_Index jy, \n"      \
+"                     const void *theta) \n"      \
+"{ \n"      \
+"  z->data.single_elem = jx; \n"      \
+"  z->n = 1; \n"      \
+"}"
 
 // Merge two sorted arrays of intermediate vertices into one sorted array.
 // Ownership: consumes its inputs. Frees a and b and returns a freshly

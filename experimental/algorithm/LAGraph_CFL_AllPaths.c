@@ -62,29 +62,9 @@
 #include <LAGraphX.h>
 
 // The AllPathsElem element algebra (merge/insert/add/mult/set and the
-// matrix cleanup) is shared with the two-phase variant in
-// LAGraph_CFL_AllPaths_common.c; only the UDT-operator string templates and
-// the CFPQ-core change detector remain local to this file.
-
-#define MULT_ALL_PATHS_DEFN                                                        \
-"static void mult_all_paths(AllPathsElem *z, \n"      \
-"                     const AllPathsElem *x, GrB_Index ix, GrB_Index jx, \n"      \
-"                     const AllPathsElem *y, GrB_Index iy, GrB_Index jy, \n"      \
-"                     const void *theta) \n"      \
-"{ \n"      \
-"  z->data.single_elem = jx; \n"      \
-"  z->n = 1; \n"      \
-"}"
-
-#define MULT_ALL_PATHS_POST_DEFN                                                   \
-"static void mult_all_paths_post(AllPathsElem *z, \n"      \
-"                     const void *x, GrB_Index ix, GrB_Index jx, \n"      \
-"                     const void *y, GrB_Index iy, GrB_Index jy, \n"      \
-"                     const void *theta) \n"      \
-"{ \n"      \
-"  z->data.single_elem = jx; \n"      \
-"  z->n = 1; \n"      \
-"}"
+// matrix cleanup) and the UDT-operator string templates are shared with the
+// two-phase variant in LAGraph_CFL_AllPaths_common.h/.c; only the CFPQ-core
+// change detector remains local to this file.
 
 //Adding the count of all internal vertices in a reduction
 static void add_get_nvals_all_paths(AllPathsElem *z, const AllPathsElem *x, const AllPathsElem *y)
@@ -201,7 +181,7 @@ GrB_Info LAGraph_CFL_AllPaths(
 
     GrB_free (all_paths_ptr_t);
     GRB_TRY (GxB_Type_new (all_paths_ptr_t, sizeof (AllPathsElem), "AllPathsElem",
-    "typedef struct{GrB_Index n;union{GrB_Index single_elem;GrB_Index* middle;}data;}AllPathsElem;"));
+    ALL_PATHS_ELEM_DEFN));
     AllPaths_type = *all_paths_ptr_t;
 
     GRB_TRY (GrB_Scalar_new (&Theta, GrB_BOOL));
