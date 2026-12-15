@@ -108,7 +108,6 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
 )
 {
     LG_CLEAR_MSG;
-    size_t msg_len = 0;
 
     GrB_Type AllPaths_type = NULL;
 
@@ -165,7 +164,6 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
                   "The number of rules must be greater than zero.");
     LG_ASSERT_MSG(outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
     LG_CLEAR_MSG;
-    msg_len = 0;
 
     LG_TRY(LAGraph_Calloc((void**)&outputs_reachability, symbols_amount, sizeof(GrB_Matrix), msg));
     LG_TRY(LAGraph_CFL_reachability_adv(outputs_reachability, adj_matrices, symbols_amount, rules, rules_count, optimizations, msg));
