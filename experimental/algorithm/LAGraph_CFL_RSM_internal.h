@@ -28,29 +28,8 @@
 // exactly at the given sources. *reachable must already be allocated (size V)
 // by the caller; this helper only fills it. The source indicator is built as a
 // temporary and released on every path.
-static GrB_Info cfl_rsm_extract_reachable(GrB_Vector *reachable, GrB_Matrix summary,
-                                          const GrB_Index *sources, GrB_Index num_sources,
-                                          char *msg)
-{
-    GrB_Index V;
-    GrB_Vector mask = GrB_NULL;
-    bool *vals = NULL;
-    #undef FREE_INNER
-    #define FREE_INNER() { LAGraph_Free((void **)&vals, NULL); GrB_free(&mask); }
-    TRY_INNER (GrB_Matrix_nrows (&V, summary));
-    TRY_INNER (GrB_Vector_new (&mask, GrB_BOOL, V));
-    TRY_INNER (LAGraph_Malloc ((void **)&vals, num_sources, sizeof (bool), msg));
-    for (GrB_Index i = 0; i < num_sources; ++i)
-        vals[i] = true;
-    TRY_INNER (GrB_Vector_build_BOOL (mask, sources, vals, num_sources, GrB_LOR));
-    TRY_INNER (GrB_mxv (*reachable, NULL, NULL, GrB_LOR_LAND_SEMIRING_BOOL, summary, mask,
-                      GrB_DESC_T0));
-    // Success: release the temporary source indicator (FREE_INNER covers errors).
-    LAGraph_Free ((void **)&vals, NULL);
-    GrB_free (&mask);
-    #undef FREE_INNER
-    #define FREE_INNER()   // restore the default no-op from LAGraph_CFL_inner_try.h
-    return GrB_SUCCESS;
-}
+GrB_Info cfl_rsm_extract_reachable(GrB_Vector *reachable, GrB_Matrix summary,
+                                   const GrB_Index *sources, GrB_Index num_sources,
+                                   char *msg);
 
 #endif
