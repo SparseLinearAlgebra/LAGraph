@@ -52,6 +52,7 @@
         GrB_Vector_free(&ones_vec);                                                      \
         GrB_Vector_free(&a);                                                             \
         GrB_Vector_free(&a_vec);                                                         \
+        GrB_Matrix_free(&new_adj_matrix);                                                \
         GrB_free(&true_scalar);                                                          \
     }
 
@@ -177,6 +178,10 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
     GrB_Vector a = NULL;
     GrB_Vector a_vec = NULL;
     GrB_Matrix identity_matrix = NULL;
+    // Function-scoped so LG_FREE_WORK can release it if an error occurs
+    // between a GrB_Matrix_dup and the ownership transfer into a CFL_Matrix.
+    // Nulled after every successful transfer.
+    GrB_Matrix new_adj_matrix = NULL;
     GrB_Index *nnzs_T = NULL;
     GrB_Index *nnzs_TSrc = NULL;
     LG_CLEAR_MSG;
@@ -265,17 +270,21 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
 
     // Create nonterms matrices
     for (GrB_Index i = 0; i < new_symbols_amount; i++) {
-        GrB_Matrix new_adj_matrix;
         GRB_TRY(GrB_Matrix_dup(&new_adj_matrix, new_adj_matrices[i]));
         GRB_TRY(CFL_matrix_from_base(&Adj[i], new_adj_matrix));
+        new_adj_matrix = NULL; // ownership transferred to Adj[i]
 
         GRB_TRY(GrB_Matrix_dup(&new_adj_matrix, new_adj_matrices[i]));
         if (optimizations & LAGRAPH_CFL_OPT_LAZY) {
             // CFL_matrix_from_base_lazy takes ownership of new_adj_matrix on
-            // every path (frees it on failure), so TRY's cleanup is safe.
-            GRB_TRY(CFL_matrix_from_base_lazy(&reach_matrices[i], new_adj_matrix));
+            // every path (frees it on failure). Null the local before the
+            // call so the error cleanup cannot free it twice.
+            GrB_Matrix lazy_base = new_adj_matrix;
+            new_adj_matrix = NULL;
+            GRB_TRY(CFL_matrix_from_base_lazy(&reach_matrices[i], lazy_base));
         } else {
-            CFL_matrix_from_base(&reach_matrices[i], new_adj_matrix);
+            GRB_TRY(CFL_matrix_from_base(&reach_matrices[i], new_adj_matrix));
+            new_adj_matrix = NULL; // ownership transferred to reach_matrices[i]
         }
 
         GRB_TRY(CFL_matrix_create(&src_reach_matrices[i], n, n));
