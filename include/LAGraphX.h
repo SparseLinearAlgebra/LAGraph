@@ -2070,14 +2070,16 @@ GrB_Info LAGraph_CFL_reachability_adv
 // LAGraph_CFL_AllPaths_advanced: Optimized All-Pairs CFL Path Information
 // (Extended WCNF, optimized matrix layer)
 //
-// Computes, for every symbol of the CFG, the matrix outputs[k] whose
-// (i, j) element is an AllPathsElem describing all witness paths from i to
-// j whose edge labels form a word derivable from symbol k.
+// Computes, for every nonterminal of the CFG (a symbol on the left side
+// of at least one rule), the matrix outputs[k] whose (i, j) element is an
+// AllPathsElem describing all witness paths from i to j whose edge labels
+// form a word derivable from the nonterminal k.
 //
 // Parameters:
 //   outputs: (output) array of symbols_amount matrices, allocated by the
 //              caller (LAGraph_Calloc); the function allocates the matrices.
-//              All slots are allocated; slots for terminals remain empty.
+//              All slots are allocated; slots for symbols that are not on
+//              the left side of any rule remain empty.
 //              The caller frees them via
 //              LAGraph_CFL_AllPaths_advanced_free_outputs.
 //   all_paths_ptr_t: (output) the GrB_Type of the matrix elements
