@@ -14,6 +14,11 @@
 // Code is based on the "multiple-source CFPQ", described in the following paper:
 //  * Arseny Terekhov et al., "Multiple-Source Context-Free Path Querying in Terms of Linear Algebra"
 //  * URL: https://openproceedings.org/2021/conf/edbt/p48.pdf
+// The optimized matrix operations are from:
+// * Ilia Muravev, Semyon Grigorev, "FastMatrixCFPQ: an efficient
+// linear-algebra-based approach to CFL-reachability", International Journal
+// on Software Tools for Technology Transfer, 2026, URL:
+// https://link.springer.com/article/10.1007/s10009-026-00864-y
 
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \

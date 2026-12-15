@@ -16,6 +16,11 @@
 // following dissertation: * Rustam Azimov, "Context-Free Path Querying
 // Using Linear Algebra", Saint Petersburg State University, 2022, URL:
 // https://disser.spbu.ru/files/2022/disser_azimov.pdf
+// The optimized matrix operations are from:
+// * Ilia Muravev, Semyon Grigorev, "FastMatrixCFPQ: an efficient
+// linear-algebra-based approach to CFL-reachability", International Journal
+// on Software Tools for Technology Transfer, 2026, URL:
+// https://link.springer.com/article/10.1007/s10009-026-00864-y
 
 //------------------------------------------------------------------------------
 // Algorithm overview
