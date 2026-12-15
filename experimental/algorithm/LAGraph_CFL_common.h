@@ -23,4 +23,10 @@
 // which the caller must free.
 GrB_Info LAGraph_CFL_identity_matrix (GrB_Matrix *I, GrB_Index n) ;
 
+// LAGraph_CFL_nvals: generic CFL_reachability_get_nvals callback returning
+// the number of entries of a matrix (emptiness decided by nnz). The context
+// is unused. Used by the Boolean reachability variants (single-source and
+// multiple-source) and by the single-path algorithm.
+GrB_Info LAGraph_CFL_nvals (GrB_Index *nvals, const GrB_Matrix A, void *context) ;
+
 #endif

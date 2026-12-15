@@ -51,9 +51,4 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
     char *msg // Message string for error reporting
 );
 
-// LAGraph_CFL_reachability_nvals: generic CFL_reachability_get_nvals callback returning the number
-// of entries of a matrix (emptiness decided by nnz). Used by the Boolean
-// reachability variants (single-source and multiple-source).
-GrB_Info LAGraph_CFL_reachability_nvals(GrB_Index *nvals, const GrB_Matrix A, void *context);
-
 #endif

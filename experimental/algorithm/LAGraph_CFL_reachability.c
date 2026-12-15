@@ -23,6 +23,7 @@
 
 #include "LG_internal.h"
 #include "LAGraph_CFL_reachability_internal.h"
+#include "LAGraph_CFL_common.h"
 #include <LAGraphX.h>
 
 // See the documentation in LAGraphX.h for details.
@@ -59,7 +60,7 @@ GrB_Info LAGraph_CFL_reachability(
                              .mult = GxB_PAIR_BOOL,
                              .init_path = GxB_PAIR_BOOL,
                              .bottom_scalar = false_scalar,
-                             .get_nvals = LAGraph_CFL_reachability_nvals};
+                             .get_nvals = LAGraph_CFL_nvals};
     LG_TRY (LAGraph_CFL_reachability_core (outputs, adj_matrices, terms_count, nonterms_count, rules,
                              rules_count, &semiring, msg));
     LG_FREE_WORK;

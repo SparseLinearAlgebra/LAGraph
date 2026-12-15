@@ -11,7 +11,8 @@
 // funding and support from the U.S. Government (see Acknowledgments.txt file).
 // DM22-0790
 
-// Contributed by Semyon Grigorev, St. Petersburg State University.
+// Contributed by Ekaterina Tenyaeva, Ilhom Kombaev,
+// Semyon Grigorev, St. Petersburg State University.
 
 //------------------------------------------------------------------------------
 
@@ -33,4 +34,11 @@ GrB_Info LAGraph_CFL_identity_matrix (GrB_Matrix *I, GrB_Index n)
     #undef FREE_INNER
     #define FREE_INNER()
     return GrB_SUCCESS;
+}
+
+// See the documentation in LAGraph_CFL_common.h for details.
+GrB_Info LAGraph_CFL_nvals (GrB_Index *nvals, const GrB_Matrix A, void *context)
+{
+    (void)context;
+    return GrB_Matrix_nvals (nvals, A);
 }

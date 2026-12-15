@@ -29,6 +29,7 @@
     }
 
 #include "LG_internal.h"
+#include "LAGraph_CFL_common.h"
 #include <LAGraphX.h>
 
 void add_path_index(PathIndex *z, const PathIndex *x, const PathIndex *y) {
@@ -69,12 +70,6 @@ void set_path_index(PathIndex *z, const PathIndex *x, GrB_Index ix, GrB_Index jx
         z->middle = 0;
         z->height = 0;
     }
-}
-
-// Wrapper matching the CFL_reachability_get_nvals signature; the context is unused.
-static GrB_Info path_index_nvals(GrB_Index *nvals, const GrB_Matrix A, void *context) {
-    (void)context;
-    return GrB_Matrix_nvals (nvals, A);
 }
 
 #define SET_PATH_INDEX_DEFN                                                              \
@@ -207,7 +202,7 @@ GrB_Info LAGraph_CFL_single_path(
                              // every entry is created exactly once at its minimum height
                              // and never updated (proof at the fixpoint loop in
                              // LAGraph_CFL_reachability_core).
-                             .get_nvals = path_index_nvals};
+                             .get_nvals = LAGraph_CFL_nvals};
     LG_TRY (LAGraph_CFL_reachability_core (outputs, adj_matrices, terms_count, nonterms_count, rules,
                              rules_count, &semiring, msg));
     LG_FREE_WORK;
