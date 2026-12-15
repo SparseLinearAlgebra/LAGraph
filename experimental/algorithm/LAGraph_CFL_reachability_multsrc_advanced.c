@@ -159,7 +159,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
                                     //
                                     // adj_matrices[t]: (i, j) == 1 if and only if there
                                     // is an edge between nodes i and j with the label of
-                                    // the terminal corresponding to index 't' (where t is
+                                    // the symbol corresponding to index 't' (where t is
                                     // in the range [0, symbols_amount - 1]).
     const GrB_Index *sources,           // Array of source vertices
     GrB_Index num_sources,                // The total number of source vertices

@@ -2059,7 +2059,8 @@ GrB_Info LAGraph_CFL_reachability_adv
                                     //
                                     // Note: adj_matrices[N], where N is the index of a
                                     // nonterminal, must be initialized as an empty square
-                                    // matrix of size symbols_amount.
+                                    // matrix of the same size as the other adjacency
+                                    // matrices (the number of vertices).
     GrB_Index symbols_amount,          // Count of terminal and nonterminals
     const LAGraph_rule_EWCNF *rules, // The rules of the CFG.
     GrB_Index rules_count,              // The total number of rules in the CFG.
