@@ -1429,7 +1429,9 @@ GrB_Info LAGraph_CFL_single_path(
 //    For any vertex v, calling with start = v, end = v returns an empty path (word eps)
 //
 // 3. No path exists (start = 0, end = 5):
-//    A word formed in this way does not belong to the language - returns GrB_NO_VALUE
+//    No path from 0 to 5 forms a word of the language, so the pair (0, 5) is
+//    not included in the returned PathArray. The function returns GrB_SUCCESS;
+//    when no pair has a path, the PathArray is empty (count = 0).
 //
 // 4. Multiple paths (start = NULL, end = 3):
 //    Returns PathArray containing all paths to vertex 3:
