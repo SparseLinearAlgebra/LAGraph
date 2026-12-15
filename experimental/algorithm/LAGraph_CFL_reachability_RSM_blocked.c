@@ -109,9 +109,9 @@ static inline void free_matrix_array(GrB_Matrix **A, GrB_Index n)
     }
     for (GrB_Index i = 0; i < n; ++i)
     {
-        GrB_free(&((*A)[i]));
+        GrB_free (&((*A)[i]));
     }
-    LAGraph_Free((void **)A, NULL);
+    LAGraph_Free ((void **)A, NULL);
 }
 
 // replace_with_mask: C = A restricted to the entries that are structurally
@@ -119,7 +119,7 @@ static inline void free_matrix_array(GrB_Matrix **A, GrB_Index n)
 static inline GrB_Info replace_with_mask(GrB_Matrix C, GrB_Matrix A, GrB_Matrix Mask,
                                          GrB_Index nrows, GrB_Index ncols)
 {
-    return GrB_Matrix_assign(C, Mask, GrB_NULL, A, GrB_ALL, nrows, GrB_ALL, ncols, GrB_DESC_RSC);
+    return GrB_Matrix_assign (C, Mask, GrB_NULL, A, GrB_ALL, nrows, GrB_ALL, ncols, GrB_DESC_RSC);
 }
 
 // build_routing: K = (N)^T kron I_V, of size QV x QV, where N is the QxQ RSM
@@ -127,8 +127,8 @@ static inline GrB_Info replace_with_mask(GrB_Matrix C, GrB_Matrix A, GrB_Matrix 
 static inline GrB_Info build_routing(GrB_Matrix *K, GrB_Matrix N, GrB_Matrix I_V, GrB_Index QV)
 {
     *K = GrB_NULL;
-    TRY_INNER_NOMSG(GrB_Matrix_new(K, GrB_BOOL, QV, QV));
-    TRY_INNER_NOMSG(GrB_Matrix_kronecker_Semiring(*K, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, N, I_V,
+    TRY_INNER_NOMSG (GrB_Matrix_new (K, GrB_BOOL, QV, QV));
+    TRY_INNER_NOMSG (GrB_Matrix_kronecker_Semiring (*K, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, N, I_V,
                                         GrB_DESC_T0));
     return GrB_SUCCESS;
 }
@@ -140,7 +140,7 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
                                GrB_Index V, GrB_Index QV, GrB_Scalar true_scalar)
 {
     *sel = GrB_NULL;
-    TRY_INNER_NOMSG(GrB_Matrix_new(sel, GrB_BOOL, V, QV));
+    TRY_INNER_NOMSG (GrB_Matrix_new (sel, GrB_BOOL, V, QV));
     if (nstates == 0)
     {
         return GrB_SUCCESS;
@@ -150,15 +150,15 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
     GrB_Index *rows = NULL;
     GrB_Index *cols = NULL;
 
-    int info = LAGraph_Malloc((void **)&rows, n, sizeof(GrB_Index), NULL);
+    int info = LAGraph_Malloc ((void **)&rows, n, sizeof (GrB_Index), NULL);
     if (info != GrB_SUCCESS)
     {
         return info;
     }
-    info = LAGraph_Malloc((void **)&cols, n, sizeof(GrB_Index), NULL);
+    info = LAGraph_Malloc ((void **)&cols, n, sizeof (GrB_Index), NULL);
     if (info != GrB_SUCCESS)
     {
-        LAGraph_Free((void **)&rows, NULL);
+        LAGraph_Free ((void **)&rows, NULL);
         return info;
     }
 
@@ -174,9 +174,9 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
         }
     }
 
-    GrB_Info bi = GxB_Matrix_build_Scalar(*sel, rows, cols, true_scalar, n);
-    LAGraph_Free((void **)&rows, NULL);
-    LAGraph_Free((void **)&cols, NULL);
+    GrB_Info bi = GxB_Matrix_build_Scalar (*sel, rows, cols, true_scalar, n);
+    LAGraph_Free ((void **)&rows, NULL);
+    LAGraph_Free ((void **)&cols, NULL);
     return bi;
 }
 
@@ -189,35 +189,35 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
 
 #define LG_FREE_WORK                                                                               \
     {                                                                                              \
-        GrB_free(&M_block);                                                                        \
-        GrB_free(&P_block);                                                                        \
-        GrB_free(&New_block);                                                                      \
-        GrB_free(&step);                                                                           \
-        GrB_free(&prod);                                                                           \
-        GrB_free(&fresh);                                                                          \
-        GrB_free(&extracted);                                                                      \
-        GrB_free(&inject);                                                                         \
-        GrB_free(&caller_OR);                                                                      \
-        GrB_free(&call_mask);                                                                      \
-        GrB_free(&caller_mask);                                                                    \
-        GrB_free(&true_scalar);                                                                    \
-        GrB_free(&I_V);                                                                            \
+        GrB_free (&M_block);                                                                        \
+        GrB_free (&P_block);                                                                        \
+        GrB_free (&New_block);                                                                      \
+        GrB_free (&step);                                                                           \
+        GrB_free (&prod);                                                                           \
+        GrB_free (&fresh);                                                                          \
+        GrB_free (&extracted);                                                                      \
+        GrB_free (&inject);                                                                         \
+        GrB_free (&caller_OR);                                                                      \
+        GrB_free (&call_mask);                                                                      \
+        GrB_free (&caller_mask);                                                                    \
+        GrB_free (&true_scalar);                                                                    \
+        GrB_free (&I_V);                                                                            \
         free_matrix_array(&K_term, num_term);                                                      \
         free_matrix_array(&K_nt, num_nonterm);                                                     \
         free_matrix_array(&Final_sel, num_nonterm);                                                \
         free_matrix_array(&Caller_sel, num_nonterm);                                               \
         free_matrix_array(&dG, num_nonterm);                                                       \
         free_matrix_array(&G_nt, num_nonterm);                                                     \
-        LAGraph_Free((void **)&buf_rows, NULL);                                                     \
-        LAGraph_Free((void **)&buf_cols, NULL);                                                     \
-        LAGraph_Free((void **)&buf_idx, NULL);                                                      \
-        LAGraph_Free((void **)&buf_vals, NULL);                                                     \
+        LAGraph_Free ((void **)&buf_rows, NULL);                                                     \
+        LAGraph_Free ((void **)&buf_cols, NULL);                                                     \
+        LAGraph_Free ((void **)&buf_idx, NULL);                                                      \
+        LAGraph_Free ((void **)&buf_vals, NULL);                                                     \
     }
 
 #define LG_FREE_ALL                                                                                \
     {                                                                                              \
         LG_FREE_WORK;                                                                              \
-        GrB_free(reachable);                                                                       \
+        GrB_free (reachable);                                                                       \
     }
 
 // See the documentation in LAGraphX.h for details.
@@ -261,7 +261,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
     GrB_Index num_nonterm = 0;
     GrB_Index QV = 0;
 
-    LG_ASSERT(reachable != NULL, GrB_NULL_POINTER);
+    LG_ASSERT (reachable != NULL, GrB_NULL_POINTER);
     // Set before any check that can fail: on error return *reachable is NULL.
     *reachable = GrB_NULL;
 
@@ -269,10 +269,10 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
     // check_adj_matrices derives the vertex count V from adj_matrices[0]; it
     // checks adj_matrices[0] plus one matrix per terminal (adj_matrices[0]
     // alone when there are no terminals, so V is always defined).
-    LG_TRY(LAGraph_CFL_check_rsm(rsm, msg));
+    LG_TRY (LAGraph_CFL_check_rsm (rsm, msg));
     GrB_Index V;
     GrB_Index adj_count = (rsm->terminal_count > 0) ? rsm->terminal_count : 1;
-    LG_TRY(LAGraph_CFL_check_adj_matrices(adj_matrices, adj_count, &V, msg));
+    LG_TRY (LAGraph_CFL_check_adj_matrices (adj_matrices, adj_count, &V, msg));
 
     Q = rsm->state_count;
     num_term = rsm->terminal_count;
@@ -285,7 +285,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
     GrB_Vector *final_states = rsm->final_states;
 
     // RSM-specific: source count/range and the flattened workspace dimension.
-    LG_TRY(LAGraph_CFL_check_rsm_sources(rsm, sources, num_sources, V, msg));
+    LG_TRY (LAGraph_CFL_check_rsm_sources (rsm, sources, num_sources, V, msg));
 
     QV = Q * V; // safe: product_fits(Q, V) verified by check_rsm_sources above
 
@@ -295,16 +295,16 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
 
     if (num_term > 0)
     {
-        LG_TRY(LAGraph_Malloc((void **)&K_term, num_term, sizeof(GrB_Matrix), msg));
+        LG_TRY (LAGraph_Malloc ((void **)&K_term, num_term, sizeof (GrB_Matrix), msg));
         for (GrB_Index t = 0; t < num_term; ++t)
             K_term[t] = GrB_NULL;
     }
     if (num_nonterm > 0)
     {
-        LG_TRY(LAGraph_Malloc((void **)&K_nt, num_nonterm, sizeof(GrB_Matrix), msg));
-        LG_TRY(LAGraph_Malloc((void **)&Final_sel, num_nonterm, sizeof(GrB_Matrix), msg));
-        LG_TRY(LAGraph_Malloc((void **)&Caller_sel, num_nonterm, sizeof(GrB_Matrix), msg));
-        LG_TRY(LAGraph_Malloc((void **)&dG, num_nonterm, sizeof(GrB_Matrix), msg));
+        LG_TRY (LAGraph_Malloc ((void **)&K_nt, num_nonterm, sizeof (GrB_Matrix), msg));
+        LG_TRY (LAGraph_Malloc ((void **)&Final_sel, num_nonterm, sizeof (GrB_Matrix), msg));
+        LG_TRY (LAGraph_Malloc ((void **)&Caller_sel, num_nonterm, sizeof (GrB_Matrix), msg));
+        LG_TRY (LAGraph_Malloc ((void **)&dG, num_nonterm, sizeof (GrB_Matrix), msg));
         for (GrB_Index i = 0; i < num_nonterm; ++i)
         {
             K_nt[i] = GrB_NULL;
@@ -315,75 +315,75 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
     }
 
     // scratch buffers
-    LG_TRY(LAGraph_Malloc((void **)&buf_rows, V, sizeof(GrB_Index), msg));
-    LG_TRY(LAGraph_Malloc((void **)&buf_cols, V, sizeof(GrB_Index), msg));
+    LG_TRY (LAGraph_Malloc ((void **)&buf_rows, V, sizeof (GrB_Index), msg));
+    LG_TRY (LAGraph_Malloc ((void **)&buf_cols, V, sizeof (GrB_Index), msg));
     GrB_Index bmax = (Q > V) ? Q : V;
-    LG_TRY(LAGraph_Malloc((void **)&buf_idx, bmax, sizeof(GrB_Index), msg));
-    LG_TRY(LAGraph_Malloc((void **)&buf_vals, bmax, sizeof(bool), msg));
+    LG_TRY (LAGraph_Malloc ((void **)&buf_idx, bmax, sizeof (GrB_Index), msg));
+    LG_TRY (LAGraph_Malloc ((void **)&buf_vals, bmax, sizeof (bool), msg));
 
     // scalar "true", used to build all-true (I,J) tuples
-    GRB_TRY(GrB_Scalar_new(&true_scalar, GrB_BOOL));
-    GRB_TRY(GrB_Scalar_setElement_BOOL(true_scalar, true));
+    GRB_TRY (GrB_Scalar_new (&true_scalar, GrB_BOOL));
+    GRB_TRY (GrB_Scalar_setElement_BOOL (true_scalar, true));
 
     // I_V, the V x V identity matrix
     {
         GrB_Vector ones = GrB_NULL;
-        GRB_TRY(GrB_Vector_new(&ones, GrB_BOOL, V));
-        GRB_TRY(GrB_Vector_assign_BOOL(ones, GrB_NULL, GrB_NULL, true, GrB_ALL, V, GrB_NULL));
-        GRB_TRY(GrB_Matrix_diag(&I_V, ones, 0));
-        GrB_free(&ones);
+        GRB_TRY (GrB_Vector_new (&ones, GrB_BOOL, V));
+        GRB_TRY (GrB_Vector_assign_BOOL (ones, GrB_NULL, GrB_NULL, true, GrB_ALL, V, GrB_NULL));
+        GRB_TRY (GrB_Matrix_diag (&I_V, ones, 0));
+        GrB_free (&ones);
     }
 
     // routing matrix per terminal label
     for (GrB_Index t = 0; t < num_term; ++t)
     {
-        GRB_TRY(build_routing(&K_term[t], rsm_term[t], I_V, QV));
+        GRB_TRY (build_routing(&K_term[t], rsm_term[t], I_V, QV));
     }
 
     // routing + selectors per nonterminal
-    GRB_TRY(GrB_Vector_new(&caller_mask, GrB_BOOL, Q));
+    GRB_TRY (GrB_Vector_new (&caller_mask, GrB_BOOL, Q));
     for (GrB_Index i = 0; i < num_nonterm; ++i)
     {
-        GRB_TRY(build_routing(&K_nt[i], rsm_nonterm[i], I_V, QV));
+        GRB_TRY (build_routing(&K_nt[i], rsm_nonterm[i], I_V, QV));
 
         // final-state selector: states present in final_states[i]
         GrB_Index nfinal = Q;
-        GRB_TRY(GrB_Vector_extractTuples_BOOL(buf_idx, buf_vals, &nfinal, final_states[i]));
-        GRB_TRY(build_selector(&Final_sel[i], buf_idx, nfinal, V, QV, true_scalar));
+        GRB_TRY (GrB_Vector_extractTuples_BOOL (buf_idx, buf_vals, &nfinal, final_states[i]));
+        GRB_TRY (build_selector(&Final_sel[i], buf_idx, nfinal, V, QV, true_scalar));
 
         // caller-state selector: any row of rsm_nonterm[i] with an entry
-        GRB_TRY(GrB_Vector_clear(caller_mask));
-        GRB_TRY(GrB_Matrix_reduce_Monoid(caller_mask, GrB_NULL, GrB_NULL, GrB_LOR_MONOID_BOOL,
+        GRB_TRY (GrB_Vector_clear (caller_mask));
+        GRB_TRY (GrB_Matrix_reduce_Monoid (caller_mask, GrB_NULL, GrB_NULL, GrB_LOR_MONOID_BOOL,
                                          rsm_nonterm[i], GrB_NULL));
         GrB_Index ncaller = Q;
-        GRB_TRY(GrB_Vector_extractTuples_BOOL(buf_idx, buf_vals, &ncaller, caller_mask));
-        GRB_TRY(build_selector(&Caller_sel[i], buf_idx, ncaller, V, QV, true_scalar));
+        GRB_TRY (GrB_Vector_extractTuples_BOOL (buf_idx, buf_vals, &ncaller, caller_mask));
+        GRB_TRY (build_selector(&Caller_sel[i], buf_idx, ncaller, V, QV, true_scalar));
 
         // summary edges discovered for this nonterminal
-        GRB_TRY(GrB_Matrix_new(&dG[i], GrB_BOOL, V, V));
+        GRB_TRY (GrB_Matrix_new (&dG[i], GrB_BOOL, V, V));
     }
 
     //--------------------------------------------------------------------------
     // allocate working matrices
     //--------------------------------------------------------------------------
 
-    GRB_TRY(GrB_Matrix_new(&M_block, GrB_BOOL, QV, V));
-    GRB_TRY(GrB_Matrix_new(&P_block, GrB_BOOL, QV, V));
-    GRB_TRY(GrB_Matrix_new(&New_block, GrB_BOOL, QV, V));
-    GRB_TRY(GrB_Matrix_new(&step, GrB_BOOL, QV, V));
-    GRB_TRY(GrB_Matrix_new(&prod, GrB_BOOL, QV, V));
-    GRB_TRY(GrB_Matrix_new(&fresh, GrB_BOOL, QV, V));
-    GRB_TRY(GrB_Matrix_new(&extracted, GrB_BOOL, V, V));
-    GRB_TRY(GrB_Matrix_new(&inject, GrB_BOOL, QV, V));
-    GRB_TRY(GrB_Matrix_new(&caller_OR, GrB_BOOL, V, V));
-    GRB_TRY(GrB_Vector_new(&call_mask, GrB_BOOL, V));
-    GRB_TRY(GrB_Vector_new(reachable, GrB_BOOL, V));
+    GRB_TRY (GrB_Matrix_new (&M_block, GrB_BOOL, QV, V));
+    GRB_TRY (GrB_Matrix_new (&P_block, GrB_BOOL, QV, V));
+    GRB_TRY (GrB_Matrix_new (&New_block, GrB_BOOL, QV, V));
+    GRB_TRY (GrB_Matrix_new (&step, GrB_BOOL, QV, V));
+    GRB_TRY (GrB_Matrix_new (&prod, GrB_BOOL, QV, V));
+    GRB_TRY (GrB_Matrix_new (&fresh, GrB_BOOL, QV, V));
+    GRB_TRY (GrB_Matrix_new (&extracted, GrB_BOOL, V, V));
+    GRB_TRY (GrB_Matrix_new (&inject, GrB_BOOL, QV, V));
+    GRB_TRY (GrB_Matrix_new (&caller_OR, GrB_BOOL, V, V));
+    GRB_TRY (GrB_Vector_new (&call_mask, GrB_BOOL, V));
+    GRB_TRY (GrB_Vector_new (reachable, GrB_BOOL, V));
 
     // G_nt[i] = summary matrix for nonterminal i, initially empty
-    LG_TRY(LAGraph_Calloc((void **)&G_nt, num_nonterm, sizeof(GrB_Matrix), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&G_nt, num_nonterm, sizeof (GrB_Matrix), msg));
     for (GrB_Index i = 0; i < num_nonterm; ++i)
     {
-        GRB_TRY(GrB_Matrix_new(&G_nt[i], GrB_BOOL, V, V));
+        GRB_TRY (GrB_Matrix_new (&G_nt[i], GrB_BOOL, V, V));
     }
 
     //--------------------------------------------------------------------------
@@ -396,8 +396,8 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
         {
             GrB_Index u = sources[k];
             GrB_Index row = s_S * V + u;
-            GRB_TRY(GrB_Matrix_setElement_BOOL(M_block, true, row, u));
-            GRB_TRY(GrB_Matrix_setElement_BOOL(P_block, true, row, u));
+            GRB_TRY (GrB_Matrix_setElement_BOOL (M_block, true, row, u));
+            GRB_TRY (GrB_Matrix_setElement_BOOL (P_block, true, row, u));
         }
     }
 
@@ -413,27 +413,27 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
         for (GrB_Index i = 0; i < num_nonterm; ++i)
         {
             GrB_Index sel_nvals = 0;
-            GRB_TRY(GrB_Matrix_nvals(&sel_nvals, Final_sel[i]));
+            GRB_TRY (GrB_Matrix_nvals (&sel_nvals, Final_sel[i]));
             if (sel_nvals == 0)
             {
-                GRB_TRY(GrB_Matrix_clear(dG[i]));
+                GRB_TRY (GrB_Matrix_clear (dG[i]));
                 continue;
             }
 
             // extracted = Final_sel[i] * M_block  -> V x V
-            GRB_TRY(GrB_mxm(extracted, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, Final_sel[i],
+            GRB_TRY (GrB_mxm (extracted, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, Final_sel[i],
                             M_block, GrB_NULL));
 
             // dG[i] = extracted & ~G_nt[i]
-            GRB_TRY(replace_with_mask(dG[i], extracted, G_nt[i], V, V));
+            GRB_TRY (replace_with_mask(dG[i], extracted, G_nt[i], V, V));
 
             GrB_Index dg_nvals = 0;
-            GRB_TRY(GrB_Matrix_nvals(&dg_nvals, dG[i]));
+            GRB_TRY (GrB_Matrix_nvals (&dg_nvals, dG[i]));
             if (dg_nvals > 0)
             {
                 // G_nt[i] |= dG[i]
-                GRB_TRY(
-                    GrB_eWiseAdd(G_nt[i], GrB_NULL, GrB_NULL, GrB_LOR, G_nt[i], dG[i], GrB_NULL));
+                GRB_TRY (
+                    GrB_eWiseAdd (G_nt[i], GrB_NULL, GrB_NULL, GrB_LOR, G_nt[i], dG[i], GrB_NULL));
             }
         }
 
@@ -443,34 +443,34 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
         for (GrB_Index t = 0; t < num_term; ++t)
         {
             GrB_Index k_nvals = 0;
-            GRB_TRY(GrB_Matrix_nvals(&k_nvals, K_term[t]));
+            GRB_TRY (GrB_Matrix_nvals (&k_nvals, K_term[t]));
             if (k_nvals == 0)
             {
                 continue;
             }
             GrB_Index g_nvals = 0;
-            GRB_TRY(GrB_Matrix_nvals(&g_nvals, adj_matrices[t]));
+            GRB_TRY (GrB_Matrix_nvals (&g_nvals, adj_matrices[t]));
             if (g_nvals == 0)
             {
                 continue;
             }
 
             // step = M_block * G^t  -> QV x V
-            GRB_TRY(GrB_mxm(step, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, M_block,
+            GRB_TRY (GrB_mxm (step, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, M_block,
                             adj_matrices[t], GrB_NULL));
 
             // prod = K_t * step  -> QV x V
-            GRB_TRY(GrB_mxm(prod, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, K_term[t], step,
+            GRB_TRY (GrB_mxm (prod, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, K_term[t], step,
                             GrB_NULL));
 
             // fresh = prod & ~P_block
-            GRB_TRY(replace_with_mask(fresh, prod, P_block, QV, V));
+            GRB_TRY (replace_with_mask(fresh, prod, P_block, QV, V));
 
             GrB_Index f_nvals = 0;
-            GRB_TRY(GrB_Matrix_nvals(&f_nvals, fresh));
+            GRB_TRY (GrB_Matrix_nvals (&f_nvals, fresh));
             if (f_nvals > 0)
             {
-                GRB_TRY(GrB_eWiseAdd(New_block, GrB_NULL, GrB_NULL, GrB_LOR, New_block, fresh,
+                GRB_TRY (GrB_eWiseAdd (New_block, GrB_NULL, GrB_NULL, GrB_LOR, New_block, fresh,
                                      GrB_NULL));
             }
         }
@@ -478,29 +478,29 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
         for (GrB_Index i = 0; i < num_nonterm; ++i)
         {
             GrB_Index k_nvals = 0;
-            GRB_TRY(GrB_Matrix_nvals(&k_nvals, K_nt[i]));
+            GRB_TRY (GrB_Matrix_nvals (&k_nvals, K_nt[i]));
             if (k_nvals == 0)
             {
                 continue;
             }
             GrB_Index g_nvals = 0;
-            GRB_TRY(GrB_Matrix_nvals(&g_nvals, G_nt[i]));
+            GRB_TRY (GrB_Matrix_nvals (&g_nvals, G_nt[i]));
             if (g_nvals == 0)
             {
                 continue;
             }
 
-            GRB_TRY(GrB_mxm(step, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, M_block, G_nt[i],
+            GRB_TRY (GrB_mxm (step, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, M_block, G_nt[i],
                             GrB_NULL));
-            GRB_TRY(GrB_mxm(prod, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, K_nt[i], step,
+            GRB_TRY (GrB_mxm (prod, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, K_nt[i], step,
                             GrB_NULL));
-            GRB_TRY(replace_with_mask(fresh, prod, P_block, QV, V));
+            GRB_TRY (replace_with_mask(fresh, prod, P_block, QV, V));
 
             GrB_Index f_nvals = 0;
-            GRB_TRY(GrB_Matrix_nvals(&f_nvals, fresh));
+            GRB_TRY (GrB_Matrix_nvals (&f_nvals, fresh));
             if (f_nvals > 0)
             {
-                GRB_TRY(GrB_eWiseAdd(New_block, GrB_NULL, GrB_NULL, GrB_LOR, New_block, fresh,
+                GRB_TRY (GrB_eWiseAdd (New_block, GrB_NULL, GrB_NULL, GrB_LOR, New_block, fresh,
                                      GrB_NULL));
             }
         }
@@ -511,30 +511,30 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
         for (GrB_Index i = 0; i < num_nonterm; ++i)
         {
             GrB_Index cs_nvals = 0;
-            GRB_TRY(GrB_Matrix_nvals(&cs_nvals, Caller_sel[i]));
+            GRB_TRY (GrB_Matrix_nvals (&cs_nvals, Caller_sel[i]));
             if (cs_nvals == 0)
             {
                 continue;
             }
 
             // caller_OR = Caller_sel[i] * M_block  -> V x V
-            GRB_TRY(GrB_mxm(caller_OR, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL,
+            GRB_TRY (GrB_mxm (caller_OR, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL,
                             Caller_sel[i], M_block, GrB_NULL));
 
             GrB_Index co_nvals = 0;
-            GRB_TRY(GrB_Matrix_nvals(&co_nvals, caller_OR));
+            GRB_TRY (GrB_Matrix_nvals (&co_nvals, caller_OR));
             if (co_nvals == 0)
             {
                 continue;
             }
 
             // call_mask = column-wise OR of caller_OR  -> V
-            GRB_TRY(GrB_Vector_clear(call_mask));
-            GRB_TRY(GrB_Matrix_reduce_Monoid(call_mask, GrB_NULL, GrB_NULL, GrB_LOR_MONOID_BOOL,
+            GRB_TRY (GrB_Vector_clear (call_mask));
+            GRB_TRY (GrB_Matrix_reduce_Monoid (call_mask, GrB_NULL, GrB_NULL, GrB_LOR_MONOID_BOOL,
                                              caller_OR, GrB_DESC_T0));
 
             GrB_Index cm_nvals = 0;
-            GRB_TRY(GrB_Vector_nvals(&cm_nvals, call_mask));
+            GRB_TRY (GrB_Vector_nvals (&cm_nvals, call_mask));
             if (cm_nvals == 0)
             {
                 continue;
@@ -542,7 +542,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
 
             // inject[s_A*V + v, v] = true for every active vertex v
             GrB_Index nv = V;
-            GRB_TRY(GrB_Vector_extractTuples_BOOL(buf_idx, buf_vals, &nv, call_mask));
+            GRB_TRY (GrB_Vector_extractTuples_BOOL (buf_idx, buf_vals, &nv, call_mask));
             GrB_Index s_A = start_states[i];
             for (GrB_Index k = 0; k < nv; ++k)
             {
@@ -552,17 +552,17 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
             // clear is intentional: GxB_Matrix_build_Scalar accumulates into
             // the existing contents, so the scratch is emptied before
             // rebuilding it from this sweep's active vertices.
-            GRB_TRY(GrB_Matrix_clear(inject));
-            GRB_TRY(GxB_Matrix_build_Scalar(inject, buf_rows, buf_cols, true_scalar, nv));
+            GRB_TRY (GrB_Matrix_clear (inject));
+            GRB_TRY (GxB_Matrix_build_Scalar (inject, buf_rows, buf_cols, true_scalar, nv));
 
             // fresh = inject & ~P_block
-            GRB_TRY(replace_with_mask(fresh, inject, P_block, QV, V));
+            GRB_TRY (replace_with_mask(fresh, inject, P_block, QV, V));
 
             GrB_Index f_nvals = 0;
-            GRB_TRY(GrB_Matrix_nvals(&f_nvals, fresh));
+            GRB_TRY (GrB_Matrix_nvals (&f_nvals, fresh));
             if (f_nvals > 0)
             {
-                GRB_TRY(GrB_eWiseAdd(New_block, GrB_NULL, GrB_NULL, GrB_LOR, New_block, fresh,
+                GRB_TRY (GrB_eWiseAdd (New_block, GrB_NULL, GrB_NULL, GrB_LOR, New_block, fresh,
                                      GrB_NULL));
             }
         }
@@ -573,61 +573,61 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
         for (GrB_Index i = 0; i < num_nonterm; ++i)
         {
             GrB_Index dg_nvals = 0;
-            GRB_TRY(GrB_Matrix_nvals(&dg_nvals, dG[i]));
+            GRB_TRY (GrB_Matrix_nvals (&dg_nvals, dG[i]));
             if (dg_nvals == 0)
             {
                 continue;
             }
             GrB_Index k_nvals = 0;
-            GRB_TRY(GrB_Matrix_nvals(&k_nvals, K_nt[i]));
+            GRB_TRY (GrB_Matrix_nvals (&k_nvals, K_nt[i]));
             if (k_nvals == 0)
             {
                 continue;
             }
 
             // step = P_block * dG[i]  -> QV x V
-            GRB_TRY(GrB_mxm(step, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, P_block, dG[i],
+            GRB_TRY (GrB_mxm (step, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, P_block, dG[i],
                             GrB_NULL));
 
             // prod = K_i * step  -> QV x V
-            GRB_TRY(GrB_mxm(prod, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, K_nt[i], step,
+            GRB_TRY (GrB_mxm (prod, GrB_NULL, GrB_NULL, GrB_LOR_LAND_SEMIRING_BOOL, K_nt[i], step,
                             GrB_NULL));
 
             // fresh = prod & ~P_block
-            GRB_TRY(replace_with_mask(fresh, prod, P_block, QV, V));
+            GRB_TRY (replace_with_mask(fresh, prod, P_block, QV, V));
 
             GrB_Index f_nvals = 0;
-            GRB_TRY(GrB_Matrix_nvals(&f_nvals, fresh));
+            GRB_TRY (GrB_Matrix_nvals (&f_nvals, fresh));
             if (f_nvals > 0)
             {
-                GRB_TRY(GrB_eWiseAdd(New_block, GrB_NULL, GrB_NULL, GrB_LOR, New_block, fresh,
+                GRB_TRY (GrB_eWiseAdd (New_block, GrB_NULL, GrB_NULL, GrB_LOR, New_block, fresh,
                                      GrB_NULL));
             }
         }
 
         // PHASE 5: commit
         GrB_Index new_nvals = 0;
-        GRB_TRY(GrB_Matrix_nvals(&new_nvals, New_block));
+        GRB_TRY (GrB_Matrix_nvals (&new_nvals, New_block));
         if (new_nvals == 0)
         {
             break;
         }
 
         // P_block |= New_block
-        GRB_TRY(GrB_eWiseAdd(P_block, GrB_NULL, GrB_NULL, GrB_LOR, P_block, New_block, GrB_NULL));
+        GRB_TRY (GrB_eWiseAdd (P_block, GrB_NULL, GrB_NULL, GrB_LOR, P_block, New_block, GrB_NULL));
 
         // M_block = New_block; New_block is recycled
         GrB_Matrix swap = M_block;
         M_block = New_block;
         New_block = swap;
-        GRB_TRY(GrB_Matrix_clear(New_block));
+        GRB_TRY (GrB_Matrix_clear (New_block));
     }
 
     //--------------------------------------------------------------------------
     // extract the result: union of the source rows of G_nt[start_nonterm]
     //--------------------------------------------------------------------------
 
-    LG_TRY(cfl_rsm_extract_reachable(reachable, G_nt[start_nonterm], sources, num_sources, msg));
+    LG_TRY (cfl_rsm_extract_reachable(reachable, G_nt[start_nonterm], sources, num_sources, msg));
 
     LG_FREE_WORK;
     return GrB_SUCCESS;

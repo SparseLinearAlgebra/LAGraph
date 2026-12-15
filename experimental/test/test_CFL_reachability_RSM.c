@@ -35,21 +35,21 @@ char msg[LAGRAPH_MSG_LEN];
 
 static void setup(void)
 {
-    LAGraph_Init(msg);
+    LAGraph_Init (msg);
 }
 
 static void teardown(void)
 {
-    LAGraph_Finalize(msg);
+    LAGraph_Finalize (msg);
 }
 
 static void check_reachable(GrB_Vector result, GrB_Index V, const GrB_Index *expected,
                             GrB_Index n_expected, const char *test_name)
 {
     GrB_Index nvals = 0;
-    OK(GrB_Vector_nvals(&nvals, result));
+    OK(GrB_Vector_nvals (&nvals, result));
 
-    bool *got = (bool *)calloc(V, sizeof(bool));
+    bool *got = (bool *)calloc (V, sizeof (bool));
     TEST_CHECK(got != NULL);
 
     GrB_Index *idx = GrB_NULL;
@@ -57,21 +57,21 @@ static void check_reachable(GrB_Vector result, GrB_Index V, const GrB_Index *exp
 
     if (nvals > 0)
     {
-        idx = (GrB_Index *)malloc(nvals * sizeof(GrB_Index));
-        val = (bool *)malloc(nvals * sizeof(bool));
+        idx = (GrB_Index *)malloc (nvals * sizeof (GrB_Index));
+        val = (bool *)malloc (nvals * sizeof (bool));
         if (!TEST_CHECK(idx != NULL && val != NULL))
         {
-            free(got);
-            free(idx);
-            free(val);
+            free (got);
+            free (idx);
+            free (val);
             return;
         }
-        OK(GrB_Vector_extractTuples_BOOL(idx, val, &nvals, result));
+        OK(GrB_Vector_extractTuples_BOOL (idx, val, &nvals, result));
         for (GrB_Index k = 0; k < nvals; ++k)
             if (val[k])
                 got[idx[k]] = true;
-        free(idx);
-        free(val);
+        free (idx);
+        free (val);
     }
 
     // every expected vertex must be reachable
@@ -91,7 +91,7 @@ static void check_reachable(GrB_Vector result, GrB_Index V, const GrB_Index *exp
     TEST_MSG("%s: expected %llu reachable vertices, got %llu", test_name,
              (unsigned long long)n_expected, (unsigned long long)actual_count);
 
-    free(got);
+    free (got);
 }
 
 // Run the query with all three implementations - LAGraph_CFL_reachability_RSM without
@@ -106,19 +106,19 @@ static void check_all_impls(const char *name, RSM *rsm, GrB_Matrix *graph_term,
     {
         GrB_Vector result = GrB_NULL;
         GrB_Info info = (impl == 2)
-            ? LAGraph_CFL_reachability_RSM_blocked(&result, rsm, graph_term, sources, n_sources,
+            ? LAGraph_CFL_reachability_RSM_blocked (&result, rsm, graph_term, sources, n_sources,
                                        msg)
-            : LAGraph_CFL_reachability_RSM(&result, rsm, graph_term, sources, n_sources,
+            : LAGraph_CFL_reachability_RSM (&result, rsm, graph_term, sources, n_sources,
                                impl == 1, msg);
         char tname[32];
-        snprintf(tname, sizeof(tname), "%s/impl%d", name, impl);
+        snprintf (tname, sizeof (tname), "%s/impl%d", name, impl);
         if (info == GrB_SUCCESS)
         {
             check_reachable(result, V, expected, n_expected, tname);
         }
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("%s: RSM failed: %s", tname, msg);
-        GrB_free(&result);
+        GrB_free (&result);
     }
 }
 
@@ -138,16 +138,16 @@ void test_TC1_cyclic_ab(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {1};
     GrB_Index expected[] = {0, 3};
     check_all_impls("TC1", rsm, graph_term, graph->n, sources, 1, expected, 2);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -163,16 +163,16 @@ void test_TC2_self_loops(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_self_loops;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {0};
     GrB_Index expected[] = {1};
     check_all_impls("TC2", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -188,16 +188,16 @@ void test_TC3_single_node(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_single_node;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {0};
     GrB_Index expected[] = {0};
     check_all_impls("TC3", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -213,16 +213,16 @@ void test_TC4_aSb_c_loops(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_loops_abc;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {0};
     GrB_Index expected[] = {1};
     check_all_impls("TC4", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -238,16 +238,16 @@ void test_TC5_aSb_c_cycle1(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_loops_abc_1;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {1};
     GrB_Index expected[] = {3};
     check_all_impls("TC5", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -263,16 +263,16 @@ void test_TC6_aSb_c_cycle2(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_tc6;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {1};
     GrB_Index expected[] = {2};
     check_all_impls("TC6", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -288,16 +288,16 @@ void test_TC7_aSb_c_cycle3(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_loops_abc_2;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {0};
     GrB_Index expected[] = {2, 3, 4};
     check_all_impls("TC7", rsm, graph_term, graph->n, sources, 1, expected, 3);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -313,16 +313,16 @@ void test_TC8_aSb_c_cycle4(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_loops_abc_2;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {1};
     GrB_Index expected[] = {2, 3, 4};
     check_all_impls("TC8", rsm, graph_term, graph->n, sources, 1, expected, 3);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -333,16 +333,16 @@ void test_TC9_mult_recursive_cycles(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_multi_cycle;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {1};
     GrB_Index expected[] = {2, 3, 5};
     check_all_impls("TC9", rsm, graph_term, graph->n, sources, 1, expected, 3);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -358,13 +358,13 @@ void test_TC10_c_alias_overflow(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_c_alias_overflow;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
     GrB_Vector result = GrB_NULL;
 
     GrB_Index sources[] = {0};
-    GrB_Info info = LAGraph_CFL_reachability_RSM(&result, rsm, graph_term, sources, /*num_sources=*/1,
+    GrB_Info info = LAGraph_CFL_reachability_RSM (&result, rsm, graph_term, sources, /*num_sources=*/1,
                                      false, msg);
     if (info == GrB_SUCCESS)
     {
@@ -374,9 +374,9 @@ void test_TC10_c_alias_overflow(void)
     TEST_CHECK(info == GrB_SUCCESS);
     TEST_MSG("TC10: RSM failed: %s", msg);
 
-    GrB_free(&result);
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    GrB_free (&result);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -394,29 +394,29 @@ void test_TC12_zero_sources(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
     GrB_Vector result = GrB_NULL;
 
     GrB_Index sources[] = {0};
 
     // LAGraph_CFL_reachability_RSM: num_sources = 0 -> GrB_INVALID_VALUE
-    GrB_Info info = LAGraph_CFL_reachability_RSM(&result, rsm, graph_term, sources, 0, false,
+    GrB_Info info = LAGraph_CFL_reachability_RSM (&result, rsm, graph_term, sources, 0, false,
                                      msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("LAGraph_CFL_reachability_RSM: expected GrB_INVALID_VALUE for 0 sources, got %d (%s)",
              (int)info, msg);
 
     // LAGraph_CFL_reachability_RSM_blocked: num_sources = 0 -> GrB_INVALID_VALUE
-    info = LAGraph_CFL_reachability_RSM_blocked(&result, rsm, graph_term, sources, 0, msg);
+    info = LAGraph_CFL_reachability_RSM_blocked (&result, rsm, graph_term, sources, 0, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("LAGraph_CFL_reachability_RSM_blocked: expected GrB_INVALID_VALUE for 0 sources, got %d (%s)",
              (int)info, msg);
 
-    GrB_free(&result);
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    GrB_free (&result);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -432,19 +432,19 @@ void test_TC13_empty_unused_label(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_abc;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     // The c label is unused by the RSM: its graph matrix is empty.
-    OK(GrB_Matrix_clear(graph_term[2]));
+    OK(GrB_Matrix_clear (graph_term[2]));
 
     GrB_Index sources[] = {0};
     GrB_Index expected[] = {2};
     check_all_impls("TC13", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -461,16 +461,16 @@ void test_TC14_big_label(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_big;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {0};
     GrB_Index expected[] = {2};
     check_all_impls("TC14", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -488,16 +488,16 @@ void test_TC15_dual_family_growth(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_dual;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {0};
     GrB_Index expected[] = {2};
     check_all_impls("TC15", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -514,16 +514,16 @@ void test_TC16_candidate_tie(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_tie;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {0};
     GrB_Index expected[] = {3};
     check_all_impls("TC16", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -538,16 +538,16 @@ void test_TC17_single_transition(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_a_only;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {0};
     GrB_Index expected[] = {1};
     check_all_impls("TC17", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -563,16 +563,16 @@ void test_TC18_no_branching(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_ab_line;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {0};
     GrB_Index expected[] = {2};
     check_all_impls("TC18", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -588,23 +588,23 @@ void test_TC19_no_terminal_transitions(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {0};
 
     // (a) empty terminal matrices: the transition total is 0.
-    OK(GrB_Matrix_clear(rsm->terminal_matrices[0]));
-    OK(GrB_Matrix_clear(rsm->terminal_matrices[1]));
+    OK(GrB_Matrix_clear (rsm->terminal_matrices[0]));
+    OK(GrB_Matrix_clear (rsm->terminal_matrices[1]));
     check_all_impls("TC19a", rsm, graph_term, graph->n, sources, 1, NULL, 0);
 
     // (b) no terminals declared at all.
     rsm->terminal_count = 0;
     check_all_impls("TC19b", rsm, graph_term, graph->n, sources, 1, NULL, 0);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -621,18 +621,18 @@ void test_TC20_empty_nonterminal(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
-    OK(GrB_Matrix_clear(rsm->nonterminal_matrices[0]));
+    OK(GrB_Matrix_clear (rsm->nonterminal_matrices[0]));
 
     GrB_Index sources[] = {2};
     GrB_Index expected[] = {3};
     check_all_impls("TC20", rsm, graph_term, graph->n, sources, 1, expected, 1);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -647,18 +647,18 @@ void test_TC21_no_final_states(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {0};
 
     // Empty final vector: no accepting states.
-    OK(GrB_Vector_clear(rsm->final_states[0]));
+    OK(GrB_Vector_clear (rsm->final_states[0]));
     check_all_impls("TC21", rsm, graph_term, graph->n, sources, 1, NULL, 0);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -674,15 +674,15 @@ void test_TC22_empty_graph_label(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_a_only;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {0};
     check_all_impls("TC22", rsm, graph_term, graph->n, sources, 1, NULL, 0);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -699,15 +699,15 @@ void test_TC23_empty_family_product(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_empty_prod;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {0};
     check_all_impls("TC23", rsm, graph_term, graph->n, sources, 1, NULL, 0);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -722,34 +722,34 @@ void test_TC24_dim_mismatch(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     // Replace the 4 x 4 a matrix with a 2 x 2 one.
     GrB_Matrix bad = GrB_NULL;
-    OK(GrB_Matrix_new(&bad, GrB_BOOL, 2, 2));
-    GrB_free(&graph_term[0]);
+    OK(GrB_Matrix_new (&bad, GrB_BOOL, 2, 2));
+    GrB_free (&graph_term[0]);
     graph_term[0] = bad;
 
     GrB_Index sources[] = {0};
     GrB_Vector result = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_RSM(&result, rsm, graph_term, sources, 1, false,
+    GrB_Info info = LAGraph_CFL_reachability_RSM (&result, rsm, graph_term, sources, 1, false,
                                      msg);
     TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
     TEST_MSG("TC24: LAGraph_CFL_reachability_RSM: expected GrB_DIMENSION_MISMATCH, got %d (%s)", (int)info,
              msg);
-    GrB_free(&result);
+    GrB_free (&result);
 
-    info = LAGraph_CFL_reachability_RSM_blocked(&result, rsm, graph_term, sources, 1, msg);
+    info = LAGraph_CFL_reachability_RSM_blocked (&result, rsm, graph_term, sources, 1, msg);
     TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
     TEST_MSG("TC24: LAGraph_CFL_reachability_RSM_blocked: expected GrB_DIMENSION_MISMATCH, got %d (%s)",
              (int)info, msg);
-    GrB_free(&result);
+    GrB_free (&result);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -766,16 +766,16 @@ void test_TC25_degree_order(void)
     const LG_CFL_graph *graph = &LG_CFL_data_rsm_graph_deg;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *graph_term = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
 
     GrB_Index sources[] = {0};
     GrB_Index expected[] = {3, 4, 5};
     check_all_impls("TC25", rsm, graph_term, graph->n, sources, 1, expected, 3);
 
-    LG_CFL_free_rsm(rsm);
-    LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     teardown();
 }
 
@@ -795,18 +795,18 @@ static void check_both_impls_error(RSM *rsm, GrB_Matrix *graph_term,
                                    GrB_Info expected, const char *what)
 {
     GrB_Vector result = GrB_NULL;
-    GrB_Info info = LAGraph_CFL_reachability_RSM(&result, rsm, graph_term, sources, n_sources,
+    GrB_Info info = LAGraph_CFL_reachability_RSM (&result, rsm, graph_term, sources, n_sources,
                                                  false, msg);
     TEST_CHECK(info == expected);
     TEST_MSG("%s: LAGraph_CFL_reachability_RSM expected %d, got %d (%s)", what, (int)expected,
              (int)info, msg);
-    GrB_free(&result);
+    GrB_free (&result);
 
-    info = LAGraph_CFL_reachability_RSM_blocked(&result, rsm, graph_term, sources, n_sources, msg);
+    info = LAGraph_CFL_reachability_RSM_blocked (&result, rsm, graph_term, sources, n_sources, msg);
     TEST_CHECK(info == expected);
     TEST_MSG("%s: LAGraph_CFL_reachability_RSM_blocked expected %d, got %d (%s)", what,
              (int)expected, (int)info, msg);
-    GrB_free(&result);
+    GrB_free (&result);
 }
 
 void test_TC26_invalid_inputs(void)
@@ -819,98 +819,98 @@ void test_TC26_invalid_inputs(void)
     // (1) NULL adjacency matrix.
     {
         RSM *rsm = NULL;
-        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        OK(LG_CFL_build_rsm (spec, &rsm, msg));
         GrB_Matrix *graph_term = NULL;
-        OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
-        GrB_free(&graph_term[0]);
+        OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
+        GrB_free (&graph_term[0]);
         check_both_impls_error(rsm, graph_term, sources, 1, GrB_NULL_POINTER,
                                "NULL adjacency matrix");
-        LG_CFL_free_rsm(rsm);
-        LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+        LG_CFL_free_rsm (rsm);
+        LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     }
 
     // (2) NULL terminal matrix.
     {
         RSM *rsm = NULL;
-        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        OK(LG_CFL_build_rsm (spec, &rsm, msg));
         GrB_Matrix *graph_term = NULL;
-        OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
-        GrB_free(&rsm->terminal_matrices[0]);
+        OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
+        GrB_free (&rsm->terminal_matrices[0]);
         check_both_impls_error(rsm, graph_term, sources, 1, GrB_NULL_POINTER,
                                "NULL terminal matrix");
-        LG_CFL_free_rsm(rsm);
-        LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+        LG_CFL_free_rsm (rsm);
+        LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     }
 
     // (3) NULL nonterminal matrix.
     {
         RSM *rsm = NULL;
-        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        OK(LG_CFL_build_rsm (spec, &rsm, msg));
         GrB_Matrix *graph_term = NULL;
-        OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
-        GrB_free(&rsm->nonterminal_matrices[0]);
+        OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
+        GrB_free (&rsm->nonterminal_matrices[0]);
         check_both_impls_error(rsm, graph_term, sources, 1, GrB_NULL_POINTER,
                                "NULL nonterminal matrix");
-        LG_CFL_free_rsm(rsm);
-        LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+        LG_CFL_free_rsm (rsm);
+        LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     }
 
     // (4) NULL final-state vector.
     {
         RSM *rsm = NULL;
-        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        OK(LG_CFL_build_rsm (spec, &rsm, msg));
         GrB_Matrix *graph_term = NULL;
-        OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
-        GrB_free(&rsm->final_states[0]);
+        OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
+        GrB_free (&rsm->final_states[0]);
         check_both_impls_error(rsm, graph_term, sources, 1, GrB_NULL_POINTER,
                                "NULL final-state vector");
-        LG_CFL_free_rsm(rsm);
-        LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+        LG_CFL_free_rsm (rsm);
+        LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     }
 
     // (5) state_count == 0.
     {
         RSM *rsm = NULL;
-        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        OK(LG_CFL_build_rsm (spec, &rsm, msg));
         GrB_Matrix *graph_term = NULL;
-        OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+        OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
         rsm->state_count = 0;
         check_both_impls_error(rsm, graph_term, sources, 1, GrB_INVALID_VALUE,
                                "state_count == 0");
-        LG_CFL_free_rsm(rsm);
-        LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+        LG_CFL_free_rsm (rsm);
+        LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     }
 
     // (6) nonterminal_count == 0 (restored before freeing).
     {
         RSM *rsm = NULL;
-        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        OK(LG_CFL_build_rsm (spec, &rsm, msg));
         GrB_Matrix *graph_term = NULL;
-        OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+        OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
         GrB_Index saved_nonterm = rsm->nonterminal_count;
         rsm->nonterminal_count = 0;
         check_both_impls_error(rsm, graph_term, sources, 1, GrB_INVALID_VALUE,
                                "nonterminal_count == 0");
         rsm->nonterminal_count = saved_nonterm;
-        LG_CFL_free_rsm(rsm);
-        LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+        LG_CFL_free_rsm (rsm);
+        LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     }
 
     // (7) final-state vector of the wrong size.
     {
         RSM *rsm = NULL;
-        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        OK(LG_CFL_build_rsm (spec, &rsm, msg));
         GrB_Matrix *graph_term = NULL;
-        OK(LG_CFL_build_adj_matrices(graph, &graph_term, msg));
+        OK(LG_CFL_build_adj_matrices (graph, &graph_term, msg));
         GrB_Index Q = rsm->state_count;
         GrB_Vector bad = GrB_NULL;
-        OK(GrB_Vector_new(&bad, GrB_BOOL, Q + 1));
-        GrB_free(&rsm->final_states[0]);
+        OK(GrB_Vector_new (&bad, GrB_BOOL, Q + 1));
+        GrB_free (&rsm->final_states[0]);
         rsm->final_states[0] = bad;
         check_both_impls_error(rsm, graph_term, sources, 1, GrB_DIMENSION_MISMATCH,
                                "final-state vector of wrong size");
-        LG_CFL_free_rsm(rsm);
-        LG_CFL_free_adj_matrices(graph_term, graph->n_labels);
+        LG_CFL_free_rsm (rsm);
+        LG_CFL_free_adj_matrices (graph_term, graph->n_labels);
     }
 
     teardown();

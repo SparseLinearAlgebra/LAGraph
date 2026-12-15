@@ -45,8 +45,8 @@ void teardown(void) { LAGraph_Finalize(msg); }
 static void check_allpaths_equal(const char *name, GrB_Matrix A, GrB_Matrix B)
 {
     GrB_Index na = 0, nb = 0;
-    OK(GrB_Matrix_nvals(&na, A));
-    OK(GrB_Matrix_nvals(&nb, B));
+    OK(GrB_Matrix_nvals (&na, A));
+    OK(GrB_Matrix_nvals (&nb, B));
     TEST_CHECK(na == nb);
     TEST_MSG("%s: nnz mismatch: %" PRIu64 " vs %" PRIu64, name,
              (uint64_t)na, (uint64_t)nb);
@@ -57,15 +57,15 @@ static void check_allpaths_equal(const char *name, GrB_Matrix A, GrB_Matrix B)
 
     GrB_Index *ra = NULL, *ca = NULL, *rb = NULL, *cb = NULL;
     AllPathsElem *va = NULL, *vb = NULL;
-    OK(LAGraph_Malloc((void **)&ra, na, sizeof(GrB_Index), msg));
-    OK(LAGraph_Malloc((void **)&ca, na, sizeof(GrB_Index), msg));
-    OK(LAGraph_Malloc((void **)&va, na, sizeof(AllPathsElem), msg));
-    OK(LAGraph_Malloc((void **)&rb, na, sizeof(GrB_Index), msg));
-    OK(LAGraph_Malloc((void **)&cb, na, sizeof(GrB_Index), msg));
-    OK(LAGraph_Malloc((void **)&vb, na, sizeof(AllPathsElem), msg));
+    OK(LAGraph_Malloc ((void **)&ra, na, sizeof (GrB_Index), msg));
+    OK(LAGraph_Malloc ((void **)&ca, na, sizeof (GrB_Index), msg));
+    OK(LAGraph_Malloc ((void **)&va, na, sizeof (AllPathsElem), msg));
+    OK(LAGraph_Malloc ((void **)&rb, na, sizeof (GrB_Index), msg));
+    OK(LAGraph_Malloc ((void **)&cb, na, sizeof (GrB_Index), msg));
+    OK(LAGraph_Malloc ((void **)&vb, na, sizeof (AllPathsElem), msg));
     GrB_Index nna = na, nnb = nb;
-    OK(GrB_Matrix_extractTuples_UDT(ra, ca, va, &nna, A));
-    OK(GrB_Matrix_extractTuples_UDT(rb, cb, vb, &nnb, B));
+    OK(GrB_Matrix_extractTuples_UDT (ra, ca, va, &nna, A));
+    OK(GrB_Matrix_extractTuples_UDT (rb, cb, vb, &nnb, B));
 
     // Sort both by (row, col); the element arrays are owned by the matrices,
     // so swapping the structs only moves pointers.
@@ -127,12 +127,12 @@ static void check_allpaths_equal(const char *name, GrB_Matrix A, GrB_Matrix B)
         }
     }
 
-    LAGraph_Free((void **)&ra, NULL);
-    LAGraph_Free((void **)&ca, NULL);
-    LAGraph_Free((void **)&va, NULL);
-    LAGraph_Free((void **)&rb, NULL);
-    LAGraph_Free((void **)&cb, NULL);
-    LAGraph_Free((void **)&vb, NULL);
+    LAGraph_Free ((void **)&ra, NULL);
+    LAGraph_Free ((void **)&ca, NULL);
+    LAGraph_Free ((void **)&va, NULL);
+    LAGraph_Free ((void **)&rb, NULL);
+    LAGraph_Free ((void **)&cb, NULL);
+    LAGraph_Free ((void **)&vb, NULL);
 }
 
 //------------------------------------------------------------------------------
@@ -144,7 +144,7 @@ static void check_udt_positions(const char *name, GrB_Matrix M,
                                 GrB_Index n_expected)
 {
     GrB_Index nvals = 0;
-    OK(GrB_Matrix_nvals(&nvals, M));
+    OK(GrB_Matrix_nvals (&nvals, M));
     TEST_CHECK(nvals == (GrB_Index)n_expected);
     TEST_MSG("%s: expected %" PRIu64 " entries, got %" PRIu64, name,
              (uint64_t)n_expected, (uint64_t)nvals);
@@ -154,11 +154,11 @@ static void check_udt_positions(const char *name, GrB_Matrix M,
     }
     GrB_Index *r = NULL, *c = NULL;
     AllPathsElem *v = NULL;
-    OK(LAGraph_Malloc((void **)&r, nvals, sizeof(GrB_Index), msg));
-    OK(LAGraph_Malloc((void **)&c, nvals, sizeof(GrB_Index), msg));
-    OK(LAGraph_Malloc((void **)&v, nvals, sizeof(AllPathsElem), msg));
+    OK(LAGraph_Malloc ((void **)&r, nvals, sizeof (GrB_Index), msg));
+    OK(LAGraph_Malloc ((void **)&c, nvals, sizeof (GrB_Index), msg));
+    OK(LAGraph_Malloc ((void **)&v, nvals, sizeof (AllPathsElem), msg));
     GrB_Index nn = nvals;
-    OK(GrB_Matrix_extractTuples_UDT(r, c, v, &nn, M));
+    OK(GrB_Matrix_extractTuples_UDT (r, c, v, &nn, M));
     for (GrB_Index i = 0; i < nvals; i++)
     {
         for (GrB_Index j = i + 1; j < nvals; j++)
@@ -177,9 +177,9 @@ static void check_udt_positions(const char *name, GrB_Matrix M,
                  ", %" PRIu64, name, (uint64_t)r[i], (uint64_t)c[i],
                  (uint64_t)rows[i], (uint64_t)cols[i]);
     }
-    LAGraph_Free((void **)&r, NULL);
-    LAGraph_Free((void **)&c, NULL);
-    LAGraph_Free((void **)&v, NULL);
+    LAGraph_Free ((void **)&r, NULL);
+    LAGraph_Free ((void **)&c, NULL);
+    LAGraph_Free ((void **)&v, NULL);
 }
 
 //------------------------------------------------------------------------------
@@ -193,9 +193,9 @@ static GrB_Info run_allpaths_adv(const LG_CFL_grammar_ewcnf *grammar,
                                  GrB_Type *all_paths_t)
 {
     *outputs = NULL;
-    OK(LAGraph_Calloc((void **)outputs, grammar->symbols_amount,
-                      sizeof(GrB_Matrix), msg));
-    return LAGraph_CFL_AllPaths_advanced(*outputs, all_paths_t, adj_matrices,
+    OK(LAGraph_Calloc ((void **)outputs, grammar->symbols_amount,
+                      sizeof (GrB_Matrix), msg));
+    return LAGraph_CFL_AllPaths_advanced (*outputs, all_paths_t, adj_matrices,
                                     grammar->symbols_amount, grammar->rules,
                                     grammar->rules_count, mask, msg);
 }
@@ -224,7 +224,7 @@ void test_CFL_AllPaths_advanced_hand_computed(void)
     // Nonterminals-first layout: the nonterminal slots [0, 4) stay empty,
     // terminal a -> slot 4, terminal b -> slot 5.
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(&LG_CFL_data_graph_ab_line,
+    OK(LG_CFL_build_adj_matrices_joint (&LG_CFL_data_graph_ab_line,
                                        grammar->nonterms_count,
                                        (int32_t)symbols_amount, &adj_matrices,
                                        msg));
@@ -244,7 +244,7 @@ void test_CFL_AllPaths_advanced_hand_computed(void)
             GrB_Index row, col;
             AllPathsElem val;
             GrB_Index n = 1;
-            OK(GrB_Matrix_extractTuples_UDT(&row, &col, &val, &n, outputs[0]));
+            OK(GrB_Matrix_extractTuples_UDT (&row, &col, &val, &n, outputs[0]));
             TEST_CHECK(val.n == 1 && val.data.single_elem == 1);
             TEST_MSG("hand_computed: S(0,2) middle vertex (want 1): %s", msg);
         }
@@ -257,10 +257,10 @@ void test_CFL_AllPaths_advanced_hand_computed(void)
             GrB_Index row, col;
             AllPathsElem val;
             GrB_Index n = 1;
-            OK(GrB_Matrix_extractTuples_UDT(&row, &col, &val, &n, outputs[1]));
+            OK(GrB_Matrix_extractTuples_UDT (&row, &col, &val, &n, outputs[1]));
             TEST_CHECK(val.n == 1 && val.data.single_elem == GrB_INDEX_MAX);
             n = 1;
-            OK(GrB_Matrix_extractTuples_UDT(&row, &col, &val, &n, outputs[2]));
+            OK(GrB_Matrix_extractTuples_UDT (&row, &col, &val, &n, outputs[2]));
             TEST_CHECK(val.n == 1 && val.data.single_elem == GrB_INDEX_MAX);
             TEST_MSG("hand_computed: A/B terminal-rule entries (want "
                      "INDEX_MAX): %s", msg);
@@ -273,18 +273,18 @@ void test_CFL_AllPaths_advanced_hand_computed(void)
                 continue;
             }
             GrB_Index nnz = 0;
-            OK(GrB_Matrix_nvals(&nnz, outputs[s]));
+            OK(GrB_Matrix_nvals (&nnz, outputs[s]));
             TEST_CHECK(nnz == 0);
             TEST_MSG("hand_computed: symbol %" PRIu64 " should be empty",
                      (uint64_t)s);
         }
     }
 
-    OK(LAGraph_CFL_AllPaths_advanced_free_outputs(outputs, symbols_amount,
+    OK(LAGraph_CFL_AllPaths_advanced_free_outputs (outputs, symbols_amount,
                                              &all_paths_t));
     outputs = NULL;
     all_paths_t = NULL;
-    LG_CFL_free_adj_matrices(adj_matrices, (int32_t)symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, (int32_t)symbols_amount);
     teardown();
 #endif
 }
@@ -310,16 +310,16 @@ void test_CFL_AllPaths_advanced_differential(void)
         &LG_CFL_data_graph_line,
     };
 
-    for (GrB_Index g = 0; g < sizeof(graphs) / sizeof(graphs[0]); g++)
+    for (GrB_Index g = 0; g < sizeof (graphs) / sizeof (graphs[0]); g++)
     {
         // Reference: WCNF-based AllPaths (mode 0).
         GrB_Matrix *adj_ref = NULL;
-        OK(LG_CFL_build_adj_matrices(graphs[g], &adj_ref, msg));
+        OK(LG_CFL_build_adj_matrices (graphs[g], &adj_ref, msg));
         GrB_Type ref_type = NULL;
         GrB_Matrix *ref = NULL;
-        OK(LAGraph_Calloc((void **)&ref, wcnf->nonterms_count,
-                          sizeof(GrB_Matrix), msg));
-        GrB_Info ref_info = LAGraph_CFL_AllPaths(ref, &ref_type, adj_ref,
+        OK(LAGraph_Calloc ((void **)&ref, wcnf->nonterms_count,
+                          sizeof (GrB_Matrix), msg));
+        GrB_Info ref_info = LAGraph_CFL_AllPaths (ref, &ref_type, adj_ref,
                                                  wcnf->terms_count,
                                                  wcnf->nonterms_count,
                                                  wcnf->rules,
@@ -331,7 +331,7 @@ void test_CFL_AllPaths_advanced_differential(void)
         // grammar is nonterminals-first, so the terminal slots start at
         // nonterms_count.
         GrB_Matrix *adj = NULL;
-        OK(LG_CFL_build_adj_matrices_joint(graphs[g], ewcnf->nonterms_count,
+        OK(LG_CFL_build_adj_matrices_joint (graphs[g], ewcnf->nonterms_count,
                                            (int32_t)symbols_amount, &adj, msg));
         GrB_Type adv_type = NULL;
         GrB_Matrix *adv = NULL;
@@ -344,21 +344,21 @@ void test_CFL_AllPaths_advanced_differential(void)
             for (int64_t nt = 0; nt < wcnf->nonterms_count; nt++)
             {
                 char name[32];
-                snprintf(name, sizeof(name), "graph %" PRIu64 " nt %" PRId64, g, nt);
+                snprintf (name, sizeof (name), "graph %" PRIu64 " nt %" PRId64, g, nt);
                 check_allpaths_equal(name, ref[nt], adv[nt]);
             }
         }
 
-        OK(LAGraph_CFL_AllPaths_free_outputs(ref, wcnf->nonterms_count,
+        OK(LAGraph_CFL_AllPaths_free_outputs (ref, wcnf->nonterms_count,
                                              &ref_type));
         ref = NULL;
         ref_type = NULL;
-        OK(LAGraph_CFL_AllPaths_advanced_free_outputs(adv, symbols_amount,
+        OK(LAGraph_CFL_AllPaths_advanced_free_outputs (adv, symbols_amount,
                                                  &adv_type));
         adv = NULL;
         adv_type = NULL;
-        LG_CFL_free_adj_matrices(adj, (int32_t)symbols_amount);
-        LG_CFL_free_adj_matrices(adj_ref, graphs[g]->n_labels);
+        LG_CFL_free_adj_matrices (adj, (int32_t)symbols_amount);
+        LG_CFL_free_adj_matrices (adj_ref, graphs[g]->n_labels);
     }
     teardown();
 #endif
@@ -379,7 +379,7 @@ void test_CFL_AllPaths_advanced_mask_invariance(void)
 
     // Nonterminals-first layout: the terminal slots start at nonterms_count.
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count,
+    OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count,
                                        (int32_t)symbols_amount,
                                        &adj_matrices, msg));
 
@@ -405,22 +405,22 @@ void test_CFL_AllPaths_advanced_mask_invariance(void)
                 for (GrB_Index s = 0; s < symbols_amount; s++)
                 {
                     char name[48];
-                    snprintf(name, sizeof(name), "mask %d symbol %" PRIu64,
+                    snprintf (name, sizeof (name), "mask %d symbol %" PRIu64,
                              (int)mask, (uint64_t)s);
                     check_allpaths_equal(name, ref[s], adv[s]);
                 }
             }
-            OK(LAGraph_CFL_AllPaths_advanced_free_outputs(adv, symbols_amount,
+            OK(LAGraph_CFL_AllPaths_advanced_free_outputs (adv, symbols_amount,
                                                      &adv_type));
             adv = NULL;
             adv_type = NULL;
         }
     }
 
-    OK(LAGraph_CFL_AllPaths_advanced_free_outputs(ref, symbols_amount, &ref_type));
+    OK(LAGraph_CFL_AllPaths_advanced_free_outputs (ref, symbols_amount, &ref_type));
     ref = NULL;
     ref_type = NULL;
-    LG_CFL_free_adj_matrices(adj_matrices, (int32_t)symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, (int32_t)symbols_amount);
     teardown();
 #endif
 }
@@ -443,7 +443,7 @@ void test_CFL_AllPaths_advanced_multi_witness(void)
 
     // Nonterminals-first layout: the terminal slots start at nonterms_count.
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(&LG_CFL_data_graph_multi_witness,
+    OK(LG_CFL_build_adj_matrices_joint (&LG_CFL_data_graph_multi_witness,
                                        grammar->nonterms_count,
                                        (int32_t)symbols_amount, &adj_matrices,
                                        msg));
@@ -456,17 +456,17 @@ void test_CFL_AllPaths_advanced_multi_witness(void)
     TEST_MSG("multi_witness: AllPaths_adv failed: %s", msg);
     if (info == GrB_SUCCESS)
     {
-        TEST_CHECK(LG_CFL_check_allpaths_expected(outputs[0],
+        TEST_CHECK(LG_CFL_check_allpaths_expected (outputs[0],
                                                   LG_CFL_MULTI_WITNESS_S_EXPECTED,
                                                   msg));
         TEST_MSG("multi_witness: %s", msg);
     }
 
-    OK(LAGraph_CFL_AllPaths_advanced_free_outputs(outputs, symbols_amount,
+    OK(LAGraph_CFL_AllPaths_advanced_free_outputs (outputs, symbols_amount,
                                              &all_paths_t));
     outputs = NULL;
     all_paths_t = NULL;
-    LG_CFL_free_adj_matrices(adj_matrices, (int32_t)symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, (int32_t)symbols_amount);
     teardown();
 #endif
 }
@@ -491,12 +491,12 @@ void test_CFL_AllPaths_advanced_eps(void)
 
     // Reference: WCNF-based AllPaths (mode 0).
     GrB_Matrix *adj_ref = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_ref, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_ref, msg));
     GrB_Type ref_type = NULL;
     GrB_Matrix *ref = NULL;
-    OK(LAGraph_Calloc((void **)&ref, wcnf->nonterms_count,
-                      sizeof(GrB_Matrix), msg));
-    GrB_Info ref_info = LAGraph_CFL_AllPaths(ref, &ref_type, adj_ref,
+    OK(LAGraph_Calloc ((void **)&ref, wcnf->nonterms_count,
+                      sizeof (GrB_Matrix), msg));
+    GrB_Info ref_info = LAGraph_CFL_AllPaths (ref, &ref_type, adj_ref,
                                              wcnf->terms_count,
                                              wcnf->nonterms_count, wcnf->rules,
                                              wcnf->rules_count, 0, msg);
@@ -506,7 +506,7 @@ void test_CFL_AllPaths_advanced_eps(void)
     // Optimized: EWCNF-based AllPaths_adv (mask 0). Nonterminals-first
     // layout: the terminal slot starts at nonterms_count.
     GrB_Matrix *adj = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, ewcnf->nonterms_count,
+    OK(LG_CFL_build_adj_matrices_joint (graph, ewcnf->nonterms_count,
                                        (int32_t)symbols_amount, &adj, msg));
     GrB_Type adv_type = NULL;
     GrB_Matrix *adv = NULL;
@@ -517,7 +517,7 @@ void test_CFL_AllPaths_advanced_eps(void)
     if (ref_info == GrB_SUCCESS && adv_info == GrB_SUCCESS)
     {
         check_allpaths_equal("eps S", ref[0], adv[0]);
-        TEST_CHECK(LG_CFL_check_allpaths_expected(
+        TEST_CHECK(LG_CFL_check_allpaths_expected (
             adv[0],
             "(0, 0):[0,1,2,INDEX_MAX] (0, 1):[0,1,2,INDEX_MAX] (0, 2):[0,1,2] "
             "(1, 0):[0,1,2] (1, 1):[0,1,2,INDEX_MAX] (1, 2):[0,1,2,INDEX_MAX] "
@@ -526,14 +526,14 @@ void test_CFL_AllPaths_advanced_eps(void)
         TEST_MSG("eps: %s", msg);
     }
 
-    OK(LAGraph_CFL_AllPaths_free_outputs(ref, wcnf->nonterms_count, &ref_type));
+    OK(LAGraph_CFL_AllPaths_free_outputs (ref, wcnf->nonterms_count, &ref_type));
     ref = NULL;
     ref_type = NULL;
-    OK(LAGraph_CFL_AllPaths_advanced_free_outputs(adv, symbols_amount, &adv_type));
+    OK(LAGraph_CFL_AllPaths_advanced_free_outputs (adv, symbols_amount, &adv_type));
     adv = NULL;
     adv_type = NULL;
-    LG_CFL_free_adj_matrices(adj, (int32_t)symbols_amount);
-    LG_CFL_free_adj_matrices(adj_ref, graph->n_labels);
+    LG_CFL_free_adj_matrices (adj, (int32_t)symbols_amount);
+    LG_CFL_free_adj_matrices (adj_ref, graph->n_labels);
     teardown();
 #endif
 }
@@ -556,7 +556,7 @@ void test_CFL_AllPaths_advanced_indexed(void)
     // Joint layout: nonterminals S=0, A_1=1, A_2=2 first, then the terminal
     // slots a_3=3, a_4=4, b_5=5, b_6=6 (graph labels 0..3).
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(&LG_CFL_data_graph_indexed, 3,
+    OK(LG_CFL_build_adj_matrices_joint (&LG_CFL_data_graph_indexed, 3,
                                        (int32_t)symbols_amount, &adj_matrices,
                                        msg));
 
@@ -568,30 +568,30 @@ void test_CFL_AllPaths_advanced_indexed(void)
     TEST_MSG("indexed: AllPaths_adv failed: %s", msg);
     if (info == GrB_SUCCESS)
     {
-        TEST_CHECK(LG_CFL_check_allpaths_expected(outputs[0], "(0, 2):[1,3]",
+        TEST_CHECK(LG_CFL_check_allpaths_expected (outputs[0], "(0, 2):[1,3]",
                                                   msg));
         TEST_MSG("indexed: S: %s", msg);
-        TEST_CHECK(LG_CFL_check_allpaths_expected(outputs[1],
+        TEST_CHECK(LG_CFL_check_allpaths_expected (outputs[1],
                                                   "(0, 1):[INDEX_MAX]", msg));
         TEST_MSG("indexed: A_1: %s", msg);
-        TEST_CHECK(LG_CFL_check_allpaths_expected(outputs[2],
+        TEST_CHECK(LG_CFL_check_allpaths_expected (outputs[2],
                                                   "(0, 3):[INDEX_MAX]", msg));
         TEST_MSG("indexed: A_2: %s", msg);
         for (GrB_Index s = 3; s < symbols_amount; s++)
         {
             GrB_Index nnz = 0;
-            OK(GrB_Matrix_nvals(&nnz, outputs[s]));
+            OK(GrB_Matrix_nvals (&nnz, outputs[s]));
             TEST_CHECK(nnz == 0);
             TEST_MSG("indexed: symbol %" PRIu64 " should be empty",
                      (uint64_t)s);
         }
     }
 
-    OK(LAGraph_CFL_AllPaths_advanced_free_outputs(outputs, symbols_amount,
+    OK(LAGraph_CFL_AllPaths_advanced_free_outputs (outputs, symbols_amount,
                                              &all_paths_t));
     outputs = NULL;
     all_paths_t = NULL;
-    LG_CFL_free_adj_matrices(adj_matrices, (int32_t)symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, (int32_t)symbols_amount);
     teardown();
 #endif
 }
@@ -625,16 +625,16 @@ void test_CFL_AllPaths_advanced_two_terminal_rules(void)
     // Joint layout: terminals a=0, b=1 at their own symbol indices, the
     // nonterminal slot A=2 stays empty.
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(&LG_CFL_data_graph_two_term_rules, 0,
+    OK(LG_CFL_build_adj_matrices_joint (&LG_CFL_data_graph_two_term_rules, 0,
                                        (int32_t)symbols_amount, &adj_matrices,
                                        msg));
 
     GrB_Type all_paths_t = NULL;
     GrB_Matrix *outputs = NULL;
-    OK(LAGraph_Calloc((void **)&outputs, symbols_amount, sizeof(GrB_Matrix),
+    OK(LAGraph_Calloc ((void **)&outputs, symbols_amount, sizeof (GrB_Matrix),
                       msg));
 
-    GrB_Info info = LAGraph_CFL_AllPaths_advanced(outputs, &all_paths_t, adj_matrices,
+    GrB_Info info = LAGraph_CFL_AllPaths_advanced (outputs, &all_paths_t, adj_matrices,
                                              symbols_amount, grammar->rules,
                                              grammar->rules_count, 0, msg);
     TEST_CHECK(info == GrB_SUCCESS);
@@ -645,18 +645,18 @@ void test_CFL_AllPaths_advanced_two_terminal_rules(void)
         TEST_CHECK(outputs[2] != NULL);
         if (outputs[0] != NULL && outputs[1] != NULL && outputs[2] != NULL) {
             GrB_Index nnz = 0;
-            OK(GrB_Matrix_nvals(&nnz, outputs[0]));
+            OK(GrB_Matrix_nvals (&nnz, outputs[0]));
             TEST_CHECK(nnz == 0);
             nnz = 0;
-            OK(GrB_Matrix_nvals(&nnz, outputs[1]));
+            OK(GrB_Matrix_nvals (&nnz, outputs[1]));
             TEST_CHECK(nnz == 0);
             nnz = 0;
-            OK(GrB_Matrix_nvals(&nnz, outputs[2]));
+            OK(GrB_Matrix_nvals (&nnz, outputs[2]));
             TEST_CHECK(nnz == 2);
             if (nnz == 2) {
                 GrB_Index row[2], col[2];
                 AllPathsElem vals[2];
-                OK(GrB_Matrix_extractTuples_UDT(row, col, vals, &nnz, outputs[2]));
+                OK(GrB_Matrix_extractTuples_UDT (row, col, vals, &nnz, outputs[2]));
                 for (GrB_Index e = 0; e < nnz; e++) {
                     TEST_CHECK(vals[e].n == 1 &&
                                vals[e].data.single_elem == GrB_INDEX_MAX);
@@ -677,10 +677,10 @@ void test_CFL_AllPaths_advanced_two_terminal_rules(void)
     }
 
     // Frees the element arrays, the matrices, the handle array, and the type.
-    OK(LAGraph_CFL_AllPaths_advanced_free_outputs(outputs, symbols_amount, &all_paths_t));
+    OK(LAGraph_CFL_AllPaths_advanced_free_outputs (outputs, symbols_amount, &all_paths_t));
     outputs = NULL;
     all_paths_t = NULL;
-    LG_CFL_free_adj_matrices(adj_matrices, (int32_t)symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, (int32_t)symbols_amount);
     teardown();
 #endif
 }
@@ -695,10 +695,10 @@ void test_CFL_AllPaths_advanced_free_null_slot(void)
 #if LAGRAPH_SUITESPARSE
     setup();
     GrB_Matrix *outputs = NULL;
-    OK(LAGraph_Calloc((void **)&outputs, 2, sizeof(GrB_Matrix), msg));
+    OK(LAGraph_Calloc ((void **)&outputs, 2, sizeof (GrB_Matrix), msg));
     GrB_Type all_paths_t = NULL;
 
-    GrB_Info info = LAGraph_CFL_AllPaths_advanced_free_outputs(outputs, 2,
+    GrB_Info info = LAGraph_CFL_AllPaths_advanced_free_outputs (outputs, 2,
                                                           &all_paths_t);
     TEST_CHECK(info == GrB_SUCCESS);
     TEST_MSG("free_outputs with NULL slots failed: %s", msg);

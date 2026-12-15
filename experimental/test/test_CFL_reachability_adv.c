@@ -33,12 +33,12 @@ void teardown(void) { LAGraph_Finalize(msg); }
 #define check_result(sym, expected)                                                      \
     do                                                                                   \
     {                                                                                    \
-        char *actual = LG_CFL_bool_matrix_to_str(outputs[sym], msg);                     \
+        char *actual = LG_CFL_bool_matrix_to_str (outputs[sym], msg);                     \
         TEST_CHECK(actual != NULL && strcmp(expected, actual) == 0);                     \
         if (actual != NULL)                                                              \
         {                                                                                \
             TEST_MSG("expected: %s\nactual:   %s", expected, actual);                    \
-            LAGraph_Free((void **)&actual, NULL);                                         \
+            LAGraph_Free ((void **)&actual, NULL);                                         \
         }                                                                                \
     } while (0)
 
@@ -54,14 +54,14 @@ void test_CFL_indexed(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_reach_adv_5;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, 0, grammar->symbols_amount, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices_joint (graph, 0, grammar->symbols_amount, &adj_matrices, msg));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -71,10 +71,10 @@ void test_CFL_indexed(void)
             check_result(4, "(0, 2)");
         }
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -87,14 +87,14 @@ void test_CFL_indexed_2(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_reach_adv_7;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, 0, grammar->symbols_amount, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices_joint (graph, 0, grammar->symbols_amount, &adj_matrices, msg));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -104,10 +104,10 @@ void test_CFL_indexed_2(void)
             check_result(4, "(0, 0) (0, 1) (1, 1)");
         }
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -120,19 +120,19 @@ void test_CFL_indexed_nonterm_only(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_reach_adv_nonterm_only;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, 0, grammar->symbols_amount, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices_joint (graph, 0, grammar->symbols_amount, &adj_matrices, msg));
 
     GrB_Matrix expected = NULL;
-    OK(GrB_Matrix_new(&expected, GrB_BOOL, graph->n, graph->n));
-    OK(GrB_Matrix_setElement_BOOL(expected, true, 0, 2));
-    OK(GrB_Matrix_setElement_BOOL(expected, true, 2, 1));
+    OK(GrB_Matrix_new (&expected, GrB_BOOL, graph->n, graph->n));
+    OK(GrB_Matrix_setElement_BOOL (expected, true, 0, 2));
+    OK(GrB_Matrix_setElement_BOOL (expected, true, 2, 1));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -150,17 +150,17 @@ void test_CFL_indexed_nonterm_only(void)
                 }
 
                 bool equal = false;
-                OK(LAGraph_Matrix_IsEqual(&equal, outputs[i], expected, msg));
+                OK(LAGraph_Matrix_IsEqual (&equal, outputs[i], expected, msg));
                 TEST_CHECK(equal);
                 TEST_MSG("mask = %" PRIu64 ", symbol = %" PRIu64, mask, i);
             }
         }
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
     }
 
-    GrB_free(&expected);
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    GrB_free (&expected);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -173,14 +173,14 @@ void test_CFL_indexed_simple(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_reach_adv_6;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, 0, grammar->symbols_amount, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices_joint (graph, 0, grammar->symbols_amount, &adj_matrices, msg));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -190,10 +190,10 @@ void test_CFL_indexed_simple(void)
             check_result(3, "(0, 1)");
         }
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -206,14 +206,14 @@ void test_CFL_indexed_simple_exploded(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_reach_adv_6;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, 0, grammar->symbols_amount, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices_joint (graph, 0, grammar->symbols_amount, &adj_matrices, msg));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -223,10 +223,10 @@ void test_CFL_indexed_simple_exploded(void)
             check_result(3, "(0, 1)");
         }
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -240,12 +240,12 @@ void test_CFL_reachability_cycle(void)
     const uint8_t mask = 15;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, grammar->symbols_amount,
+    OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count, grammar->symbols_amount,
                                        &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-    GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices, grammar->symbols_amount,
+    GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices, grammar->symbols_amount,
                                                  grammar->rules, grammar->rules_count, mask, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     TEST_MSG("mask = %u, info = %d (%s)", mask, info, msg);
@@ -254,8 +254,8 @@ void test_CFL_reachability_cycle(void)
         check_result(0, "(0, 0) (0, 1) (0, 2) (1, 0) (1, 1) (1, 2) (2, 0) (2, 1) (2, 2)");
     }
 
-    LG_CFL_free_outputs(outputs, grammar->symbols_amount);
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LG_CFL_free_outputs (outputs, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -268,15 +268,15 @@ void test_CFL_reachability_two_cycle(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, grammar->symbols_amount,
+    OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count, grammar->symbols_amount,
                                        &adj_matrices, msg));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -286,10 +286,10 @@ void test_CFL_reachability_two_cycle(void)
             check_result(0, "(0, 0) (0, 3) (1, 0) (1, 3) (2, 0) (2, 3)");
         }
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -302,14 +302,14 @@ void test_CFL_reachability_indexed_rules(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_reach_adv_5;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, 0, grammar->symbols_amount, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices_joint (graph, 0, grammar->symbols_amount, &adj_matrices, msg));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -325,10 +325,10 @@ void test_CFL_reachability_indexed_rules(void)
             check_result(3, "");
         }
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -344,15 +344,15 @@ void test_CFL_reachability_labels_more_than_nonterms(void)
     const int32_t symbols_amount = grammar->symbols_amount + 1;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, symbols_amount,
+    OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count, symbols_amount,
                                        &adj_matrices, msg));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices, symbols_amount,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices, symbols_amount,
                                                      grammar->rules, grammar->rules_count, mask,
                                                      msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -362,10 +362,10 @@ void test_CFL_reachability_labels_more_than_nonterms(void)
             check_result(0, "(0, 1)");
         }
 
-        LG_CFL_free_outputs(outputs, symbols_amount);
+        LG_CFL_free_outputs (outputs, symbols_amount);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, symbols_amount);
     teardown();
 #endif
 }
@@ -378,15 +378,15 @@ void test_CFL_reachability_complex_grammar(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_1;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, grammar->symbols_amount,
+    OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count, grammar->symbols_amount,
                                        &adj_matrices, msg));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -396,10 +396,10 @@ void test_CFL_reachability_complex_grammar(void)
             check_result(0, "(0, 7) (1, 6)");
         }
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -412,15 +412,15 @@ void test_CFL_reachability_tree(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_tree;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, grammar->symbols_amount,
+    OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count, grammar->symbols_amount,
                                        &adj_matrices, msg));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -432,10 +432,10 @@ void test_CFL_reachability_tree(void)
                    "(3, 0) (3, 1) (3, 3) (3, 4) (4, 0) (4, 1) (4, 3) (4, 4) (5, 2) (5, 5)");
         }
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -448,15 +448,15 @@ void test_CFL_reachability_line(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_line;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, grammar->symbols_amount,
+    OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count, grammar->symbols_amount,
                                        &adj_matrices, msg));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -466,10 +466,10 @@ void test_CFL_reachability_line(void)
             check_result(0, "(0, 4) (1, 3)");
         }
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -482,15 +482,15 @@ void test_CFL_reachability_two_nodes_cycle(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_3;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, grammar->symbols_amount,
+    OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count, grammar->symbols_amount,
                                        &adj_matrices, msg));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -500,10 +500,10 @@ void test_CFL_reachability_two_nodes_cycle(void)
             check_result(0, "(0, 0) (1, 0)");
         }
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -519,15 +519,15 @@ void test_CFL_reachability_with_empty_adj_matrix(void)
     const int32_t symbols_amount = grammar->symbols_amount + 1;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, symbols_amount,
+    OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count, symbols_amount,
                                        &adj_matrices, msg));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices, symbols_amount,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices, symbols_amount,
                                                      grammar->rules, grammar->rules_count, mask,
                                                      msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -537,10 +537,10 @@ void test_CFL_reachability_with_empty_adj_matrix(void)
             check_result(0, "(0, 0) (1, 1)");
         }
 
-        LG_CFL_free_outputs(outputs, symbols_amount);
+        LG_CFL_free_outputs (outputs, symbols_amount);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, symbols_amount);
     teardown();
 #endif
 }
@@ -555,23 +555,23 @@ void test_CFL_reachability_unused_symbols(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_reach_adv_unused;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, 0, grammar->symbols_amount, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices_joint (graph, 0, grammar->symbols_amount, &adj_matrices, msg));
 
     GrB_Matrix expected[8] = {NULL};
-    OK(GrB_Matrix_new(&expected[0], GrB_BOOL, graph->n, graph->n));
-    OK(GrB_Matrix_setElement_BOOL(expected[0], true, 1, 3));
-    OK(GrB_Matrix_setElement_BOOL(expected[0], true, 0, 0));
-    OK(GrB_Matrix_new(&expected[5], GrB_BOOL, graph->n, graph->n));
-    OK(GrB_Matrix_setElement_BOOL(expected[5], true, 1, 0));
-    OK(GrB_Matrix_new(&expected[7], GrB_BOOL, graph->n, graph->n));
-    OK(GrB_Matrix_setElement_BOOL(expected[7], true, 3, 1));
+    OK(GrB_Matrix_new (&expected[0], GrB_BOOL, graph->n, graph->n));
+    OK(GrB_Matrix_setElement_BOOL (expected[0], true, 1, 3));
+    OK(GrB_Matrix_setElement_BOOL (expected[0], true, 0, 0));
+    OK(GrB_Matrix_new (&expected[5], GrB_BOOL, graph->n, graph->n));
+    OK(GrB_Matrix_setElement_BOOL (expected[5], true, 1, 0));
+    OK(GrB_Matrix_new (&expected[7], GrB_BOOL, graph->n, graph->n));
+    OK(GrB_Matrix_setElement_BOOL (expected[7], true, 3, 1));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -588,20 +588,20 @@ void test_CFL_reachability_unused_symbols(void)
                 }
 
                 bool equal = false;
-                OK(LAGraph_Matrix_IsEqual(&equal, outputs[i], expected[i], msg));
+                OK(LAGraph_Matrix_IsEqual (&equal, outputs[i], expected[i], msg));
                 TEST_CHECK(equal);
                 TEST_MSG("mask = %" PRIu64 ", symbol = %" PRIu64, mask, i);
             }
         }
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
     }
 
     for (GrB_Index i = 0; i < 8; i++)
     {
-        GrB_free(&expected[i]);
+        GrB_free (&expected[i]);
     }
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -614,20 +614,20 @@ void test_CFL_reachability_unused_symbols_indexed(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_reach_adv_unused_indexed;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, 0, grammar->symbols_amount, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices_joint (graph, 0, grammar->symbols_amount, &adj_matrices, msg));
 
     GrB_Matrix expected[9] = {NULL};
-    OK(GrB_Matrix_new(&expected[3], GrB_BOOL, graph->n, graph->n));
-    OK(GrB_Matrix_setElement_BOOL(expected[3], true, 0, 2));
-    OK(GrB_Matrix_new(&expected[4], GrB_BOOL, graph->n, graph->n));
-    OK(GrB_Matrix_setElement_BOOL(expected[4], true, 0, 0));
+    OK(GrB_Matrix_new (&expected[3], GrB_BOOL, graph->n, graph->n));
+    OK(GrB_Matrix_setElement_BOOL (expected[3], true, 0, 2));
+    OK(GrB_Matrix_new (&expected[4], GrB_BOOL, graph->n, graph->n));
+    OK(GrB_Matrix_setElement_BOOL (expected[4], true, 0, 0));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -644,20 +644,20 @@ void test_CFL_reachability_unused_symbols_indexed(void)
                 }
 
                 bool equal = false;
-                OK(LAGraph_Matrix_IsEqual(&equal, outputs[i], expected[i], msg));
+                OK(LAGraph_Matrix_IsEqual (&equal, outputs[i], expected[i], msg));
                 TEST_CHECK(equal);
                 TEST_MSG("mask = %" PRIu64 ", symbol = %" PRIu64, mask, i);
             }
         }
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
     }
 
     for (GrB_Index i = 0; i < 9; i++)
     {
-        GrB_free(&expected[i]);
+        GrB_free (&expected[i]);
     }
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -675,15 +675,15 @@ void test_CFL_reachability_invalid_rules(void)
 
     // Mutable copy of the rules: the test corrupts rules[0] in place.
     LAGraph_rule_EWCNF *rules = NULL;
-    LAGraph_Malloc((void **)&rules, grammar->rules_count, sizeof(LAGraph_rule_EWCNF), msg);
+    LAGraph_Malloc ((void **)&rules, grammar->rules_count, sizeof (LAGraph_rule_EWCNF), msg);
     TEST_ASSERT(rules != NULL);
-    memcpy(rules, grammar->rules, grammar->rules_count * sizeof(LAGraph_rule_EWCNF));
+    memcpy (rules, grammar->rules, grammar->rules_count * sizeof (LAGraph_rule_EWCNF));
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, grammar->symbols_amount,
+    OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count, grammar->symbols_amount,
                                        &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
     const LAGraph_rule_EWCNF invalid_rules[] = {
         {0, -1, 1, 0, 0}, // Missing first RHS symbol.
@@ -704,10 +704,10 @@ void test_CFL_reachability_invalid_rules(void)
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
-        for (GrB_Index i = 0; i < sizeof(invalid_rules) / sizeof(invalid_rules[0]); i++)
+        for (GrB_Index i = 0; i < sizeof (invalid_rules) / sizeof (invalid_rules[0]); i++)
         {
             rules[0] = invalid_rules[i];
-            GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+            GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                          grammar->symbols_amount, rules,
                                                          grammar->rules_count, mask, msg);
             TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -716,9 +716,9 @@ void test_CFL_reachability_invalid_rules(void)
         }
     }
 
-    LAGraph_Free((void **)&rules, NULL);
-    LG_CFL_free_outputs(outputs, grammar->symbols_amount);
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LAGraph_Free ((void **)&rules, NULL);
+    LG_CFL_free_outputs (outputs, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -733,49 +733,49 @@ static void *fail_calloc(size_t n, size_t size)
     {
         return NULL;
     }
-    return LG_brutal_calloc(n, size);
+    return LG_brutal_calloc (n, size);
 }
 
 void test_CFL_reachability_allocation_failure(void)
 {
 #if LAGRAPH_SUITESPARSE
-    OK(LG_brutal_setup(msg));
+    OK(LG_brutal_setup (msg));
 
     GrB_Matrix adj[3] = {NULL}, result[3] = {NULL};
     for (GrB_Index i = 0; i < 3; i++)
     {
-        OK(GrB_Matrix_new(&adj[i], GrB_BOOL, 3, 3));
+        OK(GrB_Matrix_new (&adj[i], GrB_BOOL, 3, 3));
     }
-    OK(GrB_Matrix_setElement_BOOL(adj[1], true, 0, 1));
-    OK(GrB_Matrix_setElement_BOOL(adj[2], true, 1, 2));
+    OK(GrB_Matrix_setElement_BOOL (adj[1], true, 0, 1));
+    OK(GrB_Matrix_setElement_BOOL (adj[2], true, 1, 2));
     for (GrB_Index i = 0; i < 3; i++)
     {
-        OK(GrB_Matrix_wait(adj[i], GrB_MATERIALIZE));
+        OK(GrB_Matrix_wait (adj[i], GrB_MATERIALIZE));
     }
 
     LAGraph_rule_EWCNF rule = {0, 1, 2, 0, 0};
     // Warm up GraphBLAS caches before taking the allocation baseline.
-    OK(LAGraph_CFL_reachability_adv(result, adj, 3, &rule, 1, 0, msg));
+    OK(LAGraph_CFL_reachability_adv (result, adj, 3, &rule, 1, 0, msg));
     for (GrB_Index i = 0; i < 3; i++)
     {
-        OK(GrB_free(&result[i]));
+        OK(GrB_free (&result[i]));
     }
     // First three workspace arrays, symbol/rule setup, then a temporary matrix
     // inside the first fixed-point iteration (allocation 16, through TRY_I).
     const size_t failures[] = {1, 2, 3, 4, 5, 6, 16, 0};
     int64_t baseline = LG_nmalloc;
-    for (GrB_Index i = 0; i < sizeof(failures) / sizeof(failures[0]); i++)
+    for (GrB_Index i = 0; i < sizeof (failures) / sizeof (failures[0]); i++)
     {
         calloc_count = 0;
         calloc_fail_at = failures[i];
         LAGraph_Calloc_function = fail_calloc;
-        GrB_Info info = LAGraph_CFL_reachability_adv(result, adj, 3, &rule, 1, 0, msg);
+        GrB_Info info = LAGraph_CFL_reachability_adv (result, adj, 3, &rule, 1, 0, msg);
         LAGraph_Calloc_function = LG_brutal_calloc;
         TEST_CHECK(info == (calloc_fail_at == 0 ? GrB_SUCCESS : GrB_OUT_OF_MEMORY));
         TEST_MSG("Failed allocation: %zu, retval: %d", calloc_fail_at, info);
         for (GrB_Index j = 0; j < 3; j++)
         {
-            OK(GrB_free(&result[j]));
+            OK(GrB_free (&result[j]));
         }
         TEST_CHECK(LG_nmalloc == baseline);
         TEST_MSG("Failed allocation: %zu, live allocations: %" PRId64
@@ -785,9 +785,9 @@ void test_CFL_reachability_allocation_failure(void)
 
     for (GrB_Index i = 0; i < 3; i++)
     {
-        OK(GrB_free(&adj[i]));
+        OK(GrB_free (&adj[i]));
     }
-    OK(LG_brutal_teardown(msg));
+    OK(LG_brutal_teardown (msg));
 #endif
 }
 
@@ -803,36 +803,36 @@ void test_CFL_reachability_null_msg(void)
         // A NULL msg is accepted on the success path.
         {
             GrB_Matrix *adj_matrices = NULL;
-            OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count,
+            OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count,
                                                grammar->symbols_amount, &adj_matrices, msg));
             GrB_Matrix *outputs = NULL;
-            OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+            OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-            OK(LAGraph_CFL_reachability_adv(outputs, adj_matrices, grammar->symbols_amount,
+            OK(LAGraph_CFL_reachability_adv (outputs, adj_matrices, grammar->symbols_amount,
                                             grammar->rules, grammar->rules_count, mask, NULL));
 
-            LG_CFL_free_outputs(outputs, grammar->symbols_amount);
-            LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+            LG_CFL_free_outputs (outputs, grammar->symbols_amount);
+            LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
         }
 
         // A NULL msg is accepted on the error path.
         {
             GrB_Matrix *adj_matrices = NULL;
-            OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count,
+            OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count,
                                                grammar->symbols_amount, &adj_matrices, msg));
             GrB_Matrix *outputs = NULL;
-            OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+            OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-            GrB_free(&adj_matrices[0]);
-            GrB_free(&adj_matrices[1]);
-            GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+            GrB_free (&adj_matrices[0]);
+            GrB_free (&adj_matrices[1]);
+            GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                          grammar->symbols_amount, grammar->rules,
                                                          grammar->rules_count, mask, NULL);
             TEST_CHECK(info == GrB_NULL_POINTER);
             TEST_MSG("mask = %" PRIu64 ", info = %d", mask, info);
 
-            LG_CFL_free_outputs(outputs, grammar->symbols_amount);
-            LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+            LG_CFL_free_outputs (outputs, grammar->symbols_amount);
+            LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
         }
     }
 
@@ -852,68 +852,68 @@ void test_CFL_reachability_null_pointers(void)
     // adj_matrices[0] = NULL; adj_matrices[1] = NULL;
     {
         GrB_Matrix *adj_matrices = NULL;
-        OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count,
+        OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count,
                                            grammar->symbols_amount, &adj_matrices, msg));
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        GrB_free(&adj_matrices[0]);
-        GrB_free(&adj_matrices[1]);
-        info = LAGraph_CFL_reachability_adv(outputs, adj_matrices, grammar->symbols_amount,
+        GrB_free (&adj_matrices[0]);
+        GrB_free (&adj_matrices[1]);
+        info = LAGraph_CFL_reachability_adv (outputs, adj_matrices, grammar->symbols_amount,
                                             grammar->rules, grammar->rules_count, 0, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_CHECK(strstr(msg, "Adjacency matrices with these indexes are null: 0, 1") != NULL);
         TEST_MSG("info = %d (%s)", info, msg);
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
-        LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
+        LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     }
 
     // adj_matrices = NULL;
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        info = LAGraph_CFL_reachability_adv(outputs, NULL, grammar->symbols_amount,
+        info = LAGraph_CFL_reachability_adv (outputs, NULL, grammar->symbols_amount,
                                             grammar->rules, grammar->rules_count, 0, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_CHECK(strstr(msg, "The adjacency matrices array cannot be null.") != NULL);
         TEST_MSG("info = %d (%s)", info, msg);
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
     }
 
     // outputs = NULL;
     {
         GrB_Matrix *adj_matrices = NULL;
-        OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count,
+        OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count,
                                            grammar->symbols_amount, &adj_matrices, msg));
 
-        info = LAGraph_CFL_reachability_adv(NULL, adj_matrices, grammar->symbols_amount,
+        info = LAGraph_CFL_reachability_adv (NULL, adj_matrices, grammar->symbols_amount,
                                             grammar->rules, grammar->rules_count, 0, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_CHECK(strstr(msg, "The outputs array cannot be null.") != NULL);
         TEST_MSG("info = %d (%s)", info, msg);
 
-        LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+        LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     }
 
     // grammar.rules = NULL;
     {
         GrB_Matrix *adj_matrices = NULL;
-        OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count,
+        OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count,
                                            grammar->symbols_amount, &adj_matrices, msg));
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        info = LAGraph_CFL_reachability_adv(outputs, adj_matrices, grammar->symbols_amount,
+        info = LAGraph_CFL_reachability_adv (outputs, adj_matrices, grammar->symbols_amount,
                                             NULL, grammar->rules_count, 0, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_CHECK(strstr(msg, "The rules array cannot be null.") != NULL);
         TEST_MSG("info = %d (%s)", info, msg);
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
-        LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
+        LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     }
 
     teardown();
@@ -931,7 +931,7 @@ void test_CFL_reachability_mixed_indexed_symbol(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_reach_adv_mixed_indexed;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, 0, grammar->symbols_amount, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices_joint (graph, 0, grammar->symbols_amount, &adj_matrices, msg));
 
     for (GrB_Index with_plain = 0; with_plain < 2; with_plain++)
     {
@@ -943,9 +943,9 @@ void test_CFL_reachability_mixed_indexed_symbol(void)
         for (GrB_Index mask = 0; mask < 16; mask++)
         {
             GrB_Matrix *outputs = NULL;
-            OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+            OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-            GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+            GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                          grammar->symbols_amount, grammar->rules,
                                                          rules_count, mask, msg);
             if (with_plain)
@@ -964,11 +964,11 @@ void test_CFL_reachability_mixed_indexed_symbol(void)
                 }
             }
 
-            LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+            LG_CFL_free_outputs (outputs, grammar->symbols_amount);
         }
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }
@@ -986,15 +986,15 @@ void test_CFL_reachability_unit_rules(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_one_cycle;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, grammar->symbols_amount,
+    OK(LG_CFL_build_adj_matrices_joint (graph, grammar->nonterms_count, grammar->symbols_amount,
                                        &adj_matrices, msg));
 
     for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->symbols_amount, msg));
 
-        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+        GrB_Info info = LAGraph_CFL_reachability_adv (outputs, adj_matrices,
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
@@ -1008,10 +1008,10 @@ void test_CFL_reachability_unit_rules(void)
             TEST_MSG("mask = %" PRIu64 ", unit-rule outputs", mask);
         }
 
-        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+        LG_CFL_free_outputs (outputs, grammar->symbols_amount);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    LG_CFL_free_adj_matrices (adj_matrices, grammar->symbols_amount);
     teardown();
 #endif
 }

@@ -64,11 +64,11 @@ void test_CFL_Kron_ground_truth(void)
     for (int variant = 0; variant < 2; variant++)
     {
         RSM *rsm = NULL;
-        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        OK(LG_CFL_build_rsm (spec, &rsm, msg));
         GrB_Matrix *adj = NULL;
-        OK(LG_CFL_build_adj_matrices(graph, &adj, msg));
+        OK(LG_CFL_build_adj_matrices (graph, &adj, msg));
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, (int32_t)rsm->nonterminal_count, msg));
+        OK(LG_CFL_init_outputs (&outputs, (int32_t)rsm->nonterminal_count, msg));
         GrB_Matrix M_intersect = NULL;
 
         GrB_Info info = kron_variants[variant](&M_intersect, outputs, adj,
@@ -83,8 +83,8 @@ void test_CFL_Kron_ground_truth(void)
             {
                 GrB_Index dim = rsm->state_count * graph->n;
                 GrB_Index nrows = 0, ncols = 0;
-                OK(GrB_Matrix_nrows(&nrows, M_intersect));
-                OK(GrB_Matrix_ncols(&ncols, M_intersect));
+                OK(GrB_Matrix_nrows (&nrows, M_intersect));
+                OK(GrB_Matrix_ncols (&ncols, M_intersect));
                 TEST_CHECK(nrows == dim && ncols == dim);
                 TEST_MSG("variant %d: M_intersect %" PRIu64 "x%" PRIu64
                          " (want %" PRIu64 ")", variant, (uint64_t)nrows,
@@ -95,15 +95,15 @@ void test_CFL_Kron_ground_truth(void)
             {
                 TEST_CHECK(outputs[nt] != NULL);
             }
-            TEST_CHECK(LG_CFL_check_nnz(outputs[rsm->start_nonterminal],
+            TEST_CHECK(LG_CFL_check_nnz (outputs[rsm->start_nonterminal],
                                         LG_CFL_DATA_C_ALIAS_KRON_NNZ, msg));
             TEST_MSG("variant %d: nnz(outputs[S]) check: %s", variant, msg);
         }
 
-        GrB_free(&M_intersect);
-        LG_CFL_free_outputs(outputs, (int32_t)rsm->nonterminal_count);
-        LG_CFL_free_adj_matrices(adj, graph->n_labels);
-        LG_CFL_free_rsm(rsm);
+        GrB_free (&M_intersect);
+        LG_CFL_free_outputs (outputs, (int32_t)rsm->nonterminal_count);
+        LG_CFL_free_adj_matrices (adj, graph->n_labels);
+        LG_CFL_free_rsm (rsm);
     }
     teardown();
 #endif
@@ -124,16 +124,16 @@ void test_CFL_Kron_differential(void)
         &LG_CFL_data_graph_line,
     };
 
-    for (GrB_Index g = 0; g < sizeof(graphs) / sizeof(graphs[0]); g++)
+    for (GrB_Index g = 0; g < sizeof (graphs) / sizeof (graphs[0]); g++)
     {
         for (int variant = 0; variant < 2; variant++)
         {
             // Reference: WCNF-based reachability.
             GrB_Matrix *adj_ref = NULL;
-            OK(LG_CFL_build_adj_matrices(graphs[g], &adj_ref, msg));
+            OK(LG_CFL_build_adj_matrices (graphs[g], &adj_ref, msg));
             GrB_Matrix *ref = NULL;
-            OK(LG_CFL_init_outputs(&ref, grammar->nonterms_count, msg));
-            GrB_Info ref_info = LAGraph_CFL_reachability(
+            OK(LG_CFL_init_outputs (&ref, grammar->nonterms_count, msg));
+            GrB_Info ref_info = LAGraph_CFL_reachability (
                 ref, adj_ref, (int64_t)grammar->terms_count,
                 (int64_t)grammar->nonterms_count, grammar->rules,
                 (int64_t)grammar->rules_count, msg);
@@ -142,11 +142,11 @@ void test_CFL_Kron_differential(void)
 
             // Kronecker on the equivalent RSM.
             RSM *rsm = NULL;
-            OK(LG_CFL_build_rsm(rsm_spec, &rsm, msg));
+            OK(LG_CFL_build_rsm (rsm_spec, &rsm, msg));
             GrB_Matrix *adj = NULL;
-            OK(LG_CFL_build_adj_matrices(graphs[g], &adj, msg));
+            OK(LG_CFL_build_adj_matrices (graphs[g], &adj, msg));
             GrB_Matrix *outputs = NULL;
-            OK(LG_CFL_init_outputs(&outputs, (int32_t)rsm->nonterminal_count, msg));
+            OK(LG_CFL_init_outputs (&outputs, (int32_t)rsm->nonterminal_count, msg));
             GrB_Matrix M_intersect = NULL;
             GrB_Info info = kron_variants[variant](&M_intersect, outputs, adj,
                                                    (int64_t)rsm->terminal_count, rsm, msg);
@@ -156,17 +156,17 @@ void test_CFL_Kron_differential(void)
             {
                 // Both compute the aSb reachability for the start nonterminal.
                 bool equal = false;
-                OK(LAGraph_Matrix_IsEqual(&equal, ref[0], outputs[0], msg));
+                OK(LAGraph_Matrix_IsEqual (&equal, ref[0], outputs[0], msg));
                 TEST_CHECK(equal);
                 TEST_MSG("graph %" PRIu64 " variant %d: equality: %s", g, variant, msg);
             }
 
-            GrB_free(&M_intersect);
-            LG_CFL_free_outputs(outputs, (int32_t)rsm->nonterminal_count);
-            LG_CFL_free_adj_matrices(adj, graphs[g]->n_labels);
-            LG_CFL_free_rsm(rsm);
-            LG_CFL_free_outputs(ref, grammar->nonterms_count);
-            LG_CFL_free_adj_matrices(adj_ref, graphs[g]->n_labels);
+            GrB_free (&M_intersect);
+            LG_CFL_free_outputs (outputs, (int32_t)rsm->nonterminal_count);
+            LG_CFL_free_adj_matrices (adj, graphs[g]->n_labels);
+            LG_CFL_free_rsm (rsm);
+            LG_CFL_free_outputs (ref, grammar->nonterms_count);
+            LG_CFL_free_adj_matrices (adj_ref, graphs[g]->n_labels);
         }
     }
     teardown();
@@ -187,11 +187,11 @@ void test_CFL_Kron_hand_computed(void)
     for (int variant = 0; variant < 2; variant++)
     {
         RSM *rsm = NULL;
-        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        OK(LG_CFL_build_rsm (spec, &rsm, msg));
         GrB_Matrix *adj = NULL;
-        OK(LG_CFL_build_adj_matrices(graph, &adj, msg));
+        OK(LG_CFL_build_adj_matrices (graph, &adj, msg));
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, (int32_t)rsm->nonterminal_count, msg));
+        OK(LG_CFL_init_outputs (&outputs, (int32_t)rsm->nonterminal_count, msg));
         GrB_Matrix M_intersect = NULL;
 
         GrB_Info info = kron_variants[variant](&M_intersect, outputs, adj,
@@ -199,14 +199,14 @@ void test_CFL_Kron_hand_computed(void)
         TEST_CHECK(info == GrB_SUCCESS);
         if (info == GrB_SUCCESS)
         {
-            TEST_CHECK(LG_CFL_check_pairs(outputs[0], exp_rows, exp_cols, 4, msg));
+            TEST_CHECK(LG_CFL_check_pairs (outputs[0], exp_rows, exp_cols, 4, msg));
             TEST_MSG("variant %d: %s", variant, msg);
         }
 
-        GrB_free(&M_intersect);
-        LG_CFL_free_outputs(outputs, (int32_t)rsm->nonterminal_count);
-        LG_CFL_free_adj_matrices(adj, graph->n_labels);
-        LG_CFL_free_rsm(rsm);
+        GrB_free (&M_intersect);
+        LG_CFL_free_outputs (outputs, (int32_t)rsm->nonterminal_count);
+        LG_CFL_free_adj_matrices (adj, graph->n_labels);
+        LG_CFL_free_rsm (rsm);
     }
     teardown();
 #endif
@@ -229,24 +229,24 @@ void test_CFL_Kron_empty_word(void)
         for (int variant = 0; variant < 2; variant++)
         {
             RSM *rsm = NULL;
-            OK(LG_CFL_build_rsm(spec, &rsm, msg));
+            OK(LG_CFL_build_rsm (spec, &rsm, msg));
             GrB_Matrix *adj = NULL;
-            OK(LG_CFL_build_adj_matrices(graph, &adj, msg));
+            OK(LG_CFL_build_adj_matrices (graph, &adj, msg));
             GrB_Matrix *outputs = NULL;
-            OK(LG_CFL_init_outputs(&outputs, (int32_t)rsm->nonterminal_count, msg));
+            OK(LG_CFL_init_outputs (&outputs, (int32_t)rsm->nonterminal_count, msg));
             GrB_Matrix M_intersect = NULL;
             GrB_Info info = kron_variants[variant](&M_intersect, outputs, adj,
                                                    (int64_t)rsm->terminal_count, rsm, msg);
             TEST_CHECK(info == GrB_SUCCESS);
             if (info == GrB_SUCCESS)
             {
-                TEST_CHECK(LG_CFL_check_pairs(outputs[0], exp_rows, exp_cols, 5, msg));
+                TEST_CHECK(LG_CFL_check_pairs (outputs[0], exp_rows, exp_cols, 5, msg));
                 TEST_MSG("epsilon variant %d: %s", variant, msg);
             }
-            GrB_free(&M_intersect);
-            LG_CFL_free_outputs(outputs, (int32_t)rsm->nonterminal_count);
-            LG_CFL_free_adj_matrices(adj, graph->n_labels);
-            LG_CFL_free_rsm(rsm);
+            GrB_free (&M_intersect);
+            LG_CFL_free_outputs (outputs, (int32_t)rsm->nonterminal_count);
+            LG_CFL_free_adj_matrices (adj, graph->n_labels);
+            LG_CFL_free_rsm (rsm);
         }
     }
 
@@ -259,24 +259,24 @@ void test_CFL_Kron_empty_word(void)
         for (int variant = 0; variant < 2; variant++)
         {
             RSM *rsm = NULL;
-            OK(LG_CFL_build_rsm(spec, &rsm, msg));
+            OK(LG_CFL_build_rsm (spec, &rsm, msg));
             GrB_Matrix *adj = NULL;
-            OK(LG_CFL_build_adj_matrices(graph, &adj, msg));
+            OK(LG_CFL_build_adj_matrices (graph, &adj, msg));
             GrB_Matrix *outputs = NULL;
-            OK(LG_CFL_init_outputs(&outputs, (int32_t)rsm->nonterminal_count, msg));
+            OK(LG_CFL_init_outputs (&outputs, (int32_t)rsm->nonterminal_count, msg));
             GrB_Matrix M_intersect = NULL;
             GrB_Info info = kron_variants[variant](&M_intersect, outputs, adj,
                                                    (int64_t)rsm->terminal_count, rsm, msg);
             TEST_CHECK(info == GrB_SUCCESS);
             if (info == GrB_SUCCESS)
             {
-                TEST_CHECK(LG_CFL_check_pairs(outputs[0], exp_rows, exp_cols, 9, msg));
+                TEST_CHECK(LG_CFL_check_pairs (outputs[0], exp_rows, exp_cols, 9, msg));
                 TEST_MSG("astar variant %d: %s", variant, msg);
             }
-            GrB_free(&M_intersect);
-            LG_CFL_free_outputs(outputs, (int32_t)rsm->nonterminal_count);
-            LG_CFL_free_adj_matrices(adj, graph->n_labels);
-            LG_CFL_free_rsm(rsm);
+            GrB_free (&M_intersect);
+            LG_CFL_free_outputs (outputs, (int32_t)rsm->nonterminal_count);
+            LG_CFL_free_adj_matrices (adj, graph->n_labels);
+            LG_CFL_free_rsm (rsm);
         }
     }
     teardown();
@@ -298,11 +298,11 @@ void test_CFL_Kron_self_loop(void)
     for (int variant = 0; variant < 2; variant++)
     {
         RSM *rsm = NULL;
-        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        OK(LG_CFL_build_rsm (spec, &rsm, msg));
         GrB_Matrix *adj = NULL;
-        OK(LG_CFL_build_adj_matrices(graph, &adj, msg));
+        OK(LG_CFL_build_adj_matrices (graph, &adj, msg));
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, (int32_t)rsm->nonterminal_count, msg));
+        OK(LG_CFL_init_outputs (&outputs, (int32_t)rsm->nonterminal_count, msg));
         GrB_Matrix M_intersect = NULL;
 
         GrB_Info info = kron_variants[variant](&M_intersect, outputs, adj,
@@ -310,14 +310,14 @@ void test_CFL_Kron_self_loop(void)
         TEST_CHECK(info == GrB_SUCCESS);
         if (info == GrB_SUCCESS)
         {
-            TEST_CHECK(LG_CFL_check_pairs(outputs[0], exp_rows, exp_cols, 2, msg));
+            TEST_CHECK(LG_CFL_check_pairs (outputs[0], exp_rows, exp_cols, 2, msg));
             TEST_MSG("variant %d: %s", variant, msg);
         }
 
-        GrB_free(&M_intersect);
-        LG_CFL_free_outputs(outputs, (int32_t)rsm->nonterminal_count);
-        LG_CFL_free_adj_matrices(adj, graph->n_labels);
-        LG_CFL_free_rsm(rsm);
+        GrB_free (&M_intersect);
+        LG_CFL_free_outputs (outputs, (int32_t)rsm->nonterminal_count);
+        LG_CFL_free_adj_matrices (adj, graph->n_labels);
+        LG_CFL_free_rsm (rsm);
     }
     teardown();
 #endif
@@ -334,11 +334,11 @@ void test_CFL_Kron_empty_graph(void)
     for (int variant = 0; variant < 2; variant++)
     {
         RSM *rsm = NULL;
-        OK(LG_CFL_build_rsm(spec, &rsm, msg));
+        OK(LG_CFL_build_rsm (spec, &rsm, msg));
         GrB_Matrix *adj = NULL;
-        OK(LG_CFL_build_adj_matrices(graph, &adj, msg));
+        OK(LG_CFL_build_adj_matrices (graph, &adj, msg));
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, (int32_t)rsm->nonterminal_count, msg));
+        OK(LG_CFL_init_outputs (&outputs, (int32_t)rsm->nonterminal_count, msg));
         GrB_Matrix M_intersect = NULL;
 
         GrB_Info info = kron_variants[variant](&M_intersect, outputs, adj,
@@ -350,15 +350,15 @@ void test_CFL_Kron_empty_graph(void)
             if (outputs[0] != NULL)
             {
                 GrB_Index nnz = 0;
-                OK(GrB_Matrix_nvals(&nnz, outputs[0]));
+                OK(GrB_Matrix_nvals (&nnz, outputs[0]));
                 TEST_CHECK(nnz == 0);
             }
         }
 
-        GrB_free(&M_intersect);
-        LG_CFL_free_outputs(outputs, (int32_t)rsm->nonterminal_count);
-        LG_CFL_free_adj_matrices(adj, graph->n_labels);
-        LG_CFL_free_rsm(rsm);
+        GrB_free (&M_intersect);
+        LG_CFL_free_outputs (outputs, (int32_t)rsm->nonterminal_count);
+        LG_CFL_free_adj_matrices (adj, graph->n_labels);
+        LG_CFL_free_rsm (rsm);
     }
     teardown();
 #endif
@@ -377,11 +377,11 @@ void test_CFL_Kron_null_pointers(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_3;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *adj = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, (int32_t)rsm->nonterminal_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, (int32_t)rsm->nonterminal_count, msg));
     GrB_Matrix M = NULL;
     GrB_Info info;
     int64_t terms = (int64_t)rsm->terminal_count;
@@ -405,9 +405,9 @@ void test_CFL_Kron_null_pointers(void)
         TEST_MSG("variant %d rsm=NULL: %s", variant, msg);
     }
 
-    LG_CFL_free_outputs(outputs, (int32_t)rsm->nonterminal_count);
-    LG_CFL_free_adj_matrices(adj, graph->n_labels);
-    LG_CFL_free_rsm(rsm);
+    LG_CFL_free_outputs (outputs, (int32_t)rsm->nonterminal_count);
+    LG_CFL_free_adj_matrices (adj, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
     teardown();
 #endif
 }
@@ -424,11 +424,11 @@ void test_CFL_Kron_invalid_inputs(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_3;
 
     RSM *rsm = NULL;
-    OK(LG_CFL_build_rsm(spec, &rsm, msg));
+    OK(LG_CFL_build_rsm (spec, &rsm, msg));
     GrB_Matrix *adj = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, (int32_t)rsm->nonterminal_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, (int32_t)rsm->nonterminal_count, msg));
     GrB_Matrix M = NULL;
     GrB_Info info;
     int64_t terms = (int64_t)rsm->terminal_count;
@@ -446,12 +446,12 @@ void test_CFL_Kron_invalid_inputs(void)
     // Every adj_matrices[t] must be non-null.
     {
         GrB_Matrix *adj2 = NULL;
-        OK(LG_CFL_build_adj_matrices(graph, &adj2, msg));
-        GrB_free(&adj2[0]);
+        OK(LG_CFL_build_adj_matrices (graph, &adj2, msg));
+        GrB_free (&adj2[0]);
         info = kron_variants[0](&M, outputs, adj2, terms, rsm, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_MSG("adj[0]=NULL: %s", msg);
-        LG_CFL_free_adj_matrices(adj2, graph->n_labels);
+        LG_CFL_free_adj_matrices (adj2, graph->n_labels);
     }
 
     RSM bad = *rsm;
@@ -489,22 +489,22 @@ void test_CFL_Kron_invalid_inputs(void)
     // start_states[0] out of range [0, Q).
     {
         GrB_Index *ss = NULL;
-        OK(LAGraph_Malloc((void **)&ss, 1, sizeof(GrB_Index), msg));
+        OK(LAGraph_Malloc ((void **)&ss, 1, sizeof (GrB_Index), msg));
         ss[0] = rsm->state_count;
         bad.start_states = ss;
         info = kron_variants[0](&M, outputs, adj, terms, &bad, msg);
         TEST_CHECK(info == GrB_INVALID_INDEX);
         TEST_MSG("start_states[0] out of range: %s", msg);
-        LAGraph_Free((void **)&ss, NULL);
+        LAGraph_Free ((void **)&ss, NULL);
         bad = *rsm;
     }
 
     // terminal_matrices[0] not Q x Q.
     {
         GrB_Matrix small = NULL;
-        OK(GrB_Matrix_new(&small, GrB_BOOL, 1, 1));
+        OK(GrB_Matrix_new (&small, GrB_BOOL, 1, 1));
         GrB_Matrix *tm = NULL;
-        OK(LAGraph_Malloc((void **)&tm, rsm->terminal_count, sizeof(GrB_Matrix), msg));
+        OK(LAGraph_Malloc ((void **)&tm, rsm->terminal_count, sizeof (GrB_Matrix), msg));
         for (GrB_Index t = 0; t < rsm->terminal_count; t++)
         {
             tm[t] = rsm->terminal_matrices[t];
@@ -514,17 +514,17 @@ void test_CFL_Kron_invalid_inputs(void)
         info = kron_variants[0](&M, outputs, adj, terms, &bad, msg);
         TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
         TEST_MSG("terminal_matrices[0] not QxQ: %s", msg);
-        GrB_free(&small);
-        LAGraph_Free((void **)&tm, NULL);
+        GrB_free (&small);
+        LAGraph_Free ((void **)&tm, NULL);
         bad = *rsm;
     }
 
     // nonterminal_matrices[0] not Q x Q.
     {
         GrB_Matrix small = NULL;
-        OK(GrB_Matrix_new(&small, GrB_BOOL, 1, 1));
+        OK(GrB_Matrix_new (&small, GrB_BOOL, 1, 1));
         GrB_Matrix *nm = NULL;
-        OK(LAGraph_Malloc((void **)&nm, rsm->nonterminal_count, sizeof(GrB_Matrix), msg));
+        OK(LAGraph_Malloc ((void **)&nm, rsm->nonterminal_count, sizeof (GrB_Matrix), msg));
         for (GrB_Index nt = 0; nt < rsm->nonterminal_count; nt++)
         {
             nm[nt] = rsm->nonterminal_matrices[nt];
@@ -534,8 +534,8 @@ void test_CFL_Kron_invalid_inputs(void)
         info = kron_variants[0](&M, outputs, adj, terms, &bad, msg);
         TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
         TEST_MSG("nonterminal_matrices[0] not QxQ: %s", msg);
-        GrB_free(&small);
-        LAGraph_Free((void **)&nm, NULL);
+        GrB_free (&small);
+        LAGraph_Free ((void **)&nm, NULL);
         bad = *rsm;
     }
 
@@ -544,34 +544,34 @@ void test_CFL_Kron_invalid_inputs(void)
     // array is left all-NULL and freed as such below.)
     {
         GrB_Matrix *adj_ns = NULL;
-        OK(LAGraph_Malloc((void **)&adj_ns, 2, sizeof(GrB_Matrix), msg));
-        OK(GrB_Matrix_new(&adj_ns[0], GrB_BOOL, 2, 3));
-        OK(GrB_Matrix_new(&adj_ns[1], GrB_BOOL, 2, 3));
+        OK(LAGraph_Malloc ((void **)&adj_ns, 2, sizeof (GrB_Matrix), msg));
+        OK(GrB_Matrix_new (&adj_ns[0], GrB_BOOL, 2, 3));
+        OK(GrB_Matrix_new (&adj_ns[1], GrB_BOOL, 2, 3));
         info = kron_variants[0](&M, outputs, adj_ns, terms, rsm, msg);
         TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
         TEST_MSG("adj not square: %s", msg);
-        GrB_free(&adj_ns[0]);
-        GrB_free(&adj_ns[1]);
-        LAGraph_Free((void **)&adj_ns, NULL);
+        GrB_free (&adj_ns[0]);
+        GrB_free (&adj_ns[1]);
+        LAGraph_Free ((void **)&adj_ns, NULL);
     }
 
     // Later adjacency matrices must match the first one's dimensions.
     {
         GrB_Matrix *adj_inc = NULL;
-        OK(LAGraph_Malloc((void **)&adj_inc, 2, sizeof(GrB_Matrix), msg));
-        OK(GrB_Matrix_new(&adj_inc[0], GrB_BOOL, 2, 2));
-        OK(GrB_Matrix_new(&adj_inc[1], GrB_BOOL, 3, 3));
+        OK(LAGraph_Malloc ((void **)&adj_inc, 2, sizeof (GrB_Matrix), msg));
+        OK(GrB_Matrix_new (&adj_inc[0], GrB_BOOL, 2, 2));
+        OK(GrB_Matrix_new (&adj_inc[1], GrB_BOOL, 3, 3));
         info = kron_variants[0](&M, outputs, adj_inc, terms, rsm, msg);
         TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
         TEST_MSG("adj[1] incompatible: %s", msg);
-        GrB_free(&adj_inc[0]);
-        GrB_free(&adj_inc[1]);
-        LAGraph_Free((void **)&adj_inc, NULL);
+        GrB_free (&adj_inc[0]);
+        GrB_free (&adj_inc[1]);
+        LAGraph_Free ((void **)&adj_inc, NULL);
     }
 
-    LG_CFL_free_outputs(outputs, (int32_t)rsm->nonterminal_count);
-    LG_CFL_free_adj_matrices(adj, graph->n_labels);
-    LG_CFL_free_rsm(rsm);
+    LG_CFL_free_outputs (outputs, (int32_t)rsm->nonterminal_count);
+    LG_CFL_free_adj_matrices (adj, graph->n_labels);
+    LG_CFL_free_rsm (rsm);
     teardown();
 #endif
 }

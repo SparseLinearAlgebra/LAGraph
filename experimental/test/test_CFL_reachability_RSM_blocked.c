@@ -55,19 +55,19 @@ static GrB_Vector result = GrB_NULL;
 
 static void setup(void)
 {
-    LAGraph_Init(msg);
+    LAGraph_Init (msg);
 }
 
 static void teardown(void)
 {
-    LAGraph_Finalize(msg);
+    LAGraph_Finalize (msg);
 }
 
 static RSM *alloc_rsm(GrB_Index state_count, GrB_Index term_count, GrB_Index nonterm_count,
                       GrB_Index start_nonterm)
 {
     RSM *r = NULL;
-    LAGraph_Malloc((void **)&r, 1, sizeof(RSM), msg);
+    LAGraph_Malloc ((void **)&r, 1, sizeof (RSM), msg);
     if (r == NULL)
         return NULL;
 
@@ -76,18 +76,18 @@ static RSM *alloc_rsm(GrB_Index state_count, GrB_Index term_count, GrB_Index non
     r->nonterminal_count = nonterm_count;
     r->start_nonterminal = start_nonterm;
 
-    LAGraph_Calloc((void **)&r->terminal_matrices, term_count, sizeof(GrB_Matrix), msg);
-    LAGraph_Calloc((void **)&r->nonterminal_matrices, nonterm_count, sizeof(GrB_Matrix), msg);
-    LAGraph_Calloc((void **)&r->start_states, nonterm_count, sizeof(GrB_Index), msg);
-    LAGraph_Calloc((void **)&r->final_states, nonterm_count, sizeof(GrB_Vector), msg);
+    LAGraph_Calloc ((void **)&r->terminal_matrices, term_count, sizeof (GrB_Matrix), msg);
+    LAGraph_Calloc ((void **)&r->nonterminal_matrices, nonterm_count, sizeof (GrB_Matrix), msg);
+    LAGraph_Calloc ((void **)&r->start_states, nonterm_count, sizeof (GrB_Index), msg);
+    LAGraph_Calloc ((void **)&r->final_states, nonterm_count, sizeof (GrB_Vector), msg);
 
     for (GrB_Index i = 0; i < term_count; ++i)
-        GrB_Matrix_new(&r->terminal_matrices[i], GrB_BOOL, state_count, state_count);
+        GrB_Matrix_new (&r->terminal_matrices[i], GrB_BOOL, state_count, state_count);
 
     for (GrB_Index i = 0; i < nonterm_count; ++i)
     {
-        GrB_Matrix_new(&r->nonterminal_matrices[i], GrB_BOOL, state_count, state_count);
-        GrB_Vector_new(&r->final_states[i], GrB_BOOL, state_count);
+        GrB_Matrix_new (&r->nonterminal_matrices[i], GrB_BOOL, state_count, state_count);
+        GrB_Vector_new (&r->final_states[i], GrB_BOOL, state_count);
     }
 
     return r;
@@ -101,27 +101,27 @@ static void free_rsm(void)
     if (rsm->terminal_matrices != NULL)
     {
         for (GrB_Index i = 0; i < rsm->terminal_count; ++i)
-            GrB_free(&rsm->terminal_matrices[i]);
-        LAGraph_Free((void **)&rsm->terminal_matrices, NULL);
+            GrB_free (&rsm->terminal_matrices[i]);
+        LAGraph_Free ((void **)&rsm->terminal_matrices, NULL);
     }
     if (rsm->nonterminal_matrices != NULL)
     {
         for (GrB_Index i = 0; i < rsm->nonterminal_count; ++i)
-            GrB_free(&rsm->nonterminal_matrices[i]);
-        LAGraph_Free((void **)&rsm->nonterminal_matrices, NULL);
+            GrB_free (&rsm->nonterminal_matrices[i]);
+        LAGraph_Free ((void **)&rsm->nonterminal_matrices, NULL);
     }
 
     if (rsm->final_states != NULL)
     {
         for (GrB_Index i = 0; i < rsm->nonterminal_count; ++i)
         {
-            GrB_free(&rsm->final_states[i]);
+            GrB_free (&rsm->final_states[i]);
         }
-        LAGraph_Free((void **)&rsm->final_states, NULL);
+        LAGraph_Free ((void **)&rsm->final_states, NULL);
     }
 
-    LAGraph_Free((void **)&rsm->start_states, NULL);
-    LAGraph_Free((void **)&rsm, NULL);
+    LAGraph_Free ((void **)&rsm->start_states, NULL);
+    LAGraph_Free ((void **)&rsm, NULL);
 }
 
 static void free_graph(void)
@@ -129,15 +129,15 @@ static void free_graph(void)
     if (graph_term == NULL)
         return;
     for (GrB_Index i = 0; i < n_graph_term; ++i)
-        GrB_free(&graph_term[i]);
-    LAGraph_Free((void **)&graph_term, NULL);
+        GrB_free (&graph_term[i]);
+    LAGraph_Free ((void **)&graph_term, NULL);
     n_graph_term = 0;
     V = 0;
 }
 
 static void free_workspace(void)
 {
-    GrB_free(&result);
+    GrB_free (&result);
     free_rsm();
     free_graph();
 }
@@ -145,9 +145,9 @@ static void free_workspace(void)
 static void check_reachable(GrB_Index *expected, GrB_Index n_expected, const char *test_name)
 {
     GrB_Index nvals = 0;
-    OK(GrB_Vector_nvals(&nvals, result));
+    OK(GrB_Vector_nvals (&nvals, result));
 
-    bool *got = (bool *)calloc(V, sizeof(bool));
+    bool *got = (bool *)calloc (V, sizeof (bool));
     TEST_CHECK(got != NULL);
 
     GrB_Index *idx = GrB_NULL;
@@ -155,21 +155,21 @@ static void check_reachable(GrB_Index *expected, GrB_Index n_expected, const cha
 
     if (nvals > 0)
     {
-        idx = (GrB_Index *)malloc(nvals * sizeof(GrB_Index));
-        val = (bool *)malloc(nvals * sizeof(bool));
+        idx = (GrB_Index *)malloc (nvals * sizeof (GrB_Index));
+        val = (bool *)malloc (nvals * sizeof (bool));
         if (!TEST_CHECK(idx != NULL && val != NULL))
         {
-            free(got);
-            free(idx);
-            free(val);
+            free (got);
+            free (idx);
+            free (val);
             return;
         }
-        OK(GrB_Vector_extractTuples_BOOL(idx, val, &nvals, result));
+        OK(GrB_Vector_extractTuples_BOOL (idx, val, &nvals, result));
         for (GrB_Index k = 0; k < nvals; ++k)
             if (val[k])
                 got[idx[k]] = true;
-        free(idx);
-        free(val);
+        free (idx);
+        free (val);
     }
 
     // every expected vertex must be reachable
@@ -188,7 +188,7 @@ static void check_reachable(GrB_Index *expected, GrB_Index n_expected, const cha
     TEST_MSG("%s: expected %llu reachable vertices, got %llu", test_name,
              (unsigned long long)n_expected, (unsigned long long)actual_count);
 
-    free(got);
+    free (got);
 }
 
 //==============================================================================
@@ -226,12 +226,12 @@ static void add_transition(int sym, GrB_Index src, GrB_Index dst)
 {
     if (sym >= 0)
     {
-        OK(GrB_Matrix_setElement_BOOL(rsm->terminal_matrices[sym], true, src, dst));
+        OK(GrB_Matrix_setElement_BOOL (rsm->terminal_matrices[sym], true, src, dst));
     }
     else
     {
         GrB_Index nt = (GrB_Index)(-sym - 1);
-        OK(GrB_Matrix_setElement_BOOL(rsm->nonterminal_matrices[nt], true, src, dst));
+        OK(GrB_Matrix_setElement_BOOL (rsm->nonterminal_matrices[nt], true, src, dst));
     }
 }
 
@@ -273,7 +273,7 @@ static void init_rsm_from_grammar(GrB_Index num_term, GrB_Index num_nonterm, GrB
                 add_transition(prod->rhs[k], cur, nxt);
                 cur = nxt;
             }
-            OK(GrB_Vector_setElement_BOOL(rsm->final_states[nt], true, cur));
+            OK(GrB_Vector_setElement_BOOL (rsm->final_states[nt], true, cur));
         }
     }
 }
@@ -292,7 +292,7 @@ static void init_rsm_raw(GrB_Index num_term, GrB_Index num_nonterm, GrB_Index st
         rsm->start_states[nt] = start_states[nt];
         for (GrB_Index k = 0; k < nfinals[nt]; ++k)
         {
-            OK(GrB_Vector_setElement_BOOL(rsm->final_states[nt], true, finals[nt][k]));
+            OK(GrB_Vector_setElement_BOOL (rsm->final_states[nt], true, finals[nt][k]));
         }
     }
 
@@ -307,14 +307,14 @@ static void init_graph(GrB_Index n_vertices, GrB_Index n_labels, const GraphEdge
 {
     V = n_vertices;
     n_graph_term = n_labels;
-    LAGraph_Calloc((void **)&graph_term, n_labels, sizeof(GrB_Matrix), msg);
+    LAGraph_Calloc ((void **)&graph_term, n_labels, sizeof (GrB_Matrix), msg);
     for (GrB_Index i = 0; i < n_labels; ++i)
-        OK(GrB_Matrix_new(&graph_term[i], GrB_BOOL, V, V));
+        OK(GrB_Matrix_new (&graph_term[i], GrB_BOOL, V, V));
 
     for (GrB_Index e = 0; e < n_edges; ++e)
     {
         TEST_CHECK(edges[e].label >= 0 && (GrB_Index)edges[e].label < n_labels);
-        OK(GrB_Matrix_setElement_BOOL(graph_term[edges[e].label], true, edges[e].src,
+        OK(GrB_Matrix_setElement_BOOL (graph_term[edges[e].label], true, edges[e].src,
                                        edges[e].dst));
     }
 }
@@ -486,7 +486,7 @@ static void init_rsm_raw_anbn(void)
     static const GrB_Index *const finals[] = {finals_0};
     static const GrB_Index nfinals[] = {1};
     init_rsm_raw(2, 1, 0, 3, starts, g_raw_anbn_trans,
-                 sizeof(g_raw_anbn_trans) / sizeof(g_raw_anbn_trans[0]), finals, nfinals);
+                 sizeof (g_raw_anbn_trans) / sizeof (g_raw_anbn_trans[0]), finals, nfinals);
 }
 
 // raw RSM: S: 0 -a-> 1 -S-> 2 -b-> 0, 0 -c-> 3 -S-> 4 -d-> 0,
@@ -507,7 +507,7 @@ static void init_rsm_raw_abcd(void)
     static const GrB_Index *const finals[] = {finals_0};
     static const GrB_Index nfinals[] = {1};
     init_rsm_raw(4, 1, 0, 5, starts, g_raw_abcd_trans,
-                 sizeof(g_raw_abcd_trans) / sizeof(g_raw_abcd_trans[0]), finals, nfinals);
+                 sizeof (g_raw_abcd_trans) / sizeof (g_raw_abcd_trans[0]), finals, nfinals);
 }
 
 //==============================================================================
@@ -642,7 +642,7 @@ static const GraphEdge g_abcd_start6[] = {
 #define N_EDGES(a) (sizeof(a) / sizeof((a)[0]))
 
 #define run_algorithm(sources, num_sources)                                                        \
-    LAGraph_CFL_reachability_RSM_blocked(&result, rsm, graph_term, (sources), (num_sources), msg);
+    LAGraph_CFL_reachability_RSM_blocked (&result, rsm, graph_term, (sources), (num_sources), msg);
 
 //==============================================================================
 // test cases

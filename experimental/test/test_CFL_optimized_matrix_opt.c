@@ -50,12 +50,12 @@ extern GrB_Info matrix_combine_lazy(Matrix *matrix, GrB_Index threshold,
 //------------------------------------------------------------------------------
 
 static void setup(void) {
-    OK(LAGraph_Init(msg));
+    OK(LAGraph_Init (msg));
     TEST_MSG(msg);
 }
 
 static void teardown(void) {
-    OK(LAGraph_Finalize(msg));
+    OK(LAGraph_Finalize (msg));
     TEST_MSG(msg);
 }
 
@@ -65,9 +65,9 @@ static void teardown(void) {
 // 0  0  .. 0
 static GrB_Info make_simple_matrix(Matrix **M, int n) {
     GrB_Matrix A;
-    OK(GrB_Matrix_new(&A, GrB_BOOL, n, n));
-    OK(GrB_Matrix_setElement_BOOL(A, true, 0, 1));
-    OK(GrB_Matrix_setElement_BOOL(A, true, 1, 0));
+    OK(GrB_Matrix_new (&A, GrB_BOOL, n, n));
+    OK(GrB_Matrix_setElement_BOOL (A, true, 0, 1));
+    OK(GrB_Matrix_setElement_BOOL (A, true, 1, 0));
 
     CFL_matrix_from_base(M, A);
     return GrB_SUCCESS;
@@ -79,9 +79,9 @@ static GrB_Info make_simple_matrix(Matrix **M, int n) {
 // 0  0  .. 0
 static GrB_Info make_simple_matrix_inverted(Matrix **M, int n) {
     GrB_Matrix A;
-    OK(GrB_Matrix_new(&A, GrB_BOOL, n, n));
-    OK(GrB_Matrix_setElement_BOOL(A, true, 0, 0));
-    OK(GrB_Matrix_setElement_BOOL(A, true, 1, 1));
+    OK(GrB_Matrix_new (&A, GrB_BOOL, n, n));
+    OK(GrB_Matrix_setElement_BOOL (A, true, 0, 0));
+    OK(GrB_Matrix_setElement_BOOL (A, true, 1, 1));
 
     CFL_matrix_from_base(M, A);
     return GrB_SUCCESS;
@@ -93,11 +93,11 @@ static GrB_Info make_simple_matrix_inverted(Matrix **M, int n) {
 // 1  1  .. 1
 static GrB_Info make_ones_matrix(Matrix **M, int n) {
     GrB_Matrix A;
-    OK(GrB_Matrix_new(&A, GrB_BOOL, n, n));
+    OK(GrB_Matrix_new (&A, GrB_BOOL, n, n));
 
     for (GrB_Index i = 0; i < n; i++) {
         for (GrB_Index j = 0; j < n; j++) {
-            OK(GrB_Matrix_setElement_BOOL(A, true, i, j));
+            OK(GrB_Matrix_setElement_BOOL (A, true, i, j));
         }
     }
 
@@ -125,7 +125,7 @@ static bool compare_matrices(Matrix *first, Matrix *second) {
         return false;
     }
 
-    OK(GrB_eWiseMult(C->base, GrB_NULL, false, GrB_EQ_BOOL, A->base, B->base, GrB_NULL));
+    OK(GrB_eWiseMult (C->base, GrB_NULL, false, GrB_EQ_BOOL, A->base, B->base, GrB_NULL));
     OK(CFL_matrix_update(C));
 
     bool result = C->nvals == A->nvals;
@@ -191,8 +191,8 @@ static void test_CFL_create_free(void) {
 
     {
         GrB_Matrix A_base = NULL;
-        OK(GrB_Matrix_new(&A_base, GrB_BOOL, 4, 8));
-        OK(GrB_Matrix_setElement_BOOL(A_base, true, 1, 1));
+        OK(GrB_Matrix_new (&A_base, GrB_BOOL, 4, 8));
+        OK(GrB_Matrix_setElement_BOOL (A_base, true, 1, 1));
 
         Matrix *A;
         OK(CFL_matrix_from_base(&A, A_base));
@@ -226,8 +226,8 @@ static void test_CFL_create_free(void) {
 
     {
         GrB_Matrix A_base = NULL;
-        OK(GrB_Matrix_new(&A_base, GrB_BOOL, 4, 8));
-        OK(GrB_Matrix_setElement_BOOL(A_base, true, 1, 1));
+        OK(GrB_Matrix_new (&A_base, GrB_BOOL, 4, 8));
+        OK(GrB_Matrix_setElement_BOOL (A_base, true, 1, 1));
 
         Matrix *A;
         OK(CFL_matrix_from_base_lazy(&A, A_base));
@@ -269,7 +269,7 @@ static void test_CFL_mxm(void) {
         TEST_MSG("matrix_mxm_opt failed for mask=%d", mask);
 
         GrB_Index nvals = 0;
-        OK(GrB_Matrix_nvals(&nvals, C->base));
+        OK(GrB_Matrix_nvals (&nvals, C->base));
         TEST_CHECK(nvals == 2);
         TEST_CHECK(C->nvals == 2);
         TEST_MSG("Unexpected empty result, mask=%d", mask);
@@ -301,7 +301,7 @@ static void test_CFL_wise(void) {
         TEST_MSG("matrix_wise failed for mask=%d", mask);
 
         GrB_Index nvals = 0;
-        OK(GrB_Matrix_nvals(&nvals, A->base));
+        OK(GrB_Matrix_nvals (&nvals, A->base));
         TEST_CHECK(nvals == 2);
         TEST_CHECK(A->nvals == 2);
         TEST_MSG("Unexpected empty result, mask=%d", mask);
@@ -332,7 +332,7 @@ static void test_CFL_rsub(void) {
         TEST_MSG("matrix_rsub failed for mask=%d", mask);
 
         GrB_Index nvals = 0;
-        OK(GrB_Matrix_nvals(&nvals, A->base));
+        OK(GrB_Matrix_nvals (&nvals, A->base));
         TEST_CHECK(nvals == 0);
         TEST_CHECK(A->nvals == 0);
         TEST_MSG("Unexpected non-empty result, mask=%d", mask);
@@ -384,8 +384,8 @@ static void test_CFL_dup(void) {
         OK(CFL_dup(A, B, mask));
 
         GrB_Index nvals_A, nvals_B;
-        OK(GrB_Matrix_nvals(&nvals_A, A->base));
-        OK(GrB_Matrix_nvals(&nvals_B, B->base));
+        OK(GrB_Matrix_nvals (&nvals_A, A->base));
+        OK(GrB_Matrix_nvals (&nvals_B, B->base));
 
         TEST_CHECK(nvals_A == nvals_B);
         TEST_CHECK(A->nvals == B->nvals);
@@ -442,7 +442,7 @@ static void test_CFL_format_from_base_orientation(void) {
     // A row-major base (the GraphBLAS default) keeps format == GrB_ROWMAJOR.
     {
         GrB_Matrix base;
-        OK(GrB_Matrix_new(&base, GrB_BOOL, 5, 5));
+        OK(GrB_Matrix_new (&base, GrB_BOOL, 5, 5));
         Matrix *A;
         OK(CFL_matrix_from_base(&A, base));
         TEST_CHECK(A->format == GrB_ROWMAJOR);
@@ -453,8 +453,8 @@ static void test_CFL_format_from_base_orientation(void) {
     // format was hardcoded to GrB_ROWMAJOR).
     {
         GrB_Matrix base;
-        OK(GrB_Matrix_new(&base, GrB_BOOL, 5, 5));
-        OK(GrB_set(base, GrB_COLMAJOR, GrB_STORAGE_ORIENTATION_HINT));
+        OK(GrB_Matrix_new (&base, GrB_BOOL, 5, 5));
+        OK(GrB_set (base, GrB_COLMAJOR, GrB_STORAGE_ORIENTATION_HINT));
         Matrix *A;
         OK(CFL_matrix_from_base(&A, base));
         TEST_CHECK(A->format == GrB_COLMAJOR);
@@ -919,10 +919,10 @@ static GrB_Info make_lazy_matrix(Matrix **M, GrB_Index base_matrices_count) {
         tmp_n *= 10;
         tmp_n++;
         GrB_Matrix base_matrix;
-        OK(GrB_Matrix_new(&base_matrix, GrB_BOOL, n, n));
+        OK(GrB_Matrix_new (&base_matrix, GrB_BOOL, n, n));
         for (GrB_Index j = 0; j < tmp_n; j++) {
             // i+1 for future testing of sorting matrices
-            OK(GrB_Matrix_setElement_BOOL(base_matrix, true,
+            OK(GrB_Matrix_setElement_BOOL (base_matrix, true,
                                           (i + 1) % base_matrices_count, j));
         }
 
@@ -1069,7 +1069,7 @@ static void test_CFL_lazy_wise(void) {
 static void make_component(Matrix **matrix, GrB_Index offset, GrB_Index count) {
     OK(CFL_matrix_create(matrix, 64, 64));
     for (GrB_Index i = offset; i < offset + count; i++) {
-        OK(GrB_Matrix_setElement_BOOL((*matrix)->base, true, i / 64, i % 64));
+        OK(GrB_Matrix_setElement_BOOL ((*matrix)->base, true, i / 64, i % 64));
     }
     OK(CFL_matrix_update(*matrix));
 }
@@ -1078,8 +1078,8 @@ static void make_lazy_components(Matrix **matrix, const GrB_Index *counts, GrB_I
     OK(CFL_matrix_create_lazy(matrix, 64, 64));
     OK(CFL_matrix_free(&(*matrix)->base_matrices[0]));
     (*matrix)->base_matrices_count = 0;
-    OK(LAGraph_Realloc((void **)&(*matrix)->base_matrices, count, 1,
-                       sizeof(Matrix *), msg));
+    OK(LAGraph_Realloc ((void **)&(*matrix)->base_matrices, count, 1,
+                       sizeof (Matrix *), msg));
     GrB_Index offset = 0;
     for (GrB_Index i = 0; i < count; i++) {
         make_component(&(*matrix)->base_matrices[i], offset, counts[i]);
@@ -1210,7 +1210,7 @@ static void *fail_lazy_realloc(void *p, size_t size) {
 
 static void test_CFL_lazy_growth_failure(void) {
 #if LAGRAPH_SUITESPARSE
-    OK(LG_brutal_setup(msg));
+    OK(LG_brutal_setup (msg));
     Matrix *A, *B;
     OK(CFL_matrix_create_lazy(&A, 64, 64));
     make_component(&B, 0, 1);
@@ -1245,7 +1245,7 @@ static void test_CFL_lazy_growth_failure(void) {
     TEST_CHECK(A->base_matrices_count == 2);
     TEST_CHECK(A->nvals == 1001);
     OK(CFL_matrix_free(&A));
-    OK(LG_brutal_teardown(msg));
+    OK(LG_brutal_teardown (msg));
 #endif
 }
 
@@ -1307,7 +1307,7 @@ static void test_CFL_lazy_dup_grow_shrink(void) {
 // count, no leaked components).
 static void test_CFL_lazy_dup_growth_failure(void) {
 #if LAGRAPH_SUITESPARSE
-    OK(LG_brutal_setup(msg));
+    OK(LG_brutal_setup (msg));
     GrB_Index counts[50];
     for (GrB_Index i = 0; i < 50; i++) counts[i] = 1;
     Matrix *A, *C;
@@ -1338,7 +1338,7 @@ static void test_CFL_lazy_dup_growth_failure(void) {
 
     OK(CFL_matrix_free(&C));
     OK(CFL_matrix_free(&A));
-    OK(LG_brutal_teardown(msg));
+    OK(LG_brutal_teardown (msg));
 #endif
 }
 
@@ -1408,42 +1408,42 @@ static GrB_Info make_block_vector(Matrix **M, GrB_Index n, GrB_Index alpha,
     GrB_Matrix result;
     switch (format) {
     case CELL:
-        OK(GrB_Matrix_new(&result, GrB_BOOL, n, n));
+        OK(GrB_Matrix_new (&result, GrB_BOOL, n, n));
         for (GrB_Index i = 0; i < n; i++) {
             for (GrB_Index j = 0; j < n; j++) {
                 bool value = j == (i % n) || j == ((i + 1) % n) ? true : false;
                 if (!value)
                     continue;
 
-                OK(GrB_Matrix_setElement_BOOL(result, value, i, j));
+                OK(GrB_Matrix_setElement_BOOL (result, value, i, j));
             }
         }
 
         OK(CFL_matrix_from_base(M, result));
         break;
     case VEC_VERT:
-        OK(GrB_Matrix_new(&result, GrB_BOOL, n * alpha, n));
+        OK(GrB_Matrix_new (&result, GrB_BOOL, n * alpha, n));
         for (GrB_Index i = 0; i < n * alpha; i++) {
             for (GrB_Index j = 0; j < n; j++) {
                 bool value = j == (i + 2 % n) || j == ((i + 3) % n) ? true : false;
                 if (!value)
                     continue;
 
-                OK(GrB_Matrix_setElement_BOOL(result, value, i, j));
+                OK(GrB_Matrix_setElement_BOOL (result, value, i, j));
             }
         }
 
         OK(CFL_matrix_from_base(M, result));
         break;
     case VEC_HORIZ:
-        OK(GrB_Matrix_new(&result, GrB_BOOL, n, n * alpha));
+        OK(GrB_Matrix_new (&result, GrB_BOOL, n, n * alpha));
         for (GrB_Index i = 0; i < n; i++) {
             for (GrB_Index j = 0; j < n * alpha; j++) {
                 bool value = j == (i + 5 % n) || j == ((i + 6) % n) ? true : false;
                 if (!value)
                     continue;
 
-                OK(GrB_Matrix_setElement_BOOL(result, value, i, j));
+                OK(GrB_Matrix_setElement_BOOL (result, value, i, j));
                 TEST_MSG("%d %d %d %d %d", value, i, j, n, n * alpha);
             }
         }
@@ -1508,11 +1508,11 @@ static void test_CFL_block_mxm_cells_into_vector(void) {
                         }
                         GrB_Matrix base_A = A->is_lazy ? A->base_matrices[0]->base : A->base;
                         if (!is_empty) {
-                            OK(GrB_Matrix_setElement_BOOL(base_A, true, 0, 1));
+                            OK(GrB_Matrix_setElement_BOOL (base_A, true, 0, 1));
                         }
                         OK(CFL_matrix_create(&B, 3, 3));
-                        OK(GrB_Matrix_setElement_BOOL(B->base, true, 1, 2));
-                        OK(GrB_Matrix_setElement_BOOL(B->base, true, 2, 0));
+                        OK(GrB_Matrix_setElement_BOOL (B->base, true, 1, 2));
+                        OK(GrB_Matrix_setElement_BOOL (B->base, true, 2, 0));
 
                         GrB_Index nrows = format == VEC_VERT ? 9 : 3;
                         GrB_Index ncols = format == VEC_HORIZ ? 9 : 3;
@@ -1521,13 +1521,13 @@ static void test_CFL_block_mxm_cells_into_vector(void) {
                         for (GrB_Index i = 0; i < 3; i++) {
                             GrB_Index row_offset = format == VEC_VERT ? 3 * i : 0;
                             GrB_Index col_offset = format == VEC_HORIZ ? 3 * i : 0;
-                            OK(GrB_Matrix_setElement_BOOL(C->base, true, row_offset, col_offset));
+                            OK(GrB_Matrix_setElement_BOOL (C->base, true, row_offset, col_offset));
                             if (is_accum) {
-                                OK(GrB_Matrix_setElement_BOOL(expected->base, true,
+                                OK(GrB_Matrix_setElement_BOOL (expected->base, true,
                                                               row_offset, col_offset));
                             }
                             if (!is_empty) {
-                                OK(GrB_Matrix_setElement_BOOL(expected->base, true,
+                                OK(GrB_Matrix_setElement_BOOL (expected->base, true,
                                                               row_offset + (is_reverse ? 2 : 0),
                                                               col_offset + (is_reverse ? 1 : 2)));
                             }
@@ -1744,20 +1744,20 @@ static void test_CFL_block_hyper_rotate(void) {
         TEST_CHECK(A->is_both = true);
 
         GrB_Index nrows_A, ncols_A, nrows_B, ncols_B;
-        OK(GrB_Matrix_nrows(&nrows_A, A->base_row));
-        OK(GrB_Matrix_ncols(&ncols_A, A->base_row));
-        OK(GrB_Matrix_nrows(&nrows_B, A->base_col));
-        OK(GrB_Matrix_ncols(&ncols_B, A->base_col));
+        OK(GrB_Matrix_nrows (&nrows_A, A->base_row));
+        OK(GrB_Matrix_ncols (&ncols_A, A->base_row));
+        OK(GrB_Matrix_nrows (&nrows_B, A->base_col));
+        OK(GrB_Matrix_ncols (&ncols_B, A->base_col));
 
         TEST_CHECK(nrows_A == nrows_B);
         TEST_CHECK(ncols_A == ncols_B);
 
         OK(block_matrix_hyper_rotate_i(A, VEC_VERT));
 
-        OK(GrB_Matrix_nrows(&nrows_A, A->base_row));
-        OK(GrB_Matrix_ncols(&ncols_A, A->base_row));
-        OK(GrB_Matrix_nrows(&nrows_B, A->base_col));
-        OK(GrB_Matrix_ncols(&ncols_B, A->base_col));
+        OK(GrB_Matrix_nrows (&nrows_A, A->base_row));
+        OK(GrB_Matrix_ncols (&ncols_A, A->base_row));
+        OK(GrB_Matrix_nrows (&nrows_B, A->base_col));
+        OK(GrB_Matrix_ncols (&ncols_B, A->base_col));
 
         TEST_CHECK(nrows_A == nrows_B);
         TEST_CHECK(ncols_A == ncols_B);
@@ -1780,9 +1780,9 @@ static void test_CFL_block_to_diag(void) {
 
         GrB_Index nvals_before, nvals_after;
 
-        OK(GrB_Matrix_nvals(&nvals_before, A->base));
+        OK(GrB_Matrix_nvals (&nvals_before, A->base));
         OK(block_matrix_to_diag(A, B));
-        OK(GrB_Matrix_nvals(&nvals_after, A->base));
+        OK(GrB_Matrix_nvals (&nvals_after, A->base));
 
         // A didn't change
         TEST_CHECK(nvals_after == nvals_before);

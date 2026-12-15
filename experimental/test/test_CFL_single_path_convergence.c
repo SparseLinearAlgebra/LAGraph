@@ -127,7 +127,7 @@ static bool cyk_derives(
 {
     // dp[span][i][a]: a derives w[i .. i+span)
     static bool dp[MAX_N + 1][MAX_N][MAX_NONTERMS];
-    memset(dp, 0, sizeof (dp));
+    memset (dp, 0, sizeof (dp));
 
     // Base: eps rules hold at every position; terminal rules where the
     // letter matches.
@@ -235,7 +235,7 @@ static void run_random_trial(int trial)
     }
 
     // Random graph: each (terminal, i, j) edge present with p = 0.25
-    memset(adj, 0, sizeof (adj));
+    memset (adj, 0, sizeof (adj));
     for (int t = 0; t < terms; t++) {
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
@@ -246,13 +246,13 @@ static void run_random_trial(int trial)
 
     // Build adjacency matrices
     GrB_Matrix *adj_matrices = NULL;
-    OK(LAGraph_Malloc((void **) &adj_matrices, terms, sizeof (GrB_Matrix), msg));
+    OK(LAGraph_Malloc ((void **) &adj_matrices, terms, sizeof (GrB_Matrix), msg));
     for (int t = 0; t < terms; t++) {
-        OK(GrB_Matrix_new(&adj_matrices[t], GrB_BOOL, n, n));
+        OK(GrB_Matrix_new (&adj_matrices[t], GrB_BOOL, n, n));
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
                 if (adj[t][i][j]) {
-                    OK(GrB_Matrix_setElement_BOOL(adj_matrices[t], true, i, j));
+                    OK(GrB_Matrix_setElement_BOOL (adj_matrices[t], true, i, j));
                 }
             }
         }
@@ -264,8 +264,8 @@ static void run_random_trial(int trial)
     // Algorithm
     GrB_Type path_index_t = NULL;
     GrB_Matrix *outputs = NULL;
-    OK(LAGraph_Calloc((void **) &outputs, nonterms, sizeof (GrB_Matrix), msg));
-    GrB_Info info = LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices,
+    OK(LAGraph_Calloc ((void **) &outputs, nonterms, sizeof (GrB_Matrix), msg));
+    GrB_Info info = LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices,
                                             terms, nonterms, rules, rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info != GrB_SUCCESS) {
@@ -276,14 +276,14 @@ static void run_random_trial(int trial)
     // Compare every (nonterm, i, j) against the oracle
     for (int a = 0; a < nonterms; a++) {
         GrB_Index nnz = 0;
-        OK(GrB_Matrix_nvals(&nnz, outputs[a]));
+        OK(GrB_Matrix_nvals (&nnz, outputs[a]));
         GrB_Index *row = NULL, *col = NULL;
         PathIndex *vals = NULL;
         if (nnz > 0) {
-            OK(LAGraph_Malloc((void **) &row, nnz, sizeof (GrB_Index), msg));
-            OK(LAGraph_Malloc((void **) &col, nnz, sizeof (GrB_Index), msg));
-            OK(LAGraph_Malloc((void **) &vals, nnz, sizeof (PathIndex), msg));
-            OK(GrB_Matrix_extractTuples_UDT(row, col, vals, &nnz, outputs[a]));
+            OK(LAGraph_Malloc ((void **) &row, nnz, sizeof (GrB_Index), msg));
+            OK(LAGraph_Malloc ((void **) &col, nnz, sizeof (GrB_Index), msg));
+            OK(LAGraph_Malloc ((void **) &vals, nnz, sizeof (PathIndex), msg));
+            OK(GrB_Matrix_extractTuples_UDT (row, col, vals, &nnz, outputs[a]));
         }
         for (GrB_Index e = 0; e < nnz; e++) {
             int i = (int) row[e], j = (int) col[e];
@@ -322,9 +322,9 @@ static void run_random_trial(int trial)
                 }
             }
         }
-        LAGraph_Free((void **) &row, NULL);
-        LAGraph_Free((void **) &col, NULL);
-        LAGraph_Free((void **) &vals, NULL);
+        LAGraph_Free ((void **) &row, NULL);
+        LAGraph_Free ((void **) &col, NULL);
+        LAGraph_Free ((void **) &vals, NULL);
     }
 
     // End-to-end: extract paths for the start nonterminal (0) and verify
@@ -336,7 +336,7 @@ static void run_random_trial(int trial)
             }
             GrB_Index start = i, end = j;
             PathArray paths = {NULL, 0, 0};
-            info = LAGraph_CFL_extract_single_path(&paths, &start, &end, 0,
+            info = LAGraph_CFL_extract_single_path (&paths, &start, &end, 0,
                                                    adj_matrices, outputs, terms,
                                                    nonterms, rules, rules_count,
                                                    msg);
@@ -370,23 +370,23 @@ static void run_random_trial(int trial)
                         TEST_MSG("trial %d: extracted word for (%d,%d) is not "
                                  "derivable from nonterminal 0", trial, i, j);
                     }
-                    LAGraph_Free((void **) &p.edges, NULL);
+                    LAGraph_Free ((void **) &p.edges, NULL);
                 }
-                LAGraph_Free((void **) &paths.paths, NULL);
+                LAGraph_Free ((void **) &paths.paths, NULL);
             }
         }
     }
 
 cleanup:
     for (int a = 0; a < nonterms; a++) {
-        GrB_free(&outputs[a]);
+        GrB_free (&outputs[a]);
     }
-    LAGraph_Free((void **) &outputs, NULL);
-    GrB_free(&path_index_t);
+    LAGraph_Free ((void **) &outputs, NULL);
+    GrB_free (&path_index_t);
     for (int t = 0; t < terms; t++) {
-        GrB_free(&adj_matrices[t]);
+        GrB_free (&adj_matrices[t]);
     }
-    LAGraph_Free((void **) &adj_matrices, NULL);
+    LAGraph_Free ((void **) &adj_matrices, NULL);
 }
 
 //------------------------------------------------------------------------------
@@ -438,24 +438,24 @@ void test_convergence_nasty(void)
     const int nonterms = grammar->nonterms_count;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
 
     GrB_Type path_index_t = NULL;
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, nonterms, msg));
-    GrB_Info info = LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices,
+    OK(LG_CFL_init_outputs (&outputs, nonterms, msg));
+    GrB_Info info = LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices,
                                             grammar->terms_count, nonterms,
                                             grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS) {
         // X has exactly two entries: (0,9) and (1,10), both at height 5
         GrB_Index nnz = 0;
-        OK(GrB_Matrix_nvals(&nnz, outputs[0]));
+        OK(GrB_Matrix_nvals (&nnz, outputs[0]));
         TEST_CHECK(nnz == 2);
         if (nnz == 2) {
             GrB_Index row[2], col[2];
             PathIndex vals[2];
-            OK(GrB_Matrix_extractTuples_UDT(row, col, vals, &nnz, outputs[0]));
+            OK(GrB_Matrix_extractTuples_UDT (row, col, vals, &nnz, outputs[0]));
             for (int e = 0; e < 2; e++) {
                 TEST_CHECK(vals[e].height == 5);
                 if (vals[e].height != 5) {
@@ -470,9 +470,9 @@ void test_convergence_nasty(void)
         TEST_MSG("nasty: single_path failed: %s", msg);
     }
 
-    GrB_free(&path_index_t);
-    LG_CFL_free_outputs(outputs, nonterms);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    GrB_free (&path_index_t);
+    LG_CFL_free_outputs (outputs, nonterms);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -499,23 +499,23 @@ void test_convergence_two_terminal_rules(void)
     const int nonterms = grammar->nonterms_count;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
 
     GrB_Type path_index_t = NULL;
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, nonterms, msg));
-    GrB_Info info = LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices,
+    OK(LG_CFL_init_outputs (&outputs, nonterms, msg));
+    GrB_Info info = LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices,
                                             grammar->terms_count, nonterms,
                                             grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS) {
         GrB_Index nnz = 0;
-        OK(GrB_Matrix_nvals(&nnz, outputs[0]));
+        OK(GrB_Matrix_nvals (&nnz, outputs[0]));
         TEST_CHECK(nnz == 2);
         if (nnz == 2) {
             GrB_Index row[2], col[2];
             PathIndex vals[2];
-            OK(GrB_Matrix_extractTuples_UDT(row, col, vals, &nnz, outputs[0]));
+            OK(GrB_Matrix_extractTuples_UDT (row, col, vals, &nnz, outputs[0]));
             for (int e = 0; e < 2; e++) {
                 // every entry must be a real height-1 path, never the bottom
                 TEST_CHECK(vals[e].height == 1);
@@ -532,9 +532,9 @@ void test_convergence_two_terminal_rules(void)
         TEST_MSG("two_terminal_rules: single_path failed: %s", msg);
     }
 
-    GrB_free(&path_index_t);
-    LG_CFL_free_outputs(outputs, nonterms);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    GrB_free (&path_index_t);
+    LG_CFL_free_outputs (outputs, nonterms);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -562,24 +562,24 @@ void test_convergence_three_terminal_rules(void)
     const int nonterms = grammar->nonterms_count;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
 
     GrB_Type path_index_t = NULL;
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, nonterms, msg));
-    GrB_Info info = LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices,
+    OK(LG_CFL_init_outputs (&outputs, nonterms, msg));
+    GrB_Info info = LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices,
                                             grammar->terms_count, nonterms,
                                             grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS) {
         // A: exactly three height-1 entries
         GrB_Index nnz = 0;
-        OK(GrB_Matrix_nvals(&nnz, outputs[0]));
+        OK(GrB_Matrix_nvals (&nnz, outputs[0]));
         TEST_CHECK(nnz == 3);
         if (nnz == 3) {
             GrB_Index row[3], col[3];
             PathIndex vals[3];
-            OK(GrB_Matrix_extractTuples_UDT(row, col, vals, &nnz, outputs[0]));
+            OK(GrB_Matrix_extractTuples_UDT (row, col, vals, &nnz, outputs[0]));
             for (int e = 0; e < 3; e++) {
                 TEST_CHECK(vals[e].height == 1);
                 if (vals[e].height != 1) {
@@ -591,12 +591,12 @@ void test_convergence_three_terminal_rules(void)
         }
         // S: exactly one entry, (0,2) at height 2
         nnz = 0;
-        OK(GrB_Matrix_nvals(&nnz, outputs[1]));
+        OK(GrB_Matrix_nvals (&nnz, outputs[1]));
         TEST_CHECK(nnz == 1);
         if (nnz == 1) {
             GrB_Index row[1], col[1];
             PathIndex vals[1];
-            OK(GrB_Matrix_extractTuples_UDT(row, col, vals, &nnz, outputs[1]));
+            OK(GrB_Matrix_extractTuples_UDT (row, col, vals, &nnz, outputs[1]));
             TEST_CHECK(row[0] == 0 && col[0] == 2 && vals[0].height == 2);
             if (!(row[0] == 0 && col[0] == 2 && vals[0].height == 2)) {
                 TEST_MSG("three_terminal_rules: S(%ld,%ld) height %d, "
@@ -609,9 +609,9 @@ void test_convergence_three_terminal_rules(void)
         TEST_MSG("three_terminal_rules: single_path failed: %s", msg);
     }
 
-    GrB_free(&path_index_t);
-    LG_CFL_free_outputs(outputs, nonterms);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    GrB_free (&path_index_t);
+    LG_CFL_free_outputs (outputs, nonterms);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }

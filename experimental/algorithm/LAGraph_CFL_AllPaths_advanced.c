@@ -56,28 +56,28 @@
 { \
     if (outputs_reachability != NULL) { \
         for (GrB_Index i = 0; i < symbols_amount; i++) { \
-            GrB_free(&outputs_reachability[i]); \
+            GrB_free (&outputs_reachability[i]); \
         } \
     } \
-    LAGraph_Free((void**)&outputs_reachability, NULL); \
-    LAGraph_Free((void**)&reachability_matrices, NULL); \
-    LAGraph_Free((void **)&all_paths_matrices, NULL); \
-    GrB_free(&false_scalar); \
-    GrB_free(&identity_matrix); \
-    GrB_free(&v_diag); \
-    LAGraph_Free((void **)&t_empty_flags, NULL); \
-    LAGraph_Free((void **)&eps_rules, NULL); \
-    LAGraph_Free((void **)&term_rules, NULL); \
-    LAGraph_Free((void **)&bin_rules, NULL); \
-    LAGraph_Free((void **)&new_rules, NULL); \
-    GrB_free(&AllPaths_semiring); \
-    GrB_free(&AllPaths_monoid); \
-    GrB_free(&bottom_scalar); \
-    GrB_free(&IAllPaths_mult); \
-    GrB_free(&AllPaths_set); \
-    GrB_free(&AllPaths_mult); \
-    GrB_free(&AllPaths_add); \
-    GrB_free(&Theta); \
+    LAGraph_Free ((void**)&outputs_reachability, NULL); \
+    LAGraph_Free ((void**)&reachability_matrices, NULL); \
+    LAGraph_Free ((void **)&all_paths_matrices, NULL); \
+    GrB_free (&false_scalar); \
+    GrB_free (&identity_matrix); \
+    GrB_free (&v_diag); \
+    LAGraph_Free ((void **)&t_empty_flags, NULL); \
+    LAGraph_Free ((void **)&eps_rules, NULL); \
+    LAGraph_Free ((void **)&term_rules, NULL); \
+    LAGraph_Free ((void **)&bin_rules, NULL); \
+    LAGraph_Free ((void **)&new_rules, NULL); \
+    GrB_free (&AllPaths_semiring); \
+    GrB_free (&AllPaths_monoid); \
+    GrB_free (&bottom_scalar); \
+    GrB_free (&IAllPaths_mult); \
+    GrB_free (&AllPaths_set); \
+    GrB_free (&AllPaths_mult); \
+    GrB_free (&AllPaths_add); \
+    GrB_free (&Theta); \
 }
 
 #include "LAGraph_CFL_AllPaths_common.h"
@@ -142,62 +142,62 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     GrB_Scalar Theta = NULL;
     GrB_Scalar bottom_scalar = NULL;
 
-    GrB_free(all_paths_ptr_t);
-    GRB_TRY(GxB_Type_new(all_paths_ptr_t, sizeof(AllPathsElem), "AllPathsElem",
+    GrB_free (all_paths_ptr_t);
+    GRB_TRY (GxB_Type_new (all_paths_ptr_t, sizeof (AllPathsElem), "AllPathsElem",
     "typedef struct{GrB_Index n;union{GrB_Index single_elem;GrB_Index* middle;}data;}AllPathsElem;"));
     AllPaths_type = *all_paths_ptr_t;
 
-    GRB_TRY(GrB_Scalar_new(&Theta, GrB_BOOL));
-    GRB_TRY(GrB_Scalar_setElement_BOOL(Theta, false));
+    GRB_TRY (GrB_Scalar_new (&Theta, GrB_BOOL));
+    GRB_TRY (GrB_Scalar_setElement_BOOL (Theta, false));
 
     AllPathsElem bottom = { 0 };
-    GRB_TRY(GrB_Scalar_new(&bottom_scalar, AllPaths_type));
-    GRB_TRY(GrB_Scalar_setElement_UDT(bottom_scalar, (void*)(&bottom)));
+    GRB_TRY (GrB_Scalar_new (&bottom_scalar, AllPaths_type));
+    GRB_TRY (GrB_Scalar_setElement_UDT (bottom_scalar, (void*)(&bottom)));
 
-    GRB_TRY(GrB_BinaryOp_new(&AllPaths_add, (void*)add_all_paths, AllPaths_type, AllPaths_type, AllPaths_type));
-    GRB_TRY(GrB_Monoid_new_UDT(&AllPaths_monoid, AllPaths_add, (void*)(&bottom)));
+    GRB_TRY (GrB_BinaryOp_new (&AllPaths_add, (void*)add_all_paths, AllPaths_type, AllPaths_type, AllPaths_type));
+    GRB_TRY (GrB_Monoid_new_UDT (&AllPaths_monoid, AllPaths_add, (void*)(&bottom)));
 
-    GRB_TRY(GxB_IndexBinaryOp_new(&IAllPaths_mult, (void*)mult_all_paths_post, AllPaths_type,
+    GRB_TRY (GxB_IndexBinaryOp_new (&IAllPaths_mult, (void*)mult_all_paths_post, AllPaths_type,
                                   GrB_BOOL, GrB_BOOL, GrB_BOOL, "mult_all_paths_post", MULT_ALL_PATHS_POST_DEFN));
 
-    GRB_TRY(GxB_BinaryOp_new_IndexOp(&AllPaths_mult, IAllPaths_mult, Theta));
-    GRB_TRY(GrB_Semiring_new(&AllPaths_semiring, AllPaths_monoid, AllPaths_mult));
-    GRB_TRY(GrB_BinaryOp_new(&AllPaths_set, (void*)set_all_paths, AllPaths_type, AllPaths_type, GrB_BOOL));
+    GRB_TRY (GxB_BinaryOp_new_IndexOp (&AllPaths_mult, IAllPaths_mult, Theta));
+    GRB_TRY (GrB_Semiring_new (&AllPaths_semiring, AllPaths_monoid, AllPaths_mult));
+    GRB_TRY (GrB_BinaryOp_new (&AllPaths_set, (void*)set_all_paths, AllPaths_type, AllPaths_type, GrB_BOOL));
 
-    LG_ASSERT_MSG(symbols_amount > 0, GrB_INVALID_VALUE,
+    LG_ASSERT_MSG (symbols_amount > 0, GrB_INVALID_VALUE,
                   "The number of symbols must be greater than zero.");
-    LG_ASSERT_MSG(rules_count > 0, GrB_INVALID_VALUE,
+    LG_ASSERT_MSG (rules_count > 0, GrB_INVALID_VALUE,
                   "The number of rules must be greater than zero.");
-    LG_ASSERT_MSG(outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
+    LG_ASSERT_MSG (outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
     LG_CLEAR_MSG;
 
-    LG_TRY(LAGraph_Calloc((void**)&outputs_reachability, symbols_amount, sizeof(GrB_Matrix), msg));
-    LG_TRY(LAGraph_CFL_reachability_adv(outputs_reachability, adj_matrices, symbols_amount, rules, rules_count, optimizations, msg));
+    LG_TRY (LAGraph_Calloc ((void**)&outputs_reachability, symbols_amount, sizeof (GrB_Matrix), msg));
+    LG_TRY (LAGraph_CFL_reachability_adv (outputs_reachability, adj_matrices, symbols_amount, rules, rules_count, optimizations, msg));
 
     int32_t format;
-    GRB_TRY(GrB_get(adj_matrices[0], &format, GrB_STORAGE_ORIENTATION_HINT));
+    GRB_TRY (GrB_get (adj_matrices[0], &format, GrB_STORAGE_ORIENTATION_HINT));
 
-    LG_TRY(LAGraph_Calloc((void**)&reachability_matrices, symbols_amount, sizeof(GrB_Matrix), msg));
+    LG_TRY (LAGraph_Calloc ((void**)&reachability_matrices, symbols_amount, sizeof (GrB_Matrix), msg));
     for (GrB_Index i = 0; i < symbols_amount; i++) {
         reachability_matrices[i] = outputs_reachability[i] != NULL ? outputs_reachability[i] : adj_matrices[i];
         if (outputs_reachability[i] != NULL) {
-            GRB_TRY(GrB_set(outputs_reachability[i], format,
+            GRB_TRY (GrB_set (outputs_reachability[i], format,
                             GrB_STORAGE_ORIENTATION_HINT));
         }
     }
 
-    LG_TRY(LAGraph_CFL_EWCNF_explode_rules(rules, rules_count, &new_rules, &new_rules_count, msg));
+    LG_TRY (LAGraph_CFL_EWCNF_explode_rules (rules, rules_count, &new_rules, &new_rules_count, msg));
 
-    LG_TRY(LAGraph_Calloc((void**)&all_paths_matrices, symbols_amount, sizeof(GrB_Matrix), msg));
-    GRB_TRY(GrB_Scalar_new(&false_scalar, GrB_BOOL));
-    GRB_TRY(GrB_Scalar_setElement_BOOL(false_scalar, false));
-    LG_TRY(LAGraph_Calloc((void**)&t_empty_flags, symbols_amount, sizeof(bool), msg));
+    LG_TRY (LAGraph_Calloc ((void**)&all_paths_matrices, symbols_amount, sizeof (GrB_Matrix), msg));
+    GRB_TRY (GrB_Scalar_new (&false_scalar, GrB_BOOL));
+    GRB_TRY (GrB_Scalar_setElement_BOOL (false_scalar, false));
+    LG_TRY (LAGraph_Calloc ((void**)&t_empty_flags, symbols_amount, sizeof (bool), msg));
 
     GrB_Index n;
     bool found_n = false;
     for (GrB_Index i = 0; i < symbols_amount; i++) {
         if (adj_matrices[i] != NULL) {
-            GRB_TRY(GrB_Matrix_ncols(&n, adj_matrices[i]));
+            GRB_TRY (GrB_Matrix_ncols (&n, adj_matrices[i]));
             found_n = true;
             break;
         }
@@ -205,13 +205,13 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     if (!found_n) { n = 0; }
 
     for (GrB_Index i = 0; i < symbols_amount; i++) {
-        GRB_TRY(GrB_Matrix_new(&all_paths_matrices[i], AllPaths_type, n, n));
+        GRB_TRY (GrB_Matrix_new (&all_paths_matrices[i], AllPaths_type, n, n));
         t_empty_flags[i] = true;
     }
 
-    LG_TRY(LAGraph_Calloc((void**)&eps_rules, new_rules_count, sizeof(GrB_Index), msg));
-    LG_TRY(LAGraph_Calloc((void**)&term_rules, new_rules_count, sizeof(GrB_Index), msg));
-    LG_TRY(LAGraph_Calloc((void**)&bin_rules, new_rules_count, sizeof(GrB_Index), msg));
+    LG_TRY (LAGraph_Calloc ((void**)&eps_rules, new_rules_count, sizeof (GrB_Index), msg));
+    LG_TRY (LAGraph_Calloc ((void**)&term_rules, new_rules_count, sizeof (GrB_Index), msg));
+    LG_TRY (LAGraph_Calloc ((void**)&bin_rules, new_rules_count, sizeof (GrB_Index), msg));
 
     CFL_CLASSIFY_RULES(new_rules, new_rules_count, eps_rules, eps_rules_count,
                        term_rules, term_rules_count, bin_rules, bin_rules_count);
@@ -221,7 +221,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
         if (adj_matrices[term_rule.prod_A] == NULL) continue;
 
         GrB_Index adj_matrix_nnz = 0;
-        GRB_TRY(GrB_Matrix_nvals(&adj_matrix_nnz, adj_matrices[term_rule.prod_A]));
+        GRB_TRY (GrB_Matrix_nvals (&adj_matrix_nnz, adj_matrices[term_rule.prod_A]));
         if (adj_matrix_nnz == 0) continue;
 
         // Accumulate with add once all_paths_matrices is non-empty: the
@@ -230,7 +230,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
         // entry but this rule's edge does not exist it would otherwise
         // overwrite the existing entry (see CFL_reachability_core).
         GrB_BinaryOp acc_op = t_empty_flags[term_rule.nonterm] ? GrB_NULL : AllPaths_add;
-        GxB_eWiseUnion(
+        GxB_eWiseUnion (
             all_paths_matrices[term_rule.nonterm], GrB_NULL, acc_op, AllPaths_set,
             all_paths_matrices[term_rule.nonterm], bottom_scalar, adj_matrices[term_rule.prod_A], false_scalar, GrB_NULL
         );
@@ -238,25 +238,25 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     }
 
     if (eps_rules_count > 0) {
-        GRB_TRY(GrB_Vector_new(&v_diag, GrB_BOOL, n));
-        GRB_TRY(GrB_Vector_assign_BOOL(v_diag, GrB_NULL, GrB_NULL, true, GrB_ALL, n, NULL));
-        GRB_TRY(GrB_Matrix_diag(&identity_matrix, v_diag, 0));
-        GRB_TRY(GrB_free(&v_diag));
+        GRB_TRY (GrB_Vector_new (&v_diag, GrB_BOOL, n));
+        GRB_TRY (GrB_Vector_assign_BOOL (v_diag, GrB_NULL, GrB_NULL, true, GrB_ALL, n, NULL));
+        GRB_TRY (GrB_Matrix_diag (&identity_matrix, v_diag, 0));
+        GRB_TRY (GrB_free (&v_diag));
 
         for (GrB_Index i = 0; i < eps_rules_count; i++) {
             LAGraph_rule_EWCNF eps_rule = new_rules[eps_rules[i]];
-            GxB_eWiseUnion(
+            GxB_eWiseUnion (
                 all_paths_matrices[eps_rule.nonterm], GrB_NULL, GrB_NULL, AllPaths_set,
                 all_paths_matrices[eps_rule.nonterm], bottom_scalar, identity_matrix, false_scalar, GrB_NULL
             );
             t_empty_flags[eps_rule.nonterm] = false;
         }
-        GrB_free(&identity_matrix);
+        GrB_free (&identity_matrix);
     }
 
     for (GrB_Index i = 0; i < symbols_amount; i++) {
         GrB_Index temp_nvals = 0;
-        GRB_TRY(GrB_Matrix_nvals(&temp_nvals, reachability_matrices[i]));
+        GRB_TRY (GrB_Matrix_nvals (&temp_nvals, reachability_matrices[i]));
         if (temp_nvals != 0) {
             t_empty_flags[i] = false;
         }
@@ -275,7 +275,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
         if (t_empty_flags[bin_rule.prod_A] || t_empty_flags[bin_rule.prod_B]) continue;
 
         GrB_BinaryOp acc_op = t_empty_flags[bin_rule.nonterm] ? GrB_NULL : AllPaths_add;
-        GRB_TRY(GrB_mxm(
+        GRB_TRY (GrB_mxm (
             all_paths_matrices[bin_rule.nonterm], GrB_NULL, acc_op,
             AllPaths_semiring, reachability_matrices[bin_rule.prod_A],
             reachability_matrices[bin_rule.prod_B],
@@ -285,7 +285,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
 
     for (GrB_Index i = 0; i < symbols_amount; i++) {
         outputs[i] = all_paths_matrices[i];
-        GrB_Matrix_wait(outputs[i], GrB_MATERIALIZE);
+        GrB_Matrix_wait (outputs[i], GrB_MATERIALIZE);
     }
 
     LG_FREE_WORK;
@@ -306,9 +306,9 @@ GrB_Info LAGraph_CFL_AllPaths_advanced_free_outputs(GrB_Matrix* outputs, GrB_Ind
             free_AllPaths_matrix(&outputs[i]);
             outputs[i] = NULL;
         }
-        LAGraph_Free((void**)&outputs, NULL);
+        LAGraph_Free ((void**)&outputs, NULL);
     }
-    GrB_free(all_paths_ptr_t);
+    GrB_free (all_paths_ptr_t);
     return GrB_SUCCESS;
 #endif
 }

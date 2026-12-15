@@ -25,17 +25,17 @@
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \
         CFL_matrix_free(&iden);                                                          \
-        GrB_free(&identity_matrix);                                                      \
-        GrB_free(&v_diag);                                                               \
-        GrB_free(&new_adj_matrix);                                                       \
-        LAGraph_Free((void **)&to_new_symbols_map, NULL);                                \
-        LAGraph_Free((void **)&new_rules, NULL);                                         \
-        LAGraph_Free((void **)&used_symbols, NULL);                                      \
-        LAGraph_Free((void **)&nonterm_symbols, NULL);                                   \
-        LAGraph_Free((void **)&active_symbols, NULL);                                    \
-        LAGraph_Free((void **)&eps_rules, NULL);                                         \
-        LAGraph_Free((void **)&term_rules, NULL);                                        \
-        LAGraph_Free((void **)&bin_rules, NULL);                                         \
+        GrB_free (&identity_matrix);                                                      \
+        GrB_free (&v_diag);                                                               \
+        GrB_free (&new_adj_matrix);                                                       \
+        LAGraph_Free ((void **)&to_new_symbols_map, NULL);                                \
+        LAGraph_Free ((void **)&new_rules, NULL);                                         \
+        LAGraph_Free ((void **)&used_symbols, NULL);                                      \
+        LAGraph_Free ((void **)&nonterm_symbols, NULL);                                   \
+        LAGraph_Free ((void **)&active_symbols, NULL);                                    \
+        LAGraph_Free ((void **)&eps_rules, NULL);                                         \
+        LAGraph_Free ((void **)&term_rules, NULL);                                        \
+        LAGraph_Free ((void **)&bin_rules, NULL);                                         \
         for (GrB_Index i = 0; i < new_symbols_amount; i++) {                                \
             if (temp_matrices != NULL)                                                  \
                 CFL_matrix_free(&temp_matrices[i]);                                      \
@@ -44,15 +44,15 @@
             if (matrices != NULL)                                                       \
                 CFL_matrix_free(&matrices[i]);                                           \
             if (new_adj_matrices != NULL && new_adj_matrices != adj_matrices) {         \
-                GrB_free(&new_adj_matrices[i]);                                          \
+                GrB_free (&new_adj_matrices[i]);                                          \
             }                                                                            \
         }                                                                                \
         if (new_adj_matrices != adj_matrices) {                                          \
-            LAGraph_Free((void **)&new_adj_matrices, NULL);                              \
+            LAGraph_Free ((void **)&new_adj_matrices, NULL);                              \
         }                                                                                \
-        LAGraph_Free((void **)&delta_matrices, NULL);                                    \
-        LAGraph_Free((void **)&matrices, NULL);                                          \
-        LAGraph_Free((void **)&temp_matrices, NULL);                                     \
+        LAGraph_Free ((void **)&delta_matrices, NULL);                                    \
+        LAGraph_Free ((void **)&matrices, NULL);                                          \
+        LAGraph_Free ((void **)&temp_matrices, NULL);                                     \
     }
 
 #define LG_FREE_ALL                                                                      \
@@ -60,7 +60,7 @@
         LG_FREE_WORK;                                                                    \
         if (outputs_initialized) {                                                       \
             for (GrB_Index k = 0; k < symbols_amount; k++) {                                \
-                GrB_free(&outputs[k]);                                                   \
+                GrB_free (&outputs[k]);                                                   \
             }                                                                            \
         }                                                                                \
     }
@@ -79,8 +79,8 @@
     {                                                                                    \
         GrB_Info LG_GrB_Info = GrB_method;                                               \
         if (LG_GrB_Info < GrB_SUCCESS) {                                                 \
-            ADD_TO_MSG(msg_len, " (iteration %" PRIu64 ", i %" PRIu64 ")", iteration, i);                \
-            GRB_CATCH(LG_GrB_Info);                                                      \
+            ADD_TO_MSG (msg_len, " (iteration %" PRIu64 ", i %" PRIu64 ")", iteration, i);                \
+            GRB_CATCH (LG_GrB_Info);                                                      \
         }                                                                                \
     }
 
@@ -155,13 +155,13 @@ GrB_Info LAGraph_CFL_reachability_adv(
     LG_CLEAR_MSG;
     size_t msg_len = 0; // For error formatting
 
-    GRB_TRY(LAGraph_Calloc((void **)&delta_matrices, symbols_amount, sizeof(CFL_Matrix *),
+    GRB_TRY (LAGraph_Calloc ((void **)&delta_matrices, symbols_amount, sizeof (CFL_Matrix *),
                        msg));
-    GRB_TRY(LAGraph_Calloc((void **)&matrices, symbols_amount, sizeof(CFL_Matrix *), msg));
-    GRB_TRY(LAGraph_Calloc((void **)&temp_matrices, symbols_amount, sizeof(CFL_Matrix *),
+    GRB_TRY (LAGraph_Calloc ((void **)&matrices, symbols_amount, sizeof (CFL_Matrix *), msg));
+    GRB_TRY (LAGraph_Calloc ((void **)&temp_matrices, symbols_amount, sizeof (CFL_Matrix *),
                        msg));
 
-    LG_ASSERT_MSG(outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
+    LG_ASSERT_MSG (outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
 
     for (GrB_Index i = 0; i < symbols_amount; i++) {
         outputs[i] = NULL;
@@ -171,19 +171,19 @@ GrB_Info LAGraph_CFL_reachability_adv(
     // Validate the graph and the EWCNF grammar through the shared strong
     // validators. check_adj_matrices also derives the vertex count n.
     GrB_Index n;
-    LG_TRY(LAGraph_CFL_check_adj_matrices(adj_matrices, symbols_amount, &n, msg));
-    LG_TRY(LAGraph_CFL_check_grammar_input_ewcnf(symbols_amount, rules, rules_count, msg));
+    LG_TRY (LAGraph_CFL_check_adj_matrices (adj_matrices, symbols_amount, &n, msg));
+    LG_TRY (LAGraph_CFL_check_grammar_input_ewcnf (symbols_amount, rules, rules_count, msg));
 
-    GRB_TRY(LAGraph_CFL_EWCNF_get_new_symbols_map(rules, rules_count, symbols_amount, &to_new_symbols_map,
+    GRB_TRY (LAGraph_CFL_EWCNF_get_new_symbols_map (rules, rules_count, symbols_amount, &to_new_symbols_map,
                             &new_symbols_amount, msg, optimizations));
-    GRB_TRY(LAGraph_CFL_EWCNF_get_new_adj_matrices(adj_matrices, to_new_symbols_map, new_symbols_amount,
+    GRB_TRY (LAGraph_CFL_EWCNF_get_new_adj_matrices (adj_matrices, to_new_symbols_map, new_symbols_amount,
                              &new_adj_matrices, msg, optimizations));
-    GRB_TRY(LAGraph_CFL_EWCNF_get_new_rules(rules, rules_count, to_new_symbols_map, new_symbols_amount,
+    GRB_TRY (LAGraph_CFL_EWCNF_get_new_rules (rules, rules_count, to_new_symbols_map, new_symbols_amount,
                       &new_rules, &new_rules_count, msg, optimizations));
 
-    GRB_TRY(LAGraph_Calloc((void **)&eps_rules, new_rules_count, sizeof(GrB_Index), msg));
-    GRB_TRY(LAGraph_Calloc((void **)&term_rules, new_rules_count, sizeof(GrB_Index), msg));
-    GRB_TRY(LAGraph_Calloc((void **)&bin_rules, new_rules_count, sizeof(GrB_Index), msg));
+    GRB_TRY (LAGraph_Calloc ((void **)&eps_rules, new_rules_count, sizeof (GrB_Index), msg));
+    GRB_TRY (LAGraph_Calloc ((void **)&term_rules, new_rules_count, sizeof (GrB_Index), msg));
+    GRB_TRY (LAGraph_Calloc ((void **)&bin_rules, new_rules_count, sizeof (GrB_Index), msg));
 
     // Process rules
     CFL_CLASSIFY_RULES(new_rules, new_rules_count, eps_rules, eps_rules_count,
@@ -191,10 +191,10 @@ GrB_Info LAGraph_CFL_reachability_adv(
 
     // Collect symbols used by rules. An unused symbol is never read or written
     // by the algorithm, so its output is just a copy of its adjacency matrix.
-    GRB_TRY(LAGraph_Calloc((void **)&used_symbols, new_symbols_amount, sizeof(bool), msg));
-    GRB_TRY(LAGraph_Calloc((void **)&active_symbols, new_symbols_amount, sizeof(GrB_Index),
+    GRB_TRY (LAGraph_Calloc ((void **)&used_symbols, new_symbols_amount, sizeof (bool), msg));
+    GRB_TRY (LAGraph_Calloc ((void **)&active_symbols, new_symbols_amount, sizeof (GrB_Index),
                        msg));
-    GRB_TRY(LAGraph_Calloc((void **)&nonterm_symbols, new_symbols_amount, sizeof(bool),
+    GRB_TRY (LAGraph_Calloc ((void **)&nonterm_symbols, new_symbols_amount, sizeof (bool),
                        msg));
 
     for (GrB_Index i = 0; i < new_rules_count; i++) {
@@ -216,21 +216,21 @@ GrB_Info LAGraph_CFL_reachability_adv(
     for (GrB_Index k = 0; k < active_symbols_count; k++) {
         GrB_Index i = active_symbols[k];
         GrB_Index nrows;
-        GRB_TRY(GrB_Matrix_nrows(&nrows, new_adj_matrices[i]));
+        GRB_TRY (GrB_Matrix_nrows (&nrows, new_adj_matrices[i]));
         GrB_Index ncols;
-        GRB_TRY(GrB_Matrix_ncols(&ncols, new_adj_matrices[i]));
+        GRB_TRY (GrB_Matrix_ncols (&ncols, new_adj_matrices[i]));
 
-        GRB_TRY(GrB_Matrix_dup(&new_adj_matrix, new_adj_matrices[i]));
-        GRB_TRY(CFL_matrix_from_base(&delta_matrices[i], new_adj_matrix));
+        GRB_TRY (GrB_Matrix_dup (&new_adj_matrix, new_adj_matrices[i]));
+        GRB_TRY (CFL_matrix_from_base(&delta_matrices[i], new_adj_matrix));
         new_adj_matrix = NULL; // Ownership transferred to delta_matrices[i].
 
         if (optimizations & LAGRAPH_CFL_OPT_LAZY) {
-            GRB_TRY(CFL_matrix_create_lazy(&matrices[i], nrows, ncols));
+            GRB_TRY (CFL_matrix_create_lazy(&matrices[i], nrows, ncols));
         } else {
-            GRB_TRY(CFL_matrix_create(&matrices[i], nrows, ncols));
+            GRB_TRY (CFL_matrix_create(&matrices[i], nrows, ncols));
         }
 
-        GRB_TRY(CFL_matrix_create(&temp_matrices[i], nrows, ncols));
+        GRB_TRY (CFL_matrix_create(&temp_matrices[i], nrows, ncols));
     }
 
     // Rule [Variable -> term]
@@ -239,14 +239,14 @@ GrB_Info LAGraph_CFL_reachability_adv(
         CFL_Matrix *nonterm_matrix = delta_matrices[term_rule.nonterm];
         CFL_Matrix *term_matrix = delta_matrices[term_rule.prod_A];
 
-        GRB_TRY(CFL_wise(nonterm_matrix, nonterm_matrix, term_matrix, true, optimizations));
+        GRB_TRY (CFL_wise(nonterm_matrix, nonterm_matrix, term_matrix, true, optimizations));
     }
 
-    GRB_TRY(GrB_Vector_new(&v_diag, GrB_BOOL, n));
-    GRB_TRY(GrB_Vector_assign_BOOL(v_diag, GrB_NULL, GrB_NULL, true, GrB_ALL, n, NULL));
-    GRB_TRY(GrB_Matrix_diag(&identity_matrix, v_diag, 0));
-    GRB_TRY(GrB_Vector_free(&v_diag));
-    GRB_TRY(CFL_matrix_from_base(&iden, identity_matrix));
+    GRB_TRY (GrB_Vector_new (&v_diag, GrB_BOOL, n));
+    GRB_TRY (GrB_Vector_assign_BOOL (v_diag, GrB_NULL, GrB_NULL, true, GrB_ALL, n, NULL));
+    GRB_TRY (GrB_Matrix_diag (&identity_matrix, v_diag, 0));
+    GRB_TRY (GrB_Vector_free (&v_diag));
+    GRB_TRY (CFL_matrix_from_base(&iden, identity_matrix));
     identity_matrix = NULL; // Ownership transferred to iden.
 
     // Rule [Variable -> eps]
@@ -254,7 +254,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
         LAGraph_rule_EWCNF eps_rule = new_rules[eps_rules[i]];
         CFL_Matrix *nonterm_matrix = delta_matrices[eps_rule.nonterm];
 
-        GRB_TRY(CFL_wise(nonterm_matrix, nonterm_matrix, iden, true, optimizations));
+        GRB_TRY (CFL_wise(nonterm_matrix, nonterm_matrix, iden, true, optimizations));
     }
 
     // Rule [Variable -> Variable1 Variable2]
@@ -269,7 +269,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
             // temp_matrices are non-lazy (CFL_matrix_create), so CFL_clear
             // resets all of their storage; this avoids a free/recreate cycle
             // per active symbol per iteration.
-            TRY_I(CFL_clear(temp_matrices[i], optimizations));
+            TRY_I (CFL_clear(temp_matrices[i], optimizations));
         }
 
         for (GrB_Index i = 0; i < bin_rules_count; i++) {
@@ -278,7 +278,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
             CFL_Matrix *B = delta_matrices[bin_rule.prod_B];
             CFL_Matrix *C = temp_matrices[bin_rule.nonterm];
 
-            TRY_I(CFL_mxm(C, A, B, true, false, optimizations));
+            TRY_I (CFL_mxm(C, A, B, true, false, optimizations));
         }
 
         for (GrB_Index k = 0; k < active_symbols_count; k++) {
@@ -286,7 +286,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
             CFL_Matrix *A = delta_matrices[i];
             CFL_Matrix *C = matrices[i];
 
-            TRY_I(CFL_wise(C, C, A, false, optimizations));
+            TRY_I (CFL_wise(C, C, A, false, optimizations));
         }
 
         for (GrB_Index i = 0; i < bin_rules_count; i++) {
@@ -295,7 +295,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
             CFL_Matrix *B = delta_matrices[bin_rule.prod_A];
             CFL_Matrix *C = temp_matrices[bin_rule.nonterm];
 
-            TRY_I(CFL_mxm(C, A, B, true, true, optimizations));
+            TRY_I (CFL_mxm(C, A, B, true, true, optimizations));
         }
 
         // Rule [Variable -> term]
@@ -304,12 +304,12 @@ GrB_Info LAGraph_CFL_reachability_adv(
             CFL_Matrix *A = temp_matrices[term_rule.nonterm];
             CFL_Matrix *B = delta_matrices[term_rule.prod_A];
 
-            TRY_I(CFL_wise(A, A, B, true, optimizations));
+            TRY_I (CFL_wise(A, A, B, true, optimizations));
         }
 
         for (GrB_Index k = 0; k < active_symbols_count; k++) {
             GrB_Index i = active_symbols[k];
-            TRY_I(CFL_dup(delta_matrices[i], temp_matrices[i], optimizations));
+            TRY_I (CFL_dup(delta_matrices[i], temp_matrices[i], optimizations));
         }
 
         for (GrB_Index k = 0; k < active_symbols_count; k++) {
@@ -317,13 +317,13 @@ GrB_Info LAGraph_CFL_reachability_adv(
             CFL_Matrix *A = matrices[i];
             CFL_Matrix *C = delta_matrices[i];
 
-            TRY_I(CFL_rsub(C, A, optimizations));
+            TRY_I (CFL_rsub(C, A, optimizations));
         }
 
         GrB_Index new_nnz = 0;
         for (GrB_Index k = 0; k < active_symbols_count; k++) {
             GrB_Index i = active_symbols[k];
-            GRB_TRY(CFL_matrix_update(delta_matrices[i]));
+            GRB_TRY (CFL_matrix_update(delta_matrices[i]));
             new_nnz += delta_matrices[i]->nvals;
         }
 
@@ -340,7 +340,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
         }
 
         CFL_Symbol sym = to_new_symbols_map[i];
-        GRB_TRY(LAGraph_CFL_EWCNF_split_CFL_matrix(outputs + sym.base_index, matrices[i], optimizations));
+        GRB_TRY (LAGraph_CFL_EWCNF_split_CFL_matrix (outputs + sym.base_index, matrices[i], optimizations));
     }
 
     LG_FREE_WORK;

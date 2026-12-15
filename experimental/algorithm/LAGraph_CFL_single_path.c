@@ -17,15 +17,15 @@
 
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \
-        GrB_free(&bottom_scalar);                                                        \
-        GrB_free(&IPathIndex_set);                                                       \
-        GrB_free(&IPathIndex_mult);                                                      \
-        GrB_free(&PathIndex_set);                                                        \
-        GrB_free(&PathIndex_mult);                                                       \
-        GrB_free(&PathIndex_add);                                                        \
-        GrB_free(&PathIndex_semiring);                                                   \
-        GrB_free(&Theta);                                                                \
-        GrB_free(&PathIndex_monoid);                                                     \
+        GrB_free (&bottom_scalar);                                                        \
+        GrB_free (&IPathIndex_set);                                                       \
+        GrB_free (&IPathIndex_mult);                                                      \
+        GrB_free (&PathIndex_set);                                                        \
+        GrB_free (&PathIndex_mult);                                                       \
+        GrB_free (&PathIndex_add);                                                        \
+        GrB_free (&PathIndex_semiring);                                                   \
+        GrB_free (&Theta);                                                                \
+        GrB_free (&PathIndex_monoid);                                                     \
     }
 
 #include "LG_internal.h"
@@ -74,7 +74,7 @@ void set_path_index(PathIndex *z, const PathIndex *x, GrB_Index ix, GrB_Index jx
 // Wrapper matching the CFL_reachability_get_nvals signature; the context is unused.
 static GrB_Info path_index_nvals(GrB_Index *nvals, const GrB_Matrix A, void *context) {
     (void)context;
-    return GrB_Matrix_nvals(nvals, A);
+    return GrB_Matrix_nvals (nvals, A);
 }
 
 #define SET_PATH_INDEX_DEFN                                                              \
@@ -165,39 +165,39 @@ GrB_Info LAGraph_CFL_single_path(
     // is NOT released by this function's error path (LG_FREE_WORK frees only
     // the semiring objects). If a later step fails, the caller must still free
     // *path_index_t before reusing the handle.
-    GrB_free(path_index_t);
-    GRB_TRY(GrB_Type_new(path_index_t, sizeof(PathIndex)));
+    GrB_free (path_index_t);
+    GRB_TRY (GrB_Type_new (path_index_t, sizeof (PathIndex)));
     GrB_Type PathIndex_type = *path_index_t;
 
     // Theta cannot be NULL
-    GRB_TRY(GrB_Scalar_new(&Theta, GrB_BOOL));
-    GRB_TRY(GrB_Scalar_setElement_BOOL(Theta, false));
+    GRB_TRY (GrB_Scalar_new (&Theta, GrB_BOOL));
+    GRB_TRY (GrB_Scalar_setElement_BOOL (Theta, false));
 
     PathIndex bottom = {0, 0};
-    GRB_TRY(GrB_Scalar_new(&bottom_scalar, PathIndex_type));
-    GRB_TRY(GrB_Scalar_setElement_UDT(bottom_scalar, (void *)(&bottom)));
+    GRB_TRY (GrB_Scalar_new (&bottom_scalar, PathIndex_type));
+    GRB_TRY (GrB_Scalar_setElement_UDT (bottom_scalar, (void *)(&bottom)));
 
     // Create semiring
-    GRB_TRY(GrB_BinaryOp_new(&PathIndex_add, (void *)add_path_index, PathIndex_type,
+    GRB_TRY (GrB_BinaryOp_new (&PathIndex_add, (void *)add_path_index, PathIndex_type,
                              PathIndex_type, PathIndex_type));
 
-    GRB_TRY(GrB_Monoid_new(
+    GRB_TRY (GrB_Monoid_new (
         &PathIndex_monoid, PathIndex_add,
         (void *)(&bottom))); // ⊥ - neutral element for the addition operation
 
-    GRB_TRY(GxB_IndexBinaryOp_new(&IPathIndex_mult, (void *)mult_path_index,
+    GRB_TRY (GxB_IndexBinaryOp_new (&IPathIndex_mult, (void *)mult_path_index,
                                   PathIndex_type, PathIndex_type, PathIndex_type,
                                   GrB_BOOL, "mult_path_index", MULT_PATH_INDEX_DEFN));
 
-    GRB_TRY(GxB_BinaryOp_new_IndexOp(&PathIndex_mult, IPathIndex_mult, Theta));
+    GRB_TRY (GxB_BinaryOp_new_IndexOp (&PathIndex_mult, IPathIndex_mult, Theta));
 
-    GRB_TRY(GrB_Semiring_new(&PathIndex_semiring, PathIndex_monoid, PathIndex_mult));
+    GRB_TRY (GrB_Semiring_new (&PathIndex_semiring, PathIndex_monoid, PathIndex_mult));
 
-    GRB_TRY(GxB_IndexBinaryOp_new(&IPathIndex_set, (void *)set_path_index, PathIndex_type,
+    GRB_TRY (GxB_IndexBinaryOp_new (&IPathIndex_set, (void *)set_path_index, PathIndex_type,
                                   PathIndex_type, GrB_BOOL, GrB_BOOL, "set_path_index",
                                   SET_PATH_INDEX_DEFN));
 
-    GRB_TRY(GxB_BinaryOp_new_IndexOp(&PathIndex_set, IPathIndex_set, Theta));
+    GRB_TRY (GxB_BinaryOp_new_IndexOp (&PathIndex_set, IPathIndex_set, Theta));
 
     CFL_Semiring semiring = {.type = PathIndex_type,
                              .semiring = PathIndex_semiring,
@@ -210,7 +210,7 @@ GrB_Info LAGraph_CFL_single_path(
                              // and never updated (proof at the fixpoint loop in
                              // LAGraph_CFL_reachability_core).
                              .get_nvals = path_index_nvals};
-    LG_TRY(LAGraph_CFL_reachability_core(outputs, adj_matrices, terms_count, nonterms_count, rules,
+    LG_TRY (LAGraph_CFL_reachability_core (outputs, adj_matrices, terms_count, nonterms_count, rules,
                              rules_count, &semiring, msg));
     LG_FREE_WORK;
     return GrB_SUCCESS;

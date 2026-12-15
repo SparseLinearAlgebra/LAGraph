@@ -17,19 +17,19 @@
 
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \
-        LAGraph_Free((void **)&nnzs, NULL);                                              \
-        LAGraph_Free((void **)&nonterm_matrices, NULL);                                  \
-        LAGraph_Free((void **)&t_empty_flags, NULL);                                     \
-        LAGraph_Free((void **)&eps_rules, NULL);                                         \
-        LAGraph_Free((void **)&term_rules, NULL);                                        \
-        LAGraph_Free((void **)&bin_rules, NULL);                                         \
+        LAGraph_Free ((void **)&nnzs, NULL);                                              \
+        LAGraph_Free ((void **)&nonterm_matrices, NULL);                                  \
+        LAGraph_Free ((void **)&t_empty_flags, NULL);                                     \
+        LAGraph_Free ((void **)&eps_rules, NULL);                                         \
+        LAGraph_Free ((void **)&term_rules, NULL);                                        \
+        LAGraph_Free ((void **)&bin_rules, NULL);                                         \
     }
 
 #define LG_FREE_ALL                                                                      \
     {                                                                                    \
         if (nonterm_matrices != NULL) {                                                  \
             for (GrB_Index i = 0; i < nonterms_count; i++) {                               \
-                GrB_free(&nonterm_matrices[i]);                                          \
+                GrB_free (&nonterm_matrices[i]);                                          \
             }                                                                            \
         }                                                                                \
                                                                                          \
@@ -46,7 +46,7 @@
 // (single-source and multiple-source), where emptiness is decided by nnz.
 GrB_Info LAGraph_CFL_reachability_nvals(GrB_Index *nvals, const GrB_Matrix A, void *context) {
     (void)context;
-    return GrB_Matrix_nvals(nvals, A);
+    return GrB_Matrix_nvals (nvals, A);
 }
 
 // LAGraph_CFL_reachability_setup_seeded: shared WCNF setup for LAGraph_CFL_reachability_core and
@@ -83,29 +83,29 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
 #undef FREE_INNER
 #define FREE_INNER()                                                                     \
     {                                                                                    \
-        GrB_free(&false_scalar);                                                         \
-        GrB_free(&identity_matrix);                                                      \
-        GrB_free(&v_diag);                                                               \
+        GrB_free (&false_scalar);                                                         \
+        GrB_free (&identity_matrix);                                                      \
+        GrB_free (&v_diag);                                                               \
     }
 
-    TRY_INNER(GrB_Scalar_new(&false_scalar, GrB_BOOL));
-    TRY_INNER(GrB_Scalar_setElement_BOOL(false_scalar, false));
-    TRY_INNER(GrB_Matrix_ncols(&n, adj_matrices[0]));
+    TRY_INNER (GrB_Scalar_new (&false_scalar, GrB_BOOL));
+    TRY_INNER (GrB_Scalar_setElement_BOOL (false_scalar, false));
+    TRY_INNER (GrB_Matrix_ncols (&n, adj_matrices[0]));
 
     // Create nonterms matrices
     for (GrB_Index i = 0; i < nonterms_count; i++) {
-        TRY_INNER(GrB_Matrix_new(&nonterm_matrices[i], semiring->type, n, n));
+        TRY_INNER (GrB_Matrix_new (&nonterm_matrices[i], semiring->type, n, n));
         t_empty_flags[i] = true;
     }
 
-    LAGraph_CFL_classify_rules(eps_rules, eps_rules_count, term_rules, term_rules_count,
+    LAGraph_CFL_classify_rules (eps_rules, eps_rules_count, term_rules, term_rules_count,
                                bin_rules, bin_rules_count, rules, rules_count);
 
     // Rule [Variable -> term]
     for (GrB_Index i = 0; i < *term_rules_count; i++) {
         LAGraph_rule_WCNF term_rule = rules[term_rules[i]];
         GrB_Index adj_matrix_nnz = 0;
-        TRY_INNER(GrB_Matrix_nvals(&adj_matrix_nnz, adj_matrices[term_rule.prod_A]));
+        TRY_INNER (GrB_Matrix_nvals (&adj_matrix_nnz, adj_matrices[term_rule.prod_A]));
 
         if (adj_matrix_nnz == 0) {
             continue;
@@ -119,7 +119,7 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
         // would lose the entries of the rules seeded earlier.
         GrB_BinaryOp acc_op =
             t_empty_flags[term_rule.nonterm] ? GrB_NULL : semiring->add;
-        GxB_eWiseUnion(nonterm_matrices[term_rule.nonterm], GrB_NULL, acc_op,
+        GxB_eWiseUnion (nonterm_matrices[term_rule.nonterm], GrB_NULL, acc_op,
                        semiring->init_path, nonterm_matrices[term_rule.nonterm],
                        semiring->bottom_scalar, adj_matrices[term_rule.prod_A],
                        false_scalar, GrB_NULL);
@@ -127,16 +127,16 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
         t_empty_flags[term_rule.nonterm] = false;
     }
 
-    TRY_INNER(GrB_Vector_new(&v_diag, GrB_BOOL, n));
-    TRY_INNER(GrB_Vector_assign_BOOL(v_diag, GrB_NULL, GrB_NULL, true, GrB_ALL, n, NULL));
-    TRY_INNER(GrB_Matrix_diag(&identity_matrix, v_diag, 0));
-    GrB_free(&v_diag);
+    TRY_INNER (GrB_Vector_new (&v_diag, GrB_BOOL, n));
+    TRY_INNER (GrB_Vector_assign_BOOL (v_diag, GrB_NULL, GrB_NULL, true, GrB_ALL, n, NULL));
+    TRY_INNER (GrB_Matrix_diag (&identity_matrix, v_diag, 0));
+    GrB_free (&v_diag);
 
     // Rule [Variable -> eps]
     for (GrB_Index i = 0; i < *eps_rules_count; i++) {
         LAGraph_rule_WCNF eps_rule = rules[eps_rules[i]];
         GrB_BinaryOp acc_op = t_empty_flags[eps_rule.nonterm] ? GrB_NULL : semiring->add;
-        GxB_eWiseUnion(nonterm_matrices[eps_rule.nonterm], GrB_NULL, acc_op,
+        GxB_eWiseUnion (nonterm_matrices[eps_rule.nonterm], GrB_NULL, acc_op,
                        semiring->init_path, nonterm_matrices[eps_rule.nonterm],
                        semiring->bottom_scalar, identity_matrix, false_scalar,
                        GrB_NULL);
@@ -192,18 +192,18 @@ GrB_Info LAGraph_CFL_reachability_core(
     GrB_Index *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
     GrB_Index *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
 
-    LG_TRY(LAGraph_Calloc((void **)&nonterm_matrices, nonterms_count, sizeof(GrB_Matrix), msg));
-    LG_TRY(LAGraph_Calloc((void **)&t_empty_flags, nonterms_count, sizeof(bool), msg));
-    LG_TRY(LAGraph_Calloc((void **)&eps_rules, rules_count, sizeof(GrB_Index), msg));
-    LG_TRY(LAGraph_Calloc((void **)&term_rules, rules_count, sizeof(GrB_Index), msg));
-    LG_TRY(LAGraph_Calloc((void **)&bin_rules, rules_count, sizeof(GrB_Index), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&nonterm_matrices, nonterms_count, sizeof (GrB_Matrix), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&t_empty_flags, nonterms_count, sizeof (bool), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&eps_rules, rules_count, sizeof (GrB_Index), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&term_rules, rules_count, sizeof (GrB_Index), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&bin_rules, rules_count, sizeof (GrB_Index), msg));
 
-    LG_TRY(LAGraph_CFL_check_base_inputs(adj_matrices, terms_count, nonterms_count,
+    LG_TRY (LAGraph_CFL_check_base_inputs (adj_matrices, terms_count, nonterms_count,
                                          rules, rules_count, msg));
-    LG_ASSERT_MSG(outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
-    LG_ASSERT_MSG(semiring != NULL, GrB_NULL_POINTER, "The semiring cannot be null.");
+    LG_ASSERT_MSG (outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
+    LG_ASSERT_MSG (semiring != NULL, GrB_NULL_POINTER, "The semiring cannot be null.");
 
-    LG_TRY(LAGraph_CFL_reachability_setup_seeded(nonterm_matrices, t_empty_flags,
+    LG_TRY (LAGraph_CFL_reachability_setup_seeded (nonterm_matrices, t_empty_flags,
                                          eps_rules, &eps_rules_count,
                                          term_rules, &term_rules_count,
                                          bin_rules, &bin_rules_count,
@@ -240,7 +240,7 @@ GrB_Info LAGraph_CFL_reachability_core(
     //
     // Cross-checked against a brute-force oracle in
     // test_CFL_single_path_convergence.c.
-    LG_TRY(LAGraph_Calloc((void **)&nnzs, nonterms_count, sizeof(uint64_t), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&nnzs, nonterms_count, sizeof (uint64_t), msg));
     bool changed = true;
     while (changed) {
         changed = false;
@@ -254,12 +254,12 @@ GrB_Info LAGraph_CFL_reachability_core(
 
             GrB_BinaryOp acc_op =
                 t_empty_flags[bin_rule.nonterm] ? GrB_NULL : semiring->add;
-            GRB_TRY(GrB_mxm(nonterm_matrices[bin_rule.nonterm], GrB_NULL, acc_op,
+            GRB_TRY (GrB_mxm (nonterm_matrices[bin_rule.nonterm], GrB_NULL, acc_op,
                             semiring->semiring, nonterm_matrices[bin_rule.prod_A],
                             nonterm_matrices[bin_rule.prod_B], GrB_NULL))
 
             GrB_Index new_nnz;
-            GRB_TRY(semiring->get_nvals(&new_nnz, nonterm_matrices[bin_rule.nonterm],
+            GRB_TRY (semiring->get_nvals(&new_nnz, nonterm_matrices[bin_rule.nonterm],
                                         semiring->context));
             if (new_nnz != 0) {
                 t_empty_flags[bin_rule.nonterm] = false;

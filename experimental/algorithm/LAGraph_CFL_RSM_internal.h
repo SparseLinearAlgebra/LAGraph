@@ -37,17 +37,17 @@ static GrB_Info cfl_rsm_extract_reachable(GrB_Vector *reachable, GrB_Matrix summ
     bool *vals = NULL;
     #undef FREE_INNER
     #define FREE_INNER() { LAGraph_Free((void **)&vals, NULL); GrB_free(&mask); }
-    TRY_INNER(GrB_Matrix_nrows(&V, summary));
-    TRY_INNER(GrB_Vector_new(&mask, GrB_BOOL, V));
-    TRY_INNER(LAGraph_Malloc((void **)&vals, num_sources, sizeof(bool), msg));
+    TRY_INNER (GrB_Matrix_nrows (&V, summary));
+    TRY_INNER (GrB_Vector_new (&mask, GrB_BOOL, V));
+    TRY_INNER (LAGraph_Malloc ((void **)&vals, num_sources, sizeof (bool), msg));
     for (GrB_Index i = 0; i < num_sources; ++i)
         vals[i] = true;
-    TRY_INNER(GrB_Vector_build_BOOL(mask, sources, vals, num_sources, GrB_LOR));
-    TRY_INNER(GrB_mxv(*reachable, NULL, NULL, GrB_LOR_LAND_SEMIRING_BOOL, summary, mask,
+    TRY_INNER (GrB_Vector_build_BOOL (mask, sources, vals, num_sources, GrB_LOR));
+    TRY_INNER (GrB_mxv (*reachable, NULL, NULL, GrB_LOR_LAND_SEMIRING_BOOL, summary, mask,
                       GrB_DESC_T0));
     // Success: release the temporary source indicator (FREE_INNER covers errors).
-    LAGraph_Free((void **)&vals, NULL);
-    GrB_free(&mask);
+    LAGraph_Free ((void **)&vals, NULL);
+    GrB_free (&mask);
     #undef FREE_INNER
     #define FREE_INNER()   // restore the default no-op from LAGraph_CFL_inner_try.h
     return GrB_SUCCESS;

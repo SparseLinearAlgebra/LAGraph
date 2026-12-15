@@ -65,7 +65,7 @@
     {                                                                                    \
         GrB_Info LG_GrB_Info = GrB_method;                                               \
         if (LG_GrB_Info < GrB_SUCCESS) {                                                 \
-            LG_ERROR_MSG("LAGraph failure (file %s, line %d): info: %d", __FILE__,       \
+            LG_ERROR_MSG ("LAGraph failure (file %s, line %d): info: %d", __FILE__,       \
                          __LINE__, LG_GrB_Info);                                         \
             FREE_INNER();                                                                \
             return (LG_GrB_Info);                                                        \
@@ -90,7 +90,7 @@
 #define ASSERT_INNER_MSGF(expression, error_status, expression_format, ...)              \
     {                                                                                    \
         if (!(expression)) {                                                             \
-            LG_ERROR_MSG("LAGraph failure (file %s, line %d): "                           \
+            LG_ERROR_MSG ("LAGraph failure (file %s, line %d): "                           \
                          expression_format, __FILE__, __LINE__, __VA_ARGS__);            \
             FREE_INNER();                                                                \
             return (error_status);                                                       \

@@ -48,7 +48,7 @@ bool is_non_empty_path(Path path, const GrB_Matrix *adj_matrices)
     {
         Edge cur_edge = path.edges[i];
         bool edge_exist;
-        if (GrB_Matrix_extractElement_BOOL(&edge_exist, adj_matrices[cur_edge.label],
+        if (GrB_Matrix_extractElement_BOOL (&edge_exist, adj_matrices[cur_edge.label],
                                            cur_edge.start, cur_edge.end) != GrB_SUCCESS)
         {
             return false;
@@ -74,16 +74,16 @@ char *path_to_str(Path path)
     // 15 - size of "%ld->(%d)->%ld "
     // 15 - size of "len: %" PRIu64 " path: "
     // we need 16 + len * 15
-    LAGraph_Malloc((void **)&result_str, 15 + path.len * 15, sizeof(char), msg);
+    LAGraph_Malloc ((void **)&result_str, 15 + path.len * 15, sizeof (char), msg);
     result_str[0] = '\0';
 
-    sprintf(result_str + strlen(result_str), "len: %" PRIu64 " path: ", path.len);
+    sprintf (result_str + strlen (result_str), "len: %" PRIu64 " path: ", path.len);
 
     if (path.len > 0)
     {
         for (GrB_Index i = 0; i < path.len; i++)
         {
-            sprintf(result_str + strlen(result_str), "%" PRIu64 "->(%" PRIu64 ")->%" PRIu64 " ",
+            sprintf (result_str + strlen (result_str), "%" PRIu64 "->(%" PRIu64 ")->%" PRIu64 " ",
                     path.edges[i].start, path.edges[i].label, path.edges[i].end);
         }
     }
@@ -97,10 +97,10 @@ void free_path_array(PathArray *paths)
     {
         for (GrB_Index i = 0; i < paths->count; i++)
         {
-            LAGraph_Free((void **)&paths->paths[i].edges, NULL);
+            LAGraph_Free ((void **)&paths->paths[i].edges, NULL);
         }
     }
-    LAGraph_Free((void **)&paths->paths, NULL);
+    LAGraph_Free ((void **)&paths->paths, NULL);
     paths->capacity = 0;
     paths->count = 0;
 }
@@ -138,13 +138,13 @@ void test_CFL_extract_single_path_two_cycle_fixed(void)
         ""};
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
@@ -154,7 +154,7 @@ void test_CFL_extract_single_path_two_cycle_fixed(void)
         {
             GrB_Index idx = st * 4 + en;
 
-            GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices,
+            GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices,
                                                             outputs, grammar->terms_count,
                                                             grammar->nonterms_count,
                                                             grammar->rules,
@@ -168,15 +168,15 @@ void test_CFL_extract_single_path_two_cycle_fixed(void)
                 char *actual = path_to_str(paths.paths[0]);
                 TEST_CHECK(strcmp(expected_path[idx], actual) == 0);
                 TEST_MSG("Wrong path. Actual: %s", actual);
-                LAGraph_Free((void **)&actual, NULL);
+                LAGraph_Free ((void **)&actual, NULL);
             }
             free_path_array(&paths);
         }
     }
 
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -196,13 +196,13 @@ void test_CFL_extract_single_path_cycle_fixed(void)
                             non_empty, non_empty, non_empty, empty};
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
@@ -212,7 +212,7 @@ void test_CFL_extract_single_path_cycle_fixed(void)
         {
             GrB_Index idx = st * 3 + en;
 
-            GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices,
+            GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices,
                                                             outputs, grammar->terms_count,
                                                             grammar->nonterms_count,
                                                             grammar->rules,
@@ -239,9 +239,9 @@ void test_CFL_extract_single_path_cycle_fixed(void)
         }
     }
 
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -257,13 +257,13 @@ void test_CFL_extract_single_path_labels_more_than_nonterms_fixed(void)
                             non_exist, non_exist, non_exist, non_exist};
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
@@ -273,7 +273,7 @@ void test_CFL_extract_single_path_labels_more_than_nonterms_fixed(void)
         {
             GrB_Index idx = st * 3 + en;
 
-            GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices,
+            GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices,
                                                             outputs, grammar->terms_count,
                                                             grammar->nonterms_count,
                                                             grammar->rules,
@@ -300,9 +300,9 @@ void test_CFL_extract_single_path_labels_more_than_nonterms_fixed(void)
         }
     }
 
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -330,13 +330,13 @@ void test_CFL_extract_single_path_complex_grammar_fixed(void)
         non_exist};
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
@@ -346,7 +346,7 @@ void test_CFL_extract_single_path_complex_grammar_fixed(void)
         {
             GrB_Index idx = st * 8 + en;
 
-            GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices,
+            GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices,
                                                             outputs, grammar->terms_count,
                                                             grammar->nonterms_count,
                                                             grammar->rules,
@@ -373,9 +373,9 @@ void test_CFL_extract_single_path_complex_grammar_fixed(void)
         }
     }
 
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -391,18 +391,18 @@ void test_CFL_extract_single_path_inappropriate_grammar(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
     GrB_Index st = 0, en = 0;
-    GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
                                                     other_grammar->terms_count,
                                                     other_grammar->nonterms_count,
                                                     other_grammar->rules,
@@ -412,9 +412,9 @@ void test_CFL_extract_single_path_inappropriate_grammar(void)
     TEST_CHECK(is_path_array_correct(&paths, 0));
     TEST_MSG("Path array invalid after error");
 
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -430,20 +430,20 @@ void test_CFL_extract_single_path_inappropriate_graph(void)
     const LG_CFL_graph *other_graph = &LG_CFL_data_graph_4;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
     GrB_Index st = 0, en = 0;
     GrB_Matrix *other_adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(other_graph, &other_adj_matrices, msg));
-    GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, other_adj_matrices,
+    OK(LG_CFL_build_adj_matrices (other_graph, &other_adj_matrices, msg));
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, other_adj_matrices,
                                                     outputs, grammar->terms_count,
                                                     grammar->nonterms_count, grammar->rules,
                                                     grammar->rules_count, msg);
@@ -452,10 +452,10 @@ void test_CFL_extract_single_path_inappropriate_graph(void)
     TEST_CHECK(is_path_array_correct(&paths, 0));
     TEST_MSG("Path array invalid after error");
 
-    LG_CFL_free_adj_matrices(other_adj_matrices, other_graph->n_labels);
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LG_CFL_free_adj_matrices (other_adj_matrices, other_graph->n_labels);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -476,17 +476,17 @@ void test_CFL_extract_single_path_tree_all(void)
                              non_empty, non_empty, non_empty, non_empty, non_empty};
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
-    GrB_Info info = LAGraph_CFL_extract_single_path(&paths, NULL, NULL, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, NULL, NULL, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
@@ -509,9 +509,9 @@ void test_CFL_extract_single_path_tree_all(void)
     }
 
     free_path_array(&paths);
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -525,17 +525,17 @@ void test_CFL_extract_single_path_line_all(void)
     int expected_path[2] = {non_empty, non_empty};
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
-    GrB_Info info = LAGraph_CFL_extract_single_path(&paths, NULL, NULL, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, NULL, NULL, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
@@ -558,9 +558,9 @@ void test_CFL_extract_single_path_line_all(void)
     }
 
     free_path_array(&paths);
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -574,19 +574,19 @@ void test_CFL_extract_single_path_two_nodes_cycle_all_starts(void)
     int expected_path[2] = {non_empty, non_empty};
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
     // End is fixed at vertex 0 and start = NULL
     GrB_Index ed = 0;
-    GrB_Info info = LAGraph_CFL_extract_single_path(&paths, NULL, &ed, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, NULL, &ed, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
@@ -609,9 +609,9 @@ void test_CFL_extract_single_path_two_nodes_cycle_all_starts(void)
     }
 
     free_path_array(&paths);
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -625,17 +625,17 @@ void test_CFL_extract_single_path_with_empty_adj_matrix_all(void)
     int expected_path[2] = {empty, empty};
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
-    GrB_Info info = LAGraph_CFL_extract_single_path(&paths, NULL, NULL, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, NULL, NULL, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
@@ -658,9 +658,9 @@ void test_CFL_extract_single_path_with_empty_adj_matrix_all(void)
     }
 
     free_path_array(&paths);
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -678,25 +678,25 @@ void test_CFL_extract_single_path_invalid_rules(void)
 
     // Mutable copy of the rules: the test corrupts rules[0] in place.
     LAGraph_rule_WCNF *rules = NULL;
-    LAGraph_Malloc((void **)&rules, grammar->rules_count, sizeof(LAGraph_rule_WCNF), msg);
+    LAGraph_Malloc ((void **)&rules, grammar->rules_count, sizeof (LAGraph_rule_WCNF), msg);
     TEST_ASSERT(rules != NULL);
-    memcpy(rules, grammar->rules, grammar->rules_count * sizeof(LAGraph_rule_WCNF));
+    memcpy (rules, grammar->rules, grammar->rules_count * sizeof (LAGraph_rule_WCNF));
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, rules, grammar->rules_count, msg));
 
     GrB_Index st = 1, en = 2;
 
     // Rule [Variable -> _ B]
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = -1, .prod_B = 1, .index = 0};
-    GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -706,7 +706,7 @@ void test_CFL_extract_single_path_invalid_rules(void)
 
     // Rule [_ -> A B]
     rules[0] = (LAGraph_rule_WCNF){.nonterm = -1, .prod_A = 1, .prod_B = 2, .index = 0};
-    info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices, outputs,
+    info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
                                            grammar->terms_count, grammar->nonterms_count, rules,
                                            grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -716,7 +716,7 @@ void test_CFL_extract_single_path_invalid_rules(void)
 
     // Rule [C -> A B], where C >= nonterms_count
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 10, .prod_A = 1, .prod_B = 2, .index = 0};
-    info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices, outputs,
+    info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
                                            grammar->terms_count, grammar->nonterms_count, rules,
                                            grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -726,7 +726,7 @@ void test_CFL_extract_single_path_invalid_rules(void)
 
     // Rule [S -> A B], where A >= nonterms_count
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = 10, .prod_B = 2, .index = 0};
-    info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices, outputs,
+    info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
                                            grammar->terms_count, grammar->nonterms_count, rules,
                                            grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -736,7 +736,7 @@ void test_CFL_extract_single_path_invalid_rules(void)
 
     // Rule [C -> t], where t >= terms_count
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = 10, .prod_B = -1, .index = 0};
-    info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices, outputs,
+    info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
                                            grammar->terms_count, grammar->nonterms_count, rules,
                                            grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -744,10 +744,10 @@ void test_CFL_extract_single_path_invalid_rules(void)
     TEST_CHECK(is_path_array_correct(&paths, 0));
     TEST_MSG("Path array invalid after error");
 
-    LAGraph_Free((void **)&rules, NULL);
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LAGraph_Free ((void **)&rules, NULL);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -765,19 +765,19 @@ void test_CFL_extract_single_path_null_pointers(void)
     // adj_matrices[0] = NULL; adj_matrices[1] = NULL;
     {
         GrB_Matrix *adj_matrices = NULL;
-        OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+        OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
         GrB_Type path_index_t = NULL;
         PathArray paths = {0};
 
-        OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+        OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                    grammar->nonterms_count, grammar->rules,
                                    grammar->rules_count, msg));
 
-        GrB_free(&adj_matrices[0]);
-        GrB_free(&adj_matrices[1]);
-        info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices, outputs,
+        GrB_free (&adj_matrices[0]);
+        GrB_free (&adj_matrices[1]);
+        info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
                                                grammar->terms_count, grammar->nonterms_count,
                                                grammar->rules, grammar->rules_count, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
@@ -785,18 +785,18 @@ void test_CFL_extract_single_path_null_pointers(void)
         TEST_CHECK(is_path_array_correct(&paths, 0));
         TEST_MSG("Path array invalid after error");
 
-        LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-        GrB_free(&path_index_t);
-        LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+        LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+        GrB_free (&path_index_t);
+        LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     }
 
     // adj_matrices = NULL;
     {
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
         PathArray paths = {0};
 
-        info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, NULL, outputs,
+        info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, NULL, outputs,
                                                grammar->terms_count, grammar->nonterms_count,
                                                grammar->rules, grammar->rules_count, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
@@ -804,16 +804,16 @@ void test_CFL_extract_single_path_null_pointers(void)
         TEST_CHECK(is_path_array_correct(&paths, 0));
         TEST_MSG("Path array invalid after error");
 
-        LG_CFL_free_outputs(outputs, grammar->nonterms_count);
+        LG_CFL_free_outputs (outputs, grammar->nonterms_count);
     }
 
     // outputs = NULL;
     {
         GrB_Matrix *adj_matrices = NULL;
-        OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+        OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
         PathArray paths = {0};
 
-        info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices, NULL,
+        info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, NULL,
                                                grammar->terms_count, grammar->nonterms_count,
                                                grammar->rules, grammar->rules_count, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
@@ -821,18 +821,18 @@ void test_CFL_extract_single_path_null_pointers(void)
         TEST_CHECK(is_path_array_correct(&paths, 0));
         TEST_MSG("Path array invalid after error");
 
-        LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+        LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     }
 
     // grammar.rules = NULL;
     {
         GrB_Matrix *adj_matrices = NULL;
-        OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+        OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
         GrB_Matrix *outputs = NULL;
-        OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+        OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
         PathArray paths = {0};
 
-        info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices, outputs,
+        info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
                                                grammar->terms_count, grammar->nonterms_count,
                                                NULL, grammar->rules_count, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
@@ -840,8 +840,8 @@ void test_CFL_extract_single_path_null_pointers(void)
         TEST_CHECK(is_path_array_correct(&paths, 0));
         TEST_MSG("Path array invalid after error");
 
-        LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-        LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+        LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+        LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     }
 
     teardown();
@@ -861,21 +861,21 @@ void test_CFL_extract_single_path_null_path_index(void)
     GrB_Info info;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules,
                                grammar->rules_count, msg));
 
     // Null out one path-index matrix (the array itself stays valid).
-    GrB_free(&outputs[0]);
+    GrB_free (&outputs[0]);
     outputs[0] = NULL;
 
-    info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices, outputs,
+    info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
                                            grammar->terms_count, grammar->nonterms_count,
                                            grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_NULL_POINTER);
@@ -884,10 +884,10 @@ void test_CFL_extract_single_path_null_path_index(void)
     TEST_MSG("Path array invalid after error");
 
     // Restore the slot so the shared free helper sees a valid (empty) matrix.
-    OK(GrB_Matrix_new(&outputs[0], path_index_t, graph->n, graph->n));
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    OK(GrB_Matrix_new (&outputs[0], path_index_t, graph->n, graph->n));
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -900,19 +900,19 @@ void test_CFL_extract_single_path_vertex_out_the_graph(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
     GrB_Index st = 4; // Vertex outside the graph
     GrB_Index en = 2;
-    GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_INDEX);
@@ -920,9 +920,9 @@ void test_CFL_extract_single_path_vertex_out_the_graph(void)
     TEST_CHECK(is_path_array_correct(&paths, 0));
     TEST_MSG("Path array invalid after error");
 
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -939,19 +939,19 @@ void test_CFL_extract_single_path_end_vertex_out_the_graph(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
     GrB_Index st = 2;
     GrB_Index en = 4; // Vertex outside the graph
-    GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_INDEX);
@@ -961,9 +961,9 @@ void test_CFL_extract_single_path_end_vertex_out_the_graph(void)
     TEST_CHECK(is_path_array_correct(&paths, 0));
     TEST_MSG("Path array invalid after error");
 
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -980,18 +980,18 @@ void test_CFL_extract_single_path_negative_nonterm(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
     GrB_Index st = 0, en = 1;
-    GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, -1, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, -1, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -999,9 +999,9 @@ void test_CFL_extract_single_path_negative_nonterm(void)
     TEST_CHECK(is_path_array_correct(&paths, 0));
     TEST_MSG("Path array invalid after error");
 
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -1019,18 +1019,18 @@ void test_CFL_extract_single_path_empty_graph(void)
 
     // A 0 x 0 graph: one empty adjacency matrix per terminal.
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
     // start = end = NULL: all pairs of the (empty) vertex set.
-    GrB_Info info = LAGraph_CFL_extract_single_path(&paths, NULL, NULL, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, NULL, NULL, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
@@ -1038,9 +1038,9 @@ void test_CFL_extract_single_path_empty_graph(void)
     TEST_CHECK(is_path_array_correct(&paths, 0));
     TEST_MSG("Path array invalid");
 
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }
@@ -1060,22 +1060,22 @@ void test_CFL_extract_single_path_inconsistent_path_index(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix *outputs = NULL;
-    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+    OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
     GrB_Type path_index_t = NULL;
     PathArray paths = {0};
 
-    OK(LAGraph_CFL_single_path(outputs, &path_index_t, adj_matrices, grammar->terms_count,
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, grammar->terms_count,
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
     PathIndex fake = {.middle = 0, .height = 1};
     // The generic setter dispatches a void * operand to the UDT variant.
-    OK(GrB_Matrix_setElement(outputs[1], (void *)&fake, 0, 2));
+    OK(GrB_Matrix_setElement (outputs[1], (void *)&fake, 0, 2));
 
     GrB_Index st = 0, en = 2;
-    GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 1, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 1, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -1083,9 +1083,9 @@ void test_CFL_extract_single_path_inconsistent_path_index(void)
     TEST_CHECK(is_path_array_correct(&paths, 0));
     TEST_MSG("Path array invalid after error");
 
-    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
-    GrB_free(&path_index_t);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    LG_CFL_free_outputs (outputs, grammar->nonterms_count);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
     teardown();
 #endif
 }

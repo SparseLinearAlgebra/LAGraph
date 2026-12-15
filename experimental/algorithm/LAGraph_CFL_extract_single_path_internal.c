@@ -20,7 +20,7 @@
 
 #define LG_FREE_ALL                                                                      \
     {                                                                                    \
-        LAGraph_Free((void **)&output->edges, NULL);                                     \
+        LAGraph_Free ((void **)&output->edges, NULL);                                     \
         output->len = 0;                                                                 \
         LG_FREE_WORK;                                                                    \
     }
@@ -79,7 +79,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
 
     PathIndex index;
     GrB_Info info =
-        GrB_Matrix_extractElement_UDT(&index, path_index_matrices[nonterm], start, end);
+        GrB_Matrix_extractElement_UDT (&index, path_index_matrices[nonterm], start, end);
     if (info == GrB_SUCCESS) // Such a path exists
     {
         if (index.height == 1) {
@@ -97,14 +97,14 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
             // Height = 1 and no eps-path found - check for a term-path
             for (GrB_Index i = 0; i < terms_count; i++) {
                 bool edge_exist;
-                if (GrB_Matrix_extractElement_BOOL(&edge_exist, adj_matrices[i], start,
+                if (GrB_Matrix_extractElement_BOOL (&edge_exist, adj_matrices[i], start,
                                                    end) == GrB_SUCCESS) {
                     for (GrB_Index j = 0; j < term_rules_count; j++) {
                         LAGraph_rule_WCNF term_rule = rules[term_rules[j]];
                         if ((GrB_Index) term_rule.nonterm == nonterm &&
                             (GrB_Index) term_rule.prod_A == i) {
-                            LG_TRY(LAGraph_Calloc((void **)&output->edges, 1,
-                                                  sizeof(Edge), msg));
+                            LG_TRY (LAGraph_Calloc ((void **)&output->edges, 1,
+                                                  sizeof (Edge), msg));
                             output->len = 1;
                             output->edges[0] = (Edge){start, i, end};
                             LG_FREE_WORK;
@@ -118,7 +118,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
             // path_index_matrices. This is a hard error (not "no path"): the matrices
             // are inconsistent with the grammar/graph.
             LG_FREE_WORK;
-            ADD_TO_MSG(msg_len, "Path information matrices were constructed with "
+            ADD_TO_MSG (msg_len, "Path information matrices were constructed with "
                                 "different grammar/graph.");
             return GrB_INVALID_VALUE;
         }
@@ -130,7 +130,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
                 continue;
             }
             PathIndex indexB, indexC;
-            if ((info = GrB_Matrix_extractElement_UDT(
+            if ((info = GrB_Matrix_extractElement_UDT (
                      &indexB, path_index_matrices[bin_rule.prod_A], start,
                      index.middle)) != GrB_SUCCESS) {
                 // If haven't found such a piece of the path, then continue.
@@ -141,7 +141,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
 
                 continue;
             }
-            if ((info = GrB_Matrix_extractElement_UDT(
+            if ((info = GrB_Matrix_extractElement_UDT (
                      &indexC, path_index_matrices[bin_rule.prod_B], index.middle, end)) !=
                 GrB_SUCCESS) {
                 if (info != GrB_NO_VALUE) {
@@ -166,7 +166,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
             // large for grammars with tall derivations (deep recursion follows).
             Path left, right;
             // If didn't find the path, try the other rules.
-            if ((info = LAGraph_CFL_extract_single_path_internal(
+            if ((info = LAGraph_CFL_extract_single_path_internal (
                      &left, start, index.middle, bin_rule.prod_A, adj_matrices,
                      path_index_matrices, terms_count, nonterms_count, rules, eps_rules,
                      eps_rules_count, term_rules, term_rules_count, bin_rules,
@@ -177,16 +177,16 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
                 LG_FREE_WORK;
                 return info;
             }
-            if ((info = LAGraph_CFL_extract_single_path_internal(
+            if ((info = LAGraph_CFL_extract_single_path_internal (
                      &right, index.middle, end, bin_rule.prod_B, adj_matrices,
                      path_index_matrices, terms_count, nonterms_count, rules, eps_rules,
                      eps_rules_count, term_rules, term_rules_count, bin_rules,
                      bin_rules_count, msg)) != GrB_SUCCESS) {
                 if (info == GrB_NO_VALUE) {
-                    LG_TRY(LAGraph_Free((void **)&left.edges, NULL));
+                    LG_TRY (LAGraph_Free ((void **)&left.edges, NULL));
                     continue;
                 }
-                LG_TRY(LAGraph_Free((void **)&left.edges, NULL));
+                LG_TRY (LAGraph_Free ((void **)&left.edges, NULL));
                 LG_FREE_WORK;
                 return info;
             }
@@ -198,21 +198,21 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
             // dangling non-NULL pointer for a zero-length path.
             if (output->len > 0) {
                 GrB_Info calloc_info =
-                    LAGraph_Calloc((void **)&output->edges, output->len, sizeof(Edge), msg);
+                    LAGraph_Calloc ((void **)&output->edges, output->len, sizeof (Edge), msg);
                 if (calloc_info < GrB_SUCCESS) {
                     // Calloc failed: release the sub-path edges before bailing out.
-                    LAGraph_Free((void **)&left.edges, NULL);
-                    LAGraph_Free((void **)&right.edges, NULL);
+                    LAGraph_Free ((void **)&left.edges, NULL);
+                    LAGraph_Free ((void **)&right.edges, NULL);
                     LG_FREE_WORK;
                     return calloc_info;
                 }
 
-                memcpy(output->edges, left.edges, left.len * sizeof(Edge));
-                memcpy(output->edges + left.len, right.edges, right.len * sizeof(Edge));
+                memcpy (output->edges, left.edges, left.len * sizeof (Edge));
+                memcpy (output->edges + left.len, right.edges, right.len * sizeof (Edge));
             }
             // Release the sub-path edges (simple frees that effectively cannot fail).
-            LAGraph_Free((void **)&left.edges, NULL);
-            LAGraph_Free((void **)&right.edges, NULL);
+            LAGraph_Free ((void **)&left.edges, NULL);
+            LAGraph_Free ((void **)&right.edges, NULL);
             LG_FREE_WORK;
             return GrB_SUCCESS;
         }
@@ -221,7 +221,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
         // grammar differs from those used to construct the path_index_matrices. This
         // is a hard error (not "no path"): the matrices are inconsistent.
         LG_FREE_WORK;
-        ADD_TO_MSG(
+        ADD_TO_MSG (
             msg_len,
             "Path information matrices were constructed with different grammar/graph.");
         return GrB_INVALID_VALUE;

@@ -38,12 +38,12 @@ void teardown(void) { LAGraph_Finalize(msg); }
 #define check_result(matrix, expected)                                                   \
     do                                                                                   \
     {                                                                                    \
-        char *actual = LG_CFL_bool_matrix_to_str(matrix, msg);                           \
+        char *actual = LG_CFL_bool_matrix_to_str (matrix, msg);                           \
         TEST_CHECK(actual != NULL && strcmp(expected, actual) == 0);                     \
         if (actual != NULL)                                                              \
         {                                                                                \
             TEST_MSG("expected: %s\nactual:   %s", expected, actual);                    \
-            LAGraph_Free((void **)&actual, NULL);                                         \
+            LAGraph_Free ((void **)&actual, NULL);                                         \
         }                                                                                \
     } while (0)
 
@@ -58,13 +58,13 @@ void test_CFL_reachability_cycle_allsrc(void)
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aS_no_eps;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_one_cycle;
     GrB_Index src[] = {0, 1, 2};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -79,8 +79,8 @@ void test_CFL_reachability_cycle_allsrc(void)
         TEST_MSG("cycle_allsrc: multsrc failed: %s", msg);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -92,13 +92,13 @@ void test_CFL_reachability_two_cycle_allsrc(void)
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
     GrB_Index src[] = {0, 1, 2, 3};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -112,8 +112,8 @@ void test_CFL_reachability_two_cycle_allsrc(void)
         TEST_MSG("two_cycle_allsrc: multsrc failed: %s", msg);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -125,13 +125,13 @@ void test_CFL_reachability_labels_more_than_nonterms_allsrc(void)
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_2;
     GrB_Index src[] = {0, 1, 2};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -145,8 +145,8 @@ void test_CFL_reachability_labels_more_than_nonterms_allsrc(void)
         TEST_MSG("labels_more_than_nonterms_allsrc: multsrc failed: %s", msg);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -158,13 +158,13 @@ void test_CFL_reachability_complex_grammar_allsrc(void)
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_complex;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_1;
     GrB_Index src[] = {0, 1, 2, 3, 4, 5, 6, 7};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -178,8 +178,8 @@ void test_CFL_reachability_complex_grammar_allsrc(void)
         TEST_MSG("complex_grammar_allsrc: multsrc failed: %s", msg);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -191,13 +191,13 @@ void test_CFL_reachability_tree_allsrc(void)
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_tree;
     GrB_Index src[] = {0, 1, 2, 3, 4, 5, 6};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -213,8 +213,8 @@ void test_CFL_reachability_tree_allsrc(void)
         TEST_MSG("tree_allsrc: multsrc failed: %s", msg);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -226,13 +226,13 @@ void test_CFL_reachability_line_allsrc(void)
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_line;
     GrB_Index src[] = {0, 1, 2, 3, 4};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -246,8 +246,8 @@ void test_CFL_reachability_line_allsrc(void)
         TEST_MSG("line_allsrc: multsrc failed: %s", msg);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -259,13 +259,13 @@ void test_CFL_reachability_two_nodes_cycle_allsrc(void)
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_3;
     GrB_Index src[] = {0, 1};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -279,8 +279,8 @@ void test_CFL_reachability_two_nodes_cycle_allsrc(void)
         TEST_MSG("two_nodes_cycle_allsrc: multsrc failed: %s", msg);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -296,13 +296,13 @@ void test_CFL_reachability_tree_msrc(void)
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_tree;
     GrB_Index src[] = {2, 3};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -316,8 +316,8 @@ void test_CFL_reachability_tree_msrc(void)
         TEST_MSG("tree_msrc: multsrc failed: %s", msg);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -329,13 +329,13 @@ void test_CFL_reachability_allin_1_4(void)
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aS_no_eps;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_whirlpool;
     GrB_Index src[] = {1, 4};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -351,8 +351,8 @@ void test_CFL_reachability_allin_1_4(void)
         TEST_MSG("allin_1_4: multsrc failed: %s", msg);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -368,13 +368,13 @@ void test_CFL_reachability_cycle_onesrc(void)
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aS_no_eps;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_one_cycle;
     GrB_Index src[] = {0};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -388,8 +388,8 @@ void test_CFL_reachability_cycle_onesrc(void)
         TEST_MSG("cycle_onesrc: multsrc failed: %s", msg);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -401,13 +401,13 @@ void test_CFL_reachability_allin_0(void)
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aS_no_eps;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_whirlpool;
     GrB_Index src[] = {0};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -421,8 +421,8 @@ void test_CFL_reachability_allin_0(void)
         TEST_MSG("allin_0: multsrc failed: %s", msg);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -434,13 +434,13 @@ void test_CFL_reachability_allout_0(void)
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aS_no_eps;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_allout;
     GrB_Index src[] = {0};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -454,8 +454,8 @@ void test_CFL_reachability_allout_0(void)
         TEST_MSG("allout_0: multsrc failed: %s", msg);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -467,13 +467,13 @@ void test_CFL_reachability_allout_1(void)
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aS_no_eps;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_allout;
     GrB_Index src[] = {1};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -487,8 +487,8 @@ void test_CFL_reachability_allout_1(void)
         TEST_MSG("allout_1: multsrc failed: %s", msg);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -506,20 +506,20 @@ void test_CFL_reachability_invalid_rules(void)
 
     // Mutable copy of the rules: the test corrupts rules[0] in place.
     LAGraph_rule_WCNF *rules = NULL;
-    LAGraph_Malloc((void **)&rules, grammar->rules_count, sizeof(LAGraph_rule_WCNF), msg);
+    LAGraph_Malloc ((void **)&rules, grammar->rules_count, sizeof (LAGraph_rule_WCNF), msg);
     TEST_ASSERT(rules != NULL);
-    memcpy(rules, grammar->rules, grammar->rules_count * sizeof(LAGraph_rule_WCNF));
+    memcpy (rules, grammar->rules, grammar->rules_count * sizeof (LAGraph_rule_WCNF));
 
     GrB_Index src[] = {0};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
     // Rule [Variable -> _ B]
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = -1, .prod_B = 1, .index = 0};
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, rules,
                                                      grammar->rules_count, msg);
@@ -528,7 +528,7 @@ void test_CFL_reachability_invalid_rules(void)
 
     // Rule [_ -> A B]
     rules[0] = (LAGraph_rule_WCNF){.nonterm = -1, .prod_A = 1, .prod_B = 2, .index = 0};
-    info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                             grammar->terms_count, grammar->nonterms_count, rules,
                                             grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -536,7 +536,7 @@ void test_CFL_reachability_invalid_rules(void)
 
     // Rule [C -> A B], where C >= nonterms_count
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 10, .prod_A = 1, .prod_B = 2, .index = 0};
-    info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                             grammar->terms_count, grammar->nonterms_count, rules,
                                             grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -544,15 +544,15 @@ void test_CFL_reachability_invalid_rules(void)
 
     // Rule [C -> t], where t >= terms_count
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = 10, .prod_B = -1, .index = 0};
-    info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                             grammar->terms_count, grammar->nonterms_count, rules,
                                             grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
-    LAGraph_Free((void **)&rules, NULL);
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LAGraph_Free ((void **)&rules, NULL);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -568,14 +568,14 @@ void test_CFL_reachability_invalid_params(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
     GrB_Index src[] = {0, 1, 2};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
     // src_count = 0
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, 0,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, 0,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -583,21 +583,21 @@ void test_CFL_reachability_invalid_params(void)
     TEST_MSG("info = %d (%s)", info, msg);
 
     // nonterms_count = 0
-    info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                             grammar->terms_count, 0, grammar->rules,
                                             grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
     // rules_count = 0
-    info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                             grammar->terms_count, grammar->nonterms_count,
                                             grammar->rules, 0, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -611,21 +611,21 @@ void test_CFL_reachability_src_out_of_range(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
     GrB_Index src[] = {4}; // the graph has 4 vertices: 0..3
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -639,14 +639,14 @@ void test_CFL_reachability_null_params(void)
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
     GrB_Index src[] = {0, 1, 2};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
     // adj_matrices = NULL
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, NULL, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, NULL, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -654,28 +654,28 @@ void test_CFL_reachability_null_params(void)
     TEST_MSG("info = %d (%s)", info, msg);
 
     // src = NULL
-    info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, NULL, src_count,
+    info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, NULL, src_count,
                                             grammar->terms_count, grammar->nonterms_count,
                                             grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_NULL_POINTER);
     TEST_MSG("info = %d (%s)", info, msg);
 
     // rules = NULL
-    info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                             grammar->terms_count, grammar->nonterms_count,
                                             NULL, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_NULL_POINTER);
     TEST_MSG("info = %d (%s)", info, msg);
 
     // output = NULL
-    info = LAGraph_CFL_reachability_multsrc(NULL, adj_matrices, src, src_count,
+    info = LAGraph_CFL_reachability_multsrc (NULL, adj_matrices, src, src_count,
                                             grammar->terms_count, grammar->nonterms_count,
                                             grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_NULL_POINTER);
     TEST_MSG("info = %d (%s)", info, msg);
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }
@@ -691,13 +691,13 @@ void test_CFL_reachability_eps_rule(void)
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb_eps;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_ab_line;
     GrB_Index src[] = {0, 1, 2};
-    int32_t src_count = sizeof(src) / sizeof(GrB_Index);
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
 
     GrB_Matrix *adj_matrices = NULL;
-    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
     GrB_Matrix output = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_multsrc(&output, adj_matrices, src, src_count,
+    GrB_Info info = LAGraph_CFL_reachability_multsrc (&output, adj_matrices, src, src_count,
                                                      grammar->terms_count,
                                                      grammar->nonterms_count, grammar->rules,
                                                      grammar->rules_count, msg);
@@ -711,8 +711,8 @@ void test_CFL_reachability_eps_rule(void)
         TEST_MSG("eps_rule: multsrc failed: %s", msg);
     }
 
-    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
-    GrB_free(&output);
+    LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
+    GrB_free (&output);
     teardown();
 #endif
 }

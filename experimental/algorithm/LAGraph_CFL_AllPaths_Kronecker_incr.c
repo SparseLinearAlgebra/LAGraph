@@ -94,19 +94,19 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
     KRONECKER_FALSE_SCALAR(false_scalar);
     LG_CLEAR_MSG;
 
-    LG_ASSERT_MSG(M_intersect_out != NULL, GrB_NULL_POINTER,
+    LG_ASSERT_MSG (M_intersect_out != NULL, GrB_NULL_POINTER,
         "The output matrix pointer cannot be null.");
     *M_intersect_out = NULL;
 
-    LG_TRY(LAGraph_CFL_Kronecker_setup(outputs, &nt_count, &g_dim, &r_dim,
+    LG_TRY (LAGraph_CFL_Kronecker_setup (outputs, &nt_count, &g_dim, &r_dim,
         &kronecker_dim, &identity_matrix, &adj_work, &row_block, &delta,
         &final_column, &final_sel, adj_matrices, terms_count, rsm, msg));
 
-    GRB_TRY(GrB_Matrix_new(&Closure, GrB_BOOL, kronecker_dim, kronecker_dim));
-    GRB_TRY(GrB_Matrix_new(&Frontier, GrB_BOOL, kronecker_dim, kronecker_dim));
-    GRB_TRY(GrB_Matrix_new(&NextFrontier, GrB_BOOL, kronecker_dim,
+    GRB_TRY (GrB_Matrix_new (&Closure, GrB_BOOL, kronecker_dim, kronecker_dim));
+    GRB_TRY (GrB_Matrix_new (&Frontier, GrB_BOOL, kronecker_dim, kronecker_dim));
+    GRB_TRY (GrB_Matrix_new (&NextFrontier, GrB_BOOL, kronecker_dim,
         kronecker_dim));
-    GRB_TRY(GrB_Matrix_dup(&DeltaM, adj_work));
+    GRB_TRY (GrB_Matrix_dup (&DeltaM, adj_work));
 
     while (true)
     {
@@ -115,45 +115,45 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
         // + complement of the mask), plus the compositions Closure * DeltaM
         // not yet in Closure (SC = structure of the mask + complement of the
         // mask, accumulating into Frontier).
-        GRB_TRY(GrB_assign(Frontier, Closure, NULL, DeltaM, GrB_ALL,
+        GRB_TRY (GrB_assign (Frontier, Closure, NULL, DeltaM, GrB_ALL,
             kronecker_dim, GrB_ALL, kronecker_dim, GrB_DESC_RSC));
-        GRB_TRY(GrB_mxm(Frontier, Closure, GxB_ANY_BOOL, GxB_ANY_PAIR_BOOL,
+        GRB_TRY (GrB_mxm (Frontier, Closure, GxB_ANY_BOOL, GxB_ANY_PAIR_BOOL,
             Closure, DeltaM, GrB_DESC_SC));
-        GRB_TRY(GxB_eWiseUnion(Closure, NULL, NULL, GxB_LOR_BOOL, Closure,
+        GRB_TRY (GxB_eWiseUnion (Closure, NULL, NULL, GxB_LOR_BOOL, Closure,
             false_scalar, Frontier, false_scalar, NULL));
 
         // Close Closure under the new transitions: repeatedly extend it by
         // one multiplication with the current frontier until nothing new is
         // found.
         GrB_Index frontier_nvals;
-        GRB_TRY(GrB_Matrix_nvals(&frontier_nvals, Frontier));
+        GRB_TRY (GrB_Matrix_nvals (&frontier_nvals, Frontier));
         while (frontier_nvals > 0)
         {
-            GRB_TRY(GrB_mxm(NextFrontier, Closure, NULL, GxB_ANY_PAIR_BOOL,
+            GRB_TRY (GrB_mxm (NextFrontier, Closure, NULL, GxB_ANY_PAIR_BOOL,
                 Frontier, Closure, GrB_DESC_RSC));
-            GRB_TRY(GxB_eWiseUnion(Closure, NULL, NULL, GxB_LOR_BOOL, Closure,
+            GRB_TRY (GxB_eWiseUnion (Closure, NULL, NULL, GxB_LOR_BOOL, Closure,
                 false_scalar, NextFrontier, false_scalar, NULL));
 
             GrB_Matrix temp = Frontier;
             Frontier = NextFrontier;
             NextFrontier = temp;
-            GRB_TRY(GrB_Matrix_nvals(&frontier_nvals, Frontier));
+            GRB_TRY (GrB_Matrix_nvals (&frontier_nvals, Frontier));
         }
 
         // Step 2: read off the (v -> v') pairs each nonterminal accepts in
         // this iteration, and turn them into new macro-transitions.
-        GRB_TRY(GrB_Matrix_clear(DeltaM));
-        LG_TRY(LAGraph_CFL_Kronecker_extract_pairs(DeltaM, outputs, Closure,
+        GRB_TRY (GrB_Matrix_clear (DeltaM));
+        LG_TRY (LAGraph_CFL_Kronecker_extract_pairs (DeltaM, outputs, Closure,
             row_block, delta, final_sel, false_scalar, rsm->start_states, rsm,
             nt_count, g_dim, kronecker_dim, msg));
 
         // Step 3: stop when no new macro-transitions appeared; otherwise
         // merge them into adj_work and repeat.
         GrB_Index new_edges;
-        GRB_TRY(GrB_Matrix_nvals(&new_edges, DeltaM));
+        GRB_TRY (GrB_Matrix_nvals (&new_edges, DeltaM));
         if (new_edges == 0) break;
 
-        GRB_TRY(GxB_eWiseUnion(adj_work, NULL, NULL, GxB_LOR_BOOL, adj_work,
+        GRB_TRY (GxB_eWiseUnion (adj_work, NULL, NULL, GxB_LOR_BOOL, adj_work,
             false_scalar, DeltaM, false_scalar, NULL));
     }
 

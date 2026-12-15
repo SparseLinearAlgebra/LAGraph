@@ -17,14 +17,14 @@
 
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \
-        LAGraph_Free((void **)&eps_rules, NULL);                                         \
-        LAGraph_Free((void **)&term_rules, NULL);                                        \
-        LAGraph_Free((void **)&bin_rules, NULL);                                         \
+        LAGraph_Free ((void **)&eps_rules, NULL);                                         \
+        LAGraph_Free ((void **)&term_rules, NULL);                                        \
+        LAGraph_Free ((void **)&bin_rules, NULL);                                         \
     }
 
 #define LG_FREE_ALL                                                                      \
     {                                                                                    \
-        LAGraph_Free((void **)&output->paths, NULL);                                     \
+        LAGraph_Free ((void **)&output->paths, NULL);                                     \
         output->count = 0;                                                               \
         output->capacity = 0;                                                            \
         LG_FREE_WORK;                                                                    \
@@ -86,11 +86,11 @@ GrB_Info LAGraph_CFL_extract_single_path(
     GrB_Index *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
     GrB_Index *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
 
-    LG_TRY(LAGraph_CFL_check_base_inputs(adj_matrices, terms_count, nonterms_count,
+    LG_TRY (LAGraph_CFL_check_base_inputs (adj_matrices, terms_count, nonterms_count,
                                          rules, rules_count, msg));
-    LG_ASSERT_MSG(nonterm < nonterms_count, GrB_INVALID_VALUE,
+    LG_ASSERT_MSG (nonterm < nonterms_count, GrB_INVALID_VALUE,
                   "The start non-terminal must be in the range [0, nonterms_count).");
-    LG_ASSERT_MSG(path_index_matrices != NULL, GrB_NULL_POINTER,
+    LG_ASSERT_MSG (path_index_matrices != NULL, GrB_NULL_POINTER,
                   "The path_index_matrices array cannot be null.");
 
     // Find null path_index_matrices matrices
@@ -100,10 +100,10 @@ GrB_Info LAGraph_CFL_extract_single_path(
             continue;
 
         if (!found_null) {
-            ADD_TO_MSG(msg_len,
+            ADD_TO_MSG (msg_len,
                        "path_index_matrices matrices with these indexes are null:");
         }
-        ADD_TO_MSG(msg_len, " %" PRId64, i);
+        ADD_TO_MSG (msg_len, " %" PRId64, i);
 
         found_null = true;
     }
@@ -113,7 +113,7 @@ GrB_Info LAGraph_CFL_extract_single_path(
     }
 
     GrB_Index n;
-    GRB_TRY(GrB_Matrix_nrows(&n, adj_matrices[0]));
+    GRB_TRY (GrB_Matrix_nrows (&n, adj_matrices[0]));
 
     // An empty graph has no paths; return an empty PathArray (count = 0).
     // Reset capacity as well, so the returned PathArray has the same shape as
@@ -128,22 +128,22 @@ GrB_Info LAGraph_CFL_extract_single_path(
     // message - or, if path_index_matrices is larger than the graph, go
     // unnoticed.)
     if (start != NULL) {
-        LG_ASSERT_MSGF(*start < n, GrB_INVALID_INDEX,
+        LG_ASSERT_MSGF (*start < n, GrB_INVALID_INDEX,
                        "The start vertex %" PRIu64 " is out of range [0, %" PRIu64 ").",
                        *start, n);
     }
     if (end != NULL) {
-        LG_ASSERT_MSGF(*end < n, GrB_INVALID_INDEX,
+        LG_ASSERT_MSGF (*end < n, GrB_INVALID_INDEX,
                        "The end vertex %" PRIu64 " is out of range [0, %" PRIu64 ").",
                        *end, n);
     }
 
     // Classify the rules once for the whole extraction: the recursive helper
     // receives the arrays instead of re-classifying at every level.
-    LG_TRY(LAGraph_Calloc((void **)&eps_rules, rules_count, sizeof(GrB_Index), msg));
-    LG_TRY(LAGraph_Calloc((void **)&term_rules, rules_count, sizeof(GrB_Index), msg));
-    LG_TRY(LAGraph_Calloc((void **)&bin_rules, rules_count, sizeof(GrB_Index), msg));
-    LAGraph_CFL_classify_rules(eps_rules, &eps_rules_count, term_rules, &term_rules_count,
+    LG_TRY (LAGraph_Calloc ((void **)&eps_rules, rules_count, sizeof (GrB_Index), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&term_rules, rules_count, sizeof (GrB_Index), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&bin_rules, rules_count, sizeof (GrB_Index), msg));
+    LAGraph_CFL_classify_rules (eps_rules, &eps_rules_count, term_rules, &term_rules_count,
                                bin_rules, &bin_rules_count, rules, rules_count);
 
     GrB_Index start_begin = (start == NULL) ? 0 : *start;
@@ -151,21 +151,21 @@ GrB_Info LAGraph_CFL_extract_single_path(
     GrB_Index end_begin = (end == NULL) ? 0 : *end;
     GrB_Index end_end = (end == NULL) ? n - 1 : *end;
 
-    LG_TRY(LAGraph_Calloc((void **)&output->paths, output->capacity, sizeof(Path), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&output->paths, output->capacity, sizeof (Path), msg));
 
     for (GrB_Index st = start_begin; st <= start_end; st++) {
         for (GrB_Index en = end_begin; en <= end_end; en++) {
             Path path;
 
             // Function that extracts one path with fixed start and end
-            info = LAGraph_CFL_extract_single_path_internal(
+            info = LAGraph_CFL_extract_single_path_internal (
                 &path, st, en, nonterm, adj_matrices, path_index_matrices, terms_count,
                 nonterms_count, rules, eps_rules, eps_rules_count, term_rules,
                 term_rules_count, bin_rules, bin_rules_count, msg);
             if (info == GrB_SUCCESS) {
                 if (output->count == output->capacity) {
-                    LG_TRY(LAGraph_Realloc((void **)&output->paths, output->capacity * 2,
-                                           output->capacity, sizeof(Path), msg));
+                    LG_TRY (LAGraph_Realloc ((void **)&output->paths, output->capacity * 2,
+                                           output->capacity, sizeof (Path), msg));
                     output->capacity *= 2;
                 }
                 output->paths[output->count++] = path;
