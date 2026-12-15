@@ -6,8 +6,8 @@
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
 // SPDX-License-Identifier: BSD-2-Clause
 
-// Contributed by Arthur Kulik (@Mamontyonok), South Ural State University;
-// Ilhom Kombaev (@homka122), Semyon Grigorev (@gsvgit), St. Petersburg State
+// Contributed by Arthur Kulik, South Ural State University;
+// Ilhom Kombaev, Semyon Grigorev, St. Petersburg State
 // University.
 
 //------------------------------------------------------------------------------

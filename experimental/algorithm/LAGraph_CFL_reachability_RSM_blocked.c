@@ -11,8 +11,8 @@
 // funding and support from the U.S. Government (see Acknowledgments.txt file).
 // DM22-0790
 
-// Contributed by Viacheslav Davletshin (@Zestria), Ilhom Kombaev (@homka122),
-// Semyon Grigorev (@gsvgit), St. Petersburg State University.
+// Contributed by Viacheslav Davletshin, Ilhom Kombaev,
+// Semyon Grigorev, St. Petersburg State University.
 
 //------------------------------------------------------------------------------
 //

@@ -5,8 +5,8 @@
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
 // SPDX-License-Identifier: BSD-2-Clause
 
-// Contributed by Ekaterina Tenyaeva (@b08lsoai), Ilhom Kombaev (@homka122),
-// Semyon Grigorev (@gsvgit), St. Petersburg State University.
+// Contributed by Ekaterina Tenyaeva, Ilhom Kombaev,
+// Semyon Grigorev, St. Petersburg State University.
 
 //------------------------------------------------------------------------------
 

@@ -6,8 +6,8 @@
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
 // SPDX-License-Identifier: BSD-2-Clause
 
-// Contributed by Ilhom Kombaev (@homka122), Semyon Grigorev (@gsvgit),
-// St. Petersburg State University; Aleksey Churkin (@aleksisch), Moscow
+// Contributed by Ilhom Kombaev, Semyon Grigorev,
+// St. Petersburg State University; Aleksey Churkin, Moscow
 // Institute of Physics and Technology.
 
 //------------------------------------------------------------------------------
