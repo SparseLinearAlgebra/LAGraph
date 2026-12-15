@@ -16,12 +16,7 @@
 // Querying Using Linear Algebra", URL:
 // https://disser.spbu.ru/files/2022/disser_azimov.pdf
 
-#define LG_FREE_WORK                                                                     \
-    {                                                                                    \
-        LAGraph_Free((void **)&eps_rules, NULL);                                         \
-        LAGraph_Free((void **)&term_rules, NULL);                                        \
-        LAGraph_Free((void **)&bin_rules, NULL);                                         \
-    }
+#define LG_FREE_WORK
 
 #define LG_FREE_ALL                                                                      \
     {                                                                                    \
@@ -69,26 +64,19 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
     GrB_Index terms_count,    // The total number of terminal symbols in the CFG.
     GrB_Index nonterms_count, // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
-    GrB_Index rules_count,            // The total number of rules in the CFG.
+    const GrB_Index *eps_rules, GrB_Index eps_rules_count,   // [Variable -> eps]
+    const GrB_Index *term_rules, GrB_Index term_rules_count, // [Variable -> term]
+    const GrB_Index *bin_rules, GrB_Index bin_rules_count,   // [Variable -> AB]
     char *msg                       // Message string for error reporting.
 ) {
     LG_CLEAR_MSG;
     size_t msg_len = 0; // For error formatting
     output->len = 0;
     output->edges = NULL;
-    // Arrays for processing rules
-    GrB_Index *eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
-    GrB_Index *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
-    GrB_Index *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
 
-    LG_TRY(LAGraph_Calloc((void **)&eps_rules, rules_count, sizeof(GrB_Index), msg));
-    LG_TRY(LAGraph_Calloc((void **)&term_rules, rules_count, sizeof(GrB_Index), msg));
-    LG_TRY(LAGraph_Calloc((void **)&bin_rules, rules_count, sizeof(GrB_Index), msg));
-
-    LAGraph_CFL_classify_rules(eps_rules, &eps_rules_count, term_rules, &term_rules_count,
-                               bin_rules, &bin_rules_count, rules, rules_count);
-
-    // Internal function: assumes all inputs have been validated by the public wrapper
+    // Internal function: assumes all inputs have been validated by the public
+    // wrapper, which also classifies the rules once (the arrays are passed in
+    // rather than re-derived at every recursion level).
 
     PathIndex index;
     GrB_Info info =
@@ -181,8 +169,9 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
             // If didn't find the path, try the other rules.
             if ((info = LAGraph_CFL_extract_single_path_internal(
                      &left, start, index.middle, bin_rule.prod_A, adj_matrices,
-                     path_index_matrices, terms_count, nonterms_count, rules, rules_count,
-                     msg)) != GrB_SUCCESS) {
+                     path_index_matrices, terms_count, nonterms_count, rules, eps_rules,
+                     eps_rules_count, term_rules, term_rules_count, bin_rules,
+                     bin_rules_count, msg)) != GrB_SUCCESS) {
                 if (info == GrB_NO_VALUE) {
                     continue;
                 }
@@ -191,8 +180,9 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
             }
             if ((info = LAGraph_CFL_extract_single_path_internal(
                      &right, index.middle, end, bin_rule.prod_B, adj_matrices,
-                     path_index_matrices, terms_count, nonterms_count, rules, rules_count,
-                     msg)) != GrB_SUCCESS) {
+                     path_index_matrices, terms_count, nonterms_count, rules, eps_rules,
+                     eps_rules_count, term_rules, term_rules_count, bin_rules,
+                     bin_rules_count, msg)) != GrB_SUCCESS) {
                 if (info == GrB_NO_VALUE) {
                     LG_TRY(LAGraph_Free((void **)&left.edges, NULL));
                     continue;

@@ -1471,6 +1471,10 @@ GrB_Info LAGraph_CFL_extract_single_path(
 
 // Internal helper for LAGraph_CFL_extract_single_path.
 // Extracts a path for a fixed (start, end) vertex pair.
+//
+// The classified rule arrays (eps/term/bin) are computed once by the public
+// wrapper and passed in, so the recursion does not re-classify the rules at
+// every level.
 LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_extract_single_path_internal(
     // Output
@@ -1498,7 +1502,12 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
     GrB_Index terms_count,                   // The total number of terminal symbols in the CFG.
     GrB_Index nonterms_count,                // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules,        // The rules of the CFG.
-    GrB_Index rules_count,                   // The total number of rules in the CFG.
+    const GrB_Index *eps_rules,            // Indices of the eps rules ([Variable -> eps]).
+    GrB_Index eps_rules_count,             // Number of eps rules.
+    const GrB_Index *term_rules,           // Indices of the term rules ([Variable -> term]).
+    GrB_Index term_rules_count,            // Number of term rules.
+    const GrB_Index *bin_rules,            // Indices of the binary rules ([Variable -> AB]).
+    GrB_Index bin_rules_count,             // Number of binary rules.
     char *msg                              // Message string for error reporting.
 );
 

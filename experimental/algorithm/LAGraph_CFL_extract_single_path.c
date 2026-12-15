@@ -15,7 +15,13 @@
 // Querying Using Linear Algebra", URL:
 // https://disser.spbu.ru/files/2022/disser_azimov.pdf
 
-#define LG_FREE_WORK
+#define LG_FREE_WORK                                                                     \
+    {                                                                                    \
+        LAGraph_Free((void **)&eps_rules, NULL);                                         \
+        LAGraph_Free((void **)&term_rules, NULL);                                        \
+        LAGraph_Free((void **)&bin_rules, NULL);                                         \
+    }
+
 #define LG_FREE_ALL                                                                      \
     {                                                                                    \
         LAGraph_Free((void **)&output->paths, NULL);                                     \
@@ -119,6 +125,10 @@ GrB_Info LAGraph_CFL_extract_single_path(
     // Initial capacity 1, since most often looking for exactly 1 path with a fixed start
     // and end
     output->capacity = 1;
+    // Classified rule arrays (allocated below, once, for the whole extraction).
+    GrB_Index *eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
+    GrB_Index *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
+    GrB_Index *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
 
     LG_TRY(LAGraph_CFL_check_base_inputs(adj_matrices, terms_count, nonterms_count,
                                          rules, rules_count, msg));
@@ -157,6 +167,14 @@ GrB_Info LAGraph_CFL_extract_single_path(
         return GrB_SUCCESS;
     }
 
+    // Classify the rules once for the whole extraction: the recursive helper
+    // receives the arrays instead of re-classifying at every level.
+    LG_TRY(LAGraph_Calloc((void **)&eps_rules, rules_count, sizeof(GrB_Index), msg));
+    LG_TRY(LAGraph_Calloc((void **)&term_rules, rules_count, sizeof(GrB_Index), msg));
+    LG_TRY(LAGraph_Calloc((void **)&bin_rules, rules_count, sizeof(GrB_Index), msg));
+    LAGraph_CFL_classify_rules(eps_rules, &eps_rules_count, term_rules, &term_rules_count,
+                               bin_rules, &bin_rules_count, rules, rules_count);
+
     GrB_Index start_begin = (start == NULL) ? 0 : *start;
     GrB_Index start_end = (start == NULL) ? n - 1 : *start;
     GrB_Index end_begin = (end == NULL) ? 0 : *end;
@@ -171,7 +189,8 @@ GrB_Info LAGraph_CFL_extract_single_path(
             // Function that extracts one path with fixed start and end
             info = LAGraph_CFL_extract_single_path_internal(
                 &path, st, en, nonterm, adj_matrices, path_index_matrices, terms_count,
-                nonterms_count, rules, rules_count, msg);
+                nonterms_count, rules, eps_rules, eps_rules_count, term_rules,
+                term_rules_count, bin_rules, bin_rules_count, msg);
             if (info == GrB_SUCCESS) {
                 if (output->count == output->capacity) {
                     LG_TRY(LAGraph_Realloc((void **)&output->paths, output->capacity * 2,
