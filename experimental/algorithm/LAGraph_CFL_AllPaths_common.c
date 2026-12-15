@@ -16,11 +16,24 @@
 #include "LG_internal.h"
 #include <string.h>
 
+// Element algebra for the AllPaths UDT type.
+//
+// OOM policy: add_all_paths is a GraphBLAS UDT operator callback (void
+// return) and cannot propagate allocation failures to the caller. The
+// house convention is that operator callbacks do not allocate (no UDT
+// operator in LAGraph does); these helpers are the exception, so an OOM
+// inside them is fatal by design. LAGraph_Malloc/LAGraph_Realloc leave the
+// destination NULL / the old block unchanged on failure, which makes the
+// failure a deterministic crash (a NULL dereference in merge_all_paths, an
+// out-of-bounds write in insert_all_paths) rather than a silently
+// corrupted result.
+//
 //Merging two ordered arrays of internal vertices in the add function.
 // Ownership: consumes its inputs. Frees a and b and returns a freshly
 // allocated merged array; the caller transfers ownership of a and b here.
 // Invariant: na >= 1 and nb >= 1 (the first elements a[0]/b[0] are read
 // unconditionally below).
+// The allocations are unchecked by design; see the OOM policy above.
 GrB_Index *merge_all_paths (GrB_Index *n, GrB_Index *a, const GrB_Index na,
                             GrB_Index *b, const GrB_Index nb)
 {
@@ -88,6 +101,7 @@ GrB_Index *merge_all_paths (GrB_Index *n, GrB_Index *a, const GrB_Index na,
 // Ownership: grows arr in place via realloc, or returns it unchanged when
 // value is already present. The caller transfers ownership of arr here.
 // Handles len == 0 (produces a one-element array).
+// The allocation is unchecked by design; see the OOM policy above.
 GrB_Index *insert_all_paths (GrB_Index *n, GrB_Index *arr, const GrB_Index len,
                              const GrB_Index value)
 {
@@ -111,6 +125,8 @@ GrB_Index *insert_all_paths (GrB_Index *n, GrB_Index *arr, const GrB_Index len,
     return arr ;
 }
 
+// The add operator of the AllPaths UDT type. The allocation in the
+// n == 1 && n == 1 branch is unchecked by design; see the OOM policy above.
 void add_all_paths (AllPathsElem *z, AllPathsElem *x, AllPathsElem *y)
 {
     // temp is needed to avoid freeing the memory of z in case z == x or z == y
