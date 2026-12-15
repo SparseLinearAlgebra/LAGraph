@@ -1232,6 +1232,7 @@ typedef struct
 // Internal core function for context-free language path finding.
 // Computes path information for all non-terminals using matrix operations defined by the input semiring.
 // The semiring determines the specific problem variant being solved.
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_reachability_core
 (
     // Output
@@ -1279,6 +1280,7 @@ typedef struct
 // Use GrB_free(all_paths_ptr_t) after you finish working with the outputs matrices.
 // Important: Do not free all_paths_ptr_t until all work with the output matrices is complete.
 // Accessing matrices after freeing their type is undefined behavior.
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_AllPaths(
     // Output
     GrB_Matrix *outputs, // Array of matrices containing results.
@@ -1311,6 +1313,7 @@ GrB_Info LAGraph_CFL_AllPaths(
 );
 
 // Free outputs and all_paths_ptr_t after you have finished working with the output matrices from LAGraph_CFL_AllPaths.
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_AllPaths_free_outputs(
   GrB_Matrix* outputs,
   GrB_Index nonterms_count,
@@ -1361,6 +1364,7 @@ GrB_Info LAGraph_CFL_AllPaths_free_outputs(
 // (1, 2) - because there exists a path (1-5-2) that forms the word "ab"
 // (0, 3) - because there exists a path (0-1-5-2-3) that forms the word "aabb"
 
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_single_path(
     // Output
     GrB_Matrix *outputs,    // Array of matrices containing results.
@@ -1433,6 +1437,7 @@ GrB_Info LAGraph_CFL_single_path(
 //    - (1, 3): 1 -a-> 2 -b-> 3 (word "ab")
 //    - (3, 3): empty path (word eps)
 
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_extract_single_path(
     // Output
     PathArray *output, // Array of extracted paths.
@@ -1466,6 +1471,7 @@ GrB_Info LAGraph_CFL_extract_single_path(
 
 // Internal helper for LAGraph_CFL_extract_single_path.
 // Extracts a path for a fixed (start, end) vertex pair.
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_extract_single_path_internal(
     // Output
     Path *output, // A path extracted from a graph that forms a word produced by the rules of the grammar.
@@ -1508,6 +1514,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
 // It assumes prior validation (e.g., by LAGraph_CFL_check_grammar_input).
 // The memory allocated by the calling function.
 
+LAGRAPHX_PUBLIC
 void LAGraph_CFL_classify_rules(
     // Output
     GrB_Index *eps_rules,  // Array of eps-rules
@@ -1547,6 +1554,7 @@ void LAGraph_CFL_classify_rules(
 // If an error occurs: adds a message using ADD_TO_MSG,
 // returns the corresponding GrB_Info
 
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_check_grammar_input(
     GrB_Index terms_count,            // Number of terminal symbols
     GrB_Index nonterms_count,         // Number of non-terminal symbols
@@ -1568,6 +1576,7 @@ GrB_Info LAGraph_CFL_check_grammar_input(
 // If an error occurs: adds a message using ADD_TO_MSG,
 // returns the corresponding GrB_Info
 
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_check_adj_matrices(
     const GrB_Matrix *adj_matrices, // Adjacency matrix array
     GrB_Index count,                // Number of adjacency matrices (>= 1)
@@ -1579,6 +1588,7 @@ GrB_Info LAGraph_CFL_check_adj_matrices(
 // algorithms working with it. Equivalent to calling
 // LAGraph_CFL_check_adj_matrices + LAGraph_CFL_check_grammar_input. See those
 // two functions for details.
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_check_base_inputs(
     const GrB_Matrix *adj_matrices, // Adjacency matrix array for terminals
     GrB_Index terms_count,            // Number of terminal symbols
@@ -1629,6 +1639,7 @@ typedef struct
 // If an error occurs: adds a message using ADD_TO_MSG,
 // returns the corresponding GrB_Info
 
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_check_rsm(
     const RSM *rsm, // RSM struct to validate
     char *msg       // Message string for error reporting
@@ -1646,6 +1657,7 @@ GrB_Info LAGraph_CFL_check_rsm(
 // LAGraph_CFL_check_adj_matrices. If an error occurs: adds a message using
 // ADD_TO_MSG, returns the corresponding GrB_Info.
 
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_check_rsm_sources(
     const RSM *rsm,             // RSM struct to validate
     const GrB_Index *sources,   // source vertices
@@ -1688,6 +1700,7 @@ GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const RSM *rsm, con
 // (blocked frontier matrices instead of per-configuration boxes). Parameters
 // and the output contract are identical to LAGraph_CFL_reachability_RSM, except that
 // there is no batch_terminal_transitions hint.
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
                                   const GrB_Matrix *adj_matrices, const GrB_Index *sources,
                                   GrB_Index num_sources, char *msg);
@@ -1714,6 +1727,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
 //   terms_count: (input) number of terminal symbols.
 //   rsm: (input) the recursive state machine (see the RSM struct).
 //   msg: (input/output) error message buffer of LAGRAPH_MSG_LEN bytes.
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_AllPaths_Kronecker(GrB_Matrix *M_intersect_out, GrB_Matrix *outputs,
                                         const GrB_Matrix *adj_matrices,
                                         GrB_Index terms_count, const RSM *rsm, char *msg);
@@ -1724,6 +1738,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker(GrB_Matrix *M_intersect_out, GrB_Matrix 
 // Computes the same outputs using an incremental closure update over the
 // accumulated Kronecker product instead of a frontier BFS. Parameters and
 // the output contract are identical to LAGraph_CFL_AllPaths_Kronecker.
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr(GrB_Matrix *M_intersect_out, GrB_Matrix *outputs,
                                              const GrB_Matrix *adj_matrices,
                                              GrB_Index terms_count, const RSM *rsm, char *msg);
@@ -1735,6 +1750,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr(GrB_Matrix *M_intersect_out, GrB_Ma
 // adjacency matrices) such that u is from the given set of source vertices, and
 // there is a path from u to v, where the edge labels form a word from the language
 // generated by the context-free grammar (represented by `rules`).
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_reachability_multsrc
 (
     // Output
@@ -1864,6 +1880,7 @@ enum {
 // If an error occurs: adds a message using ADD_TO_MSG,
 // returns the corresponding GrB_Info
 
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_check_grammar_input_ewcnf(
     GrB_Index symbols_amount,        // Total number of symbols
     const LAGraph_rule_EWCNF *rules, // Array of rules
@@ -1913,6 +1930,7 @@ GrB_Info LAGraph_CFL_check_grammar_input_ewcnf(
 // (1, 2) - because there exists a path (1-5-2) that forms the word "ab"
 // (0, 3) - because there exists a path (0-1-5-2-3) that forms the word "aabb"
 
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_reachability
 (
     // Output
@@ -1992,6 +2010,7 @@ enum {
 // (1, 3) - because there exists a path (1-2-3) that forms "ab"
 // (1, 2) - because there exists a path (1-5-2) that forms the word "ab"
 // (0, 3) - because there exists a path (0-1-5-2-3) that forms the word "aabb"
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_reachability_adv
 (
     // Output
@@ -2060,6 +2079,7 @@ GrB_Info LAGraph_CFL_reachability_adv
 //   msg: (input/output) message string for error reporting.
 //   optimizations: (input) bitmask of LAGRAPH_CFL_OPT_* flags (implementation
 //              hints; 0 disables all).
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_AllPaths_advanced(
     GrB_Matrix *outputs,
     GrB_Type *all_paths_ptr_t,
@@ -2076,6 +2096,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
 // every non-NULL output matrix, the matrices themselves, the handle array,
 // and finally the element type. Set outputs = NULL and all_paths_ptr_t =
 // NULL after the call.
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_AllPaths_advanced_free_outputs(
   GrB_Matrix* outputs,
   GrB_Index symbols_amount,
@@ -2126,6 +2147,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced_free_outputs(
 // and starts from 0
 // (0, 3) - because there exists a path (0-1-5-2-3) that forms the word "aabb"
 // and starts from 0
+LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_reachability_multsrc_advanced
 (
     // Output
