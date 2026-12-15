@@ -13,8 +13,11 @@
 
 // Code is an implementation of optimized matrix operations for CFL_reachability
 // algorithms, described in the following paper:
-// * Ilia Muravev, "Optimization of the Context-Free Language Reachability Matrix-Based
-// Algorithm" and based on the python implementation from:
+// * Ilia Muravev, Semyon Grigorev, "FastMatrixCFPQ: an efficient
+// linear-algebra-based approach to CFL-reachability", International Journal
+// on Software Tools for Technology Transfer, 2026, URL:
+// https://link.springer.com/article/10.1007/s10009-026-00864-y
+// and based on the python implementation from:
 // https://github.com/FormalLanguageConstrainedPathQuerying/CFPQ_PyAlgo/tree/murav/optimize-matrix
 
 #include "LAGraph_CFL_optimized_matrix_opt.h"
