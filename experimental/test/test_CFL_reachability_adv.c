@@ -973,6 +973,49 @@ void test_CFL_reachability_mixed_indexed_symbol(void)
 #endif
 }
 
+// Unit rule (S -> A): the language of S must equal the language of A.
+// Grammar: S -> A; A -> a; A -> a S (language a+). Graph: 3-cycle 0->1->2->0
+// with all edges labeled a. Every pair of vertices has a path of length >= 1,
+// so both outputs[0] and outputs[1] must be the full 3x3 matrix, and the
+// terminal (2) and unused symbol (3) slots must remain NULL.
+void test_CFL_reachability_unit_rules(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_ewcnf *grammar = &LG_CFL_data_grammar_unit_ewcnf;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_one_cycle;
+
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, grammar->symbols_amount,
+                                       &adj_matrices, msg));
+
+    for (GrB_Index mask = 0; mask < 16; mask++)
+    {
+        GrB_Matrix *outputs = NULL;
+        OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
+
+        GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
+                                                     grammar->symbols_amount, grammar->rules,
+                                                     grammar->rules_count, mask, msg);
+        TEST_CHECK(info == GrB_SUCCESS);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
+        if (info == GrB_SUCCESS)
+        {
+            check_result(0, "(0, 0) (0, 1) (0, 2) (1, 0) (1, 1) (1, 2) (2, 0) (2, 1) (2, 2)");
+            check_result(1, "(0, 0) (0, 1) (0, 2) (1, 0) (1, 1) (1, 2) (2, 0) (2, 1) (2, 2)");
+            TEST_CHECK(outputs[2] == NULL);
+            TEST_CHECK(outputs[3] == NULL);
+            TEST_MSG("mask = %" PRIu64 ", unit-rule outputs", mask);
+        }
+
+        LG_CFL_free_outputs(outputs, grammar->symbols_amount);
+    }
+
+    LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
+    teardown();
+#endif
+}
+
 TEST_LIST = {
     {"CFG_reachability_indexed", test_CFL_indexed},
     {"CFG_reachability_indexed_2", test_CFL_indexed_2},
@@ -988,6 +1031,7 @@ TEST_LIST = {
     {"CFL_reachability_tree", test_CFL_reachability_tree},
     {"CFL_reachability_line", test_CFL_reachability_line},
     {"CFL_reachability_two_nodes_cycle", test_CFL_reachability_two_nodes_cycle},
+    {"CFL_reachability_unit_rules", test_CFL_reachability_unit_rules},
     {"CFG_reach_basic_invalid_rules", test_CFL_reachability_invalid_rules},
     {"CFL_reachability_mixed_indexed_symbol", test_CFL_reachability_mixed_indexed_symbol},
     {"test_CFL_reachability_with_empty_adj_matrix",
