@@ -776,7 +776,13 @@ GrB_Info CFL_matrix_from_base(Matrix **matrix, GrB_Matrix base) {
     // Format optimization fields
     result->base_row = base;
     result->base_col = NULL;
-    result->format = GrB_ROWMAJOR;
+    // Read the actual storage orientation instead of assuming row-major:
+    // matrix_to_format trusts `format` and skips the conversion when it
+    // already matches, so a wrong assumption would corrupt the bookkeeping
+    // (the house idiom is LAGraph_scc.c: GrB_get + GrB_STORAGE_ORIENTATION_HINT).
+    int32_t orientation;
+    TRY_INNER_NOMSG(GrB_get(base, &orientation, GrB_STORAGE_ORIENTATION_HINT));
+    result->format = orientation;
     result->is_both = false;
 
     // Lazy addition optimization fields

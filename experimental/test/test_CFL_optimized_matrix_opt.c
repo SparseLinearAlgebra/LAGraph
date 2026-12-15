@@ -433,6 +433,38 @@ static void test_CFL_format_create_rowmajor_matrix(void) {
 #endif
 }
 
+// CFL_matrix_from_base must record the base's actual storage orientation,
+// not assume row-major (matrix_to_format trusts the recorded format).
+static void test_CFL_format_from_base_orientation(void) {
+#if LAGRAPH_SUITESPARSE
+    setup();
+
+    // A row-major base (the GraphBLAS default) keeps format == GrB_ROWMAJOR.
+    {
+        GrB_Matrix base;
+        OK(GrB_Matrix_new(&base, GrB_BOOL, 5, 5));
+        Matrix *A;
+        OK(CFL_matrix_from_base(&A, base));
+        TEST_CHECK(A->format == GrB_ROWMAJOR);
+        OK(CFL_matrix_free(&A));
+    }
+
+    // A column-major base must yield format == GrB_COLMAJOR (pre-fix the
+    // format was hardcoded to GrB_ROWMAJOR).
+    {
+        GrB_Matrix base;
+        OK(GrB_Matrix_new(&base, GrB_BOOL, 5, 5));
+        OK(GrB_set(base, GrB_COLMAJOR, GrB_STORAGE_ORIENTATION_HINT));
+        Matrix *A;
+        OK(CFL_matrix_from_base(&A, base));
+        TEST_CHECK(A->format == GrB_COLMAJOR);
+        OK(CFL_matrix_free(&A));
+    }
+
+    teardown();
+#endif
+}
+
 static void test_CFL_format_to_format(void) {
 #if LAGRAPH_SUITESPARSE
     setup();
@@ -1799,6 +1831,7 @@ TEST_LIST = {
     {"test_CFL_wise", test_CFL_wise},
     {"test_CFL_rsub", test_CFL_rsub},
     {"test_CFL_format_create_rowmajor_matrix", test_CFL_format_create_rowmajor_matrix},
+    {"test_CFL_format_from_base_orientation", test_CFL_format_from_base_orientation},
     {"test_CFL_format_to_format", test_CFL_format_to_format},
     {"test_CFL_format_clear_format", test_CFL_format_clear_format},
     {"test_CFL_format_dup_format", test_CFL_format_dup_format},
