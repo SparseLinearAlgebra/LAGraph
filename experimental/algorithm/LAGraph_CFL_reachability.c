@@ -11,9 +11,9 @@
 
 //------------------------------------------------------------------------------
 
-// Code is based on the "A matrix-based CFPQ algorithm" described in the
-// following paper: * Rustam Azimov, Semyon Grigorev, "Context-Free Path
-// Querying Using Linear Algebra", URL:
+// Code is based on the matrix-based CFPQ algorithm described in the
+// following dissertation: * Rustam Azimov, "Context-Free Path Querying
+// Using Linear Algebra", Saint Petersburg State University, 2022, URL:
 // https://disser.spbu.ru/files/2022/disser_azimov.pdf
 
 #define LG_FREE_WORK                                                                     \
