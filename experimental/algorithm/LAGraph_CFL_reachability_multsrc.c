@@ -132,18 +132,11 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     LG_TRY(LAGraph_CFL_check_base_inputs(adj_matrices, terms_count, nonterms_count,
                                          rules, rules_count, msg));
 
-    // All adjacency matrices must be square and share the same dimensions
-    GrB_Index nrows;
-    GRB_TRY(GrB_Matrix_nrows(&nrows, adj_matrices[0]));
+    // The shared validation above already guarantees that all adjacency
+    // matrices are square and mutually conformant (dimension errors surface
+    // as GrB_DIMENSION_MISMATCH from LAGraph_CFL_check_adj_matrices); n is
+    // the vertex count.
     GRB_TRY(GrB_Matrix_ncols(&n, adj_matrices[0]));
-    LG_ASSERT_MSG(nrows == n, GrB_INVALID_VALUE, "The adjacency matrices must be square.");
-    for (GrB_Index i = 1; i < terms_count; i++) {
-        GrB_Index r, c;
-        GRB_TRY(GrB_Matrix_nrows(&r, adj_matrices[i]));
-        GRB_TRY(GrB_Matrix_ncols(&c, adj_matrices[i]));
-        LG_ASSERT_MSGF(r == n && c == n, GrB_INVALID_VALUE,
-                       "Adjacency matrix with index %d has incompatible dimensions.", i);
-    }
 
     // Every source vertex must be in the graph
     for (GrB_Index i = 0; i < num_sources; i++) {
