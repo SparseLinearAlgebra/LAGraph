@@ -101,6 +101,7 @@
 "  z->n = 1; \n"      \
 "}"
 
+// See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_AllPaths_advanced(
     GrB_Matrix *outputs,
     GrB_Type *all_paths_ptr_t,
@@ -292,9 +293,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
 #endif
 }
 
-// Free outputs and all_paths_ptr_t after you have finished working with the
-// output matrices from LAGraph_CFL_AllPaths_advanced.
-// do outputs = NULL, all_paths_ptr_t = NULL after LAGraph_CFL_AllPaths_advanced_free_outputs
+// See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_AllPaths_advanced_free_outputs(GrB_Matrix* outputs, GrB_Index symbols_amount, GrB_Type* all_paths_ptr_t)
 {
 #if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)

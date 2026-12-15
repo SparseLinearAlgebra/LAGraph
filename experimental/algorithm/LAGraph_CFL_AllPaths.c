@@ -158,29 +158,7 @@ static GrB_Info get_nvals_all_paths(GrB_Index *nvals, const GrB_Matrix A, void *
     return GrB_SUCCESS;
 }
 
-// LAGraph_CFL_AllPaths: All-Pairs Context-Free Language Path Information
-//
-// Computes, for every nonterminal, the matrix of all witness paths whose edge
-// labels form a word derivable from that nonterminal.
-//
-// Example:
-//
-// Graph:
-// ┌───┐   ┌───┐   ┌───┐   ┌───┐   ┌───┐
-// │ 0 ├───► 1 ├───► 2 ├───► 3 ├───► 4 │
-// └───┘ a └─┬─┘ a └─▲─┘ b └───┘ b └───┘
-//           │       │
-//           │ ┌───┐ │
-//          a└─► 5 ├─┘b
-//             └───┘
-//
-// Grammar: S -> aSb | ab
-//
-// outputs[S](1, 3) holds the witness path 1 -> 2 -> 3 (intermediate vertex 2),
-// and outputs[S](1, 2) holds 1 -> 5 -> 2 (intermediate vertex 5): both spell
-// "ab", which is in the language. (1, 4) is absent because "abb"/"abbb" are
-// not. For a recursive rule such as S -> aSb, the stored intermediates capture
-// every nesting level of the derivation.
+// See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_AllPaths(
     // Output
     GrB_Matrix *outputs, // Array of matrices containing results.
@@ -405,8 +383,7 @@ GrB_Info LAGraph_CFL_AllPaths(
 #endif
 }
 
-// Free outputs and all_paths_ptr_t after you have finished working with the output matrices from LAGraph_CFL_AllPaths.
-// do outputs = NULL, all_paths_ptr_t = NULL after LAGraph_CFL_AllPaths_free_outputs
+// See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_AllPaths_free_outputs(GrB_Matrix* outputs, GrB_Index nonterms_count, GrB_Type* all_paths_ptr_t)
 {
 #if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)

@@ -25,20 +25,7 @@
 #include <LAGraphX.h>
 #include "LAGraph_CFL_rule_classify.h"
 
-// This function groups rules of a context-free grammar in Weak Chomsky Normal Form
-// (represented by LAGraph_rule_WCNF structure) by their type:
-//   - epsilon rules (prod_A == -1 && prod_B == -1)
-//   - terminal rules (prod_A != -1 && prod_B == -1)
-//   - binary rules   (prod_A != -1 && prod_B != -1)
-//
-// It also counts the number of rules of each type.
-//
-// Important: This function does not validate the rules.
-// It assumes prior validation (e.g., by LAGraph_CFL_check_grammar_input).
-// The caller must allocate the three index arrays with at least rules_count
-// elements each; on return, the count outputs hold the number of rules of
-// each type, and their sum equals rules_count.
-
+// See the documentation in LAGraphX.h for details.
 void LAGraph_CFL_classify_rules(
     // Output
     GrB_Index *eps_rules,  // Array of eps-rules

@@ -28,8 +28,7 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
-// Internal helper for LAGraph_CFL_extract_single_path.
-// Extracts a path for a fixed (start, end) vertex pair.
+// See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_extract_single_path_internal(
     // Output
     Path *output, // A path extracted from a graph that forms a word produced by the rules

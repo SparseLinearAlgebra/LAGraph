@@ -33,55 +33,7 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
-// LAGraph_CFL_extract_single_path: Context-Free Language Single Path Extraction Algorithm
-//
-// For a given pair of vertices (start, end) and a non-terminal symbol (nonterm),
-// this function extracts a single path corresponding to a string with the minimum
-// derivation tree height.
-//
-// The vertex parameters are optional:
-//   - Passing NULL for start extracts paths from all possible start vertices
-//   - Passing NULL for end extracts paths to all possible end vertices
-//   - Passing NULL for both extracts one path for every pair of vertices in the graph
-// In all cases, results are returned as a PathArray containing one Path per pair.
-//
-// Terminals and non-terminals are enumerated by integers starting from zero.
-// The start non-terminal is the non-terminal with index 0.
-//
-// Note: This function must be called after LAGraph_CFL_single_path. The output
-// from that function (path_index_matrices) is used as the basis for path extraction.
-//
-// Example:
-//
-// Graph:
-// ┌───┐   ┌───┐   ┌───┐   ┌───┐   ┌───┐
-// │ 0 ├───► 1 ├───► 2 ├───► 3 ├───► 4 │
-// └───┘ a └─┬─┘ a └─▲─┘ b └───┘ b └───┘
-//           │       │
-//           │ ┌───┐ │
-//          a└─► 5 ├─┘b
-//             └───┘
-//
-// Grammar: S -> aSb | ab | eps
-//
-// For non-terminal S (index 0) with different start/end parameters, the function extracts
-// the following paths:
-//
-// 1. Single path extraction (start = 0, end = 4):
-//    Returns path: 0 -a-> 1 -a-> 2 -b-> 3 -b-> 4 (word "aabb")
-//
-// 2. Epsilon path (start = end):
-//    For any vertex v, calling with start = v, end = v returns an empty path (word eps)
-//
-// 3. No path exists (start = 0, end = 5):
-//    A word formed in this way does not belong to the language - returns empty PathArray
-//
-// 4. Multiple paths (start = NULL, end = 3):
-//    Returns PathArray containing all paths to vertex 3:
-//    - (0, 3): 0 -a-> 1 -a-> 5 -b-> 2 -b-> 3 (word "aabb")
-//    - (1, 3): 1 -a-> 2 -b-> 3 (word "ab")
-//    - (3, 3): empty path (word eps)
-
+// See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_extract_single_path(
     // Output
     PathArray *output, // Array of extracted paths.

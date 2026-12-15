@@ -67,6 +67,7 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
+// See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
 (
     GrB_Matrix* M_intersect_out,

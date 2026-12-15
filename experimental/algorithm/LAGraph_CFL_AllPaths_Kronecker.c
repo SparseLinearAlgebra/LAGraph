@@ -304,6 +304,7 @@ GrB_Info LAGraph_CFL_Kronecker_extract_pairs
 #endif
 }
 
+// See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_AllPaths_Kronecker
 (
     GrB_Matrix *M_intersect_out,

@@ -40,16 +40,7 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
-// LAGraph_CFL_check_grammar_input: Checks the input CFL grammar
-//
-// Checks:
-//   - The rule array is not NULL
-//   - Valid number of terms/non-terms/rules (> 0)
-//   - Correctly formed grammar rules in WCNF format
-//
-// If an error occurs: adds a message using ADD_TO_MSG,
-// returns the corresponding GrB_Info
-
+// See the documentation in LAGraphX.h for details.
 GrB_Info
 LAGraph_CFL_check_grammar_input(GrB_Index terms_count,    // Number of terminal symbols
                                 GrB_Index nonterms_count, // Number of non-terminal symbols
@@ -132,17 +123,7 @@ LAGraph_CFL_check_grammar_input(GrB_Index terms_count,    // Number of terminal 
     return GrB_SUCCESS;
 }
 
-// LAGraph_CFL_check_grammar_input_ewcnf: Checks an EWCNF grammar
-//
-// Checks:
-//   - The rule array is not NULL
-//   - Valid number of symbols/rules (> 0)
-//   - Correctly formed grammar rules in EWCNF format (symbol ranges, indexed
-//     groups in range, and no symbol used both in an indexed family and alone)
-//
-// If an error occurs: adds a message using ADD_TO_MSG,
-// returns the corresponding GrB_Info
-
+// See the documentation in LAGraphX.h for details.
 GrB_Info
 LAGraph_CFL_check_grammar_input_ewcnf(GrB_Index symbols_amount, // Total number of symbols
                                       const LAGraph_rule_EWCNF *rules, // Array of rules
@@ -192,19 +173,7 @@ LAGraph_CFL_check_grammar_input_ewcnf(GrB_Index symbols_amount, // Total number 
     return GrB_SUCCESS;
 }
 
-// LAGraph_CFL_check_adj_matrices: Checks the per-symbol adjacency matrices
-//
-// The graph is given as an array of adjacency matrices, one per symbol. This
-// validator enforces the invariants that hold for every CFL-r family:
-//   - the array is not NULL and has at least one matrix;
-//   - every matrix is non-NULL;
-//   - adj_matrices[0] is square, and its dimension is the vertex count V;
-//   - every matrix is V x V (mutually conformant).
-// On success *out_V (if non-NULL) receives the vertex count V.
-//
-// If an error occurs: adds a message using ADD_TO_MSG,
-// returns the corresponding GrB_Info
-
+// See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_check_adj_matrices(
     const GrB_Matrix *adj_matrices, // Adjacency matrix array
     GrB_Index count,                // Number of adjacency matrices (>= 1)
@@ -260,23 +229,7 @@ GrB_Info LAGraph_CFL_check_adj_matrices(
     return GrB_SUCCESS;
 }
 
-// LAGraph_CFL_check_rsm: Checks an RSM struct
-//
-// Enforces the invariants that hold for every RSM-based family (RSM and
-// Kronecker):
-//   - the struct is not NULL;
-//   - state_count > 0 and nonterminal_count > 0;
-//   - the terminal_matrices and nonterminal_matrices arrays are non-NULL and
-//     every element is non-NULL and Q x Q (Q = state_count);
-//   - start_states is non-NULL and every start_states[nt] < Q;
-//   - final_states is non-NULL and every final_states[nt] is non-NULL with
-//     size Q.
-// (The RSM family additionally checks start_nonterminal and the sources; the
-// Kronecker family additionally checks terminal_count == terms_count.)
-//
-// If an error occurs: adds a message using ADD_TO_MSG,
-// returns the corresponding GrB_Info
-
+// See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_check_rsm(const RSM *rsm, char *msg)
 {
     LG_CLEAR_MSG;
@@ -325,22 +278,7 @@ GrB_Info LAGraph_CFL_check_rsm(const RSM *rsm, char *msg)
     return GrB_SUCCESS;
 }
 
-// LAGraph_CFL_check_rsm_sources: Checks the RSM sources and the flattened
-// workspace dimension for the source-based RSM reachability family
-//
-// Validates the RSM-specific invariants that depend on the source list and the
-// vertex count V (which the caller derives via LAGraph_CFL_check_adj_matrices):
-//   - start_nonterminal < nonterminal_count;
-//   - num_sources > 0 and sources is non-NULL;
-//   - num_sources <= V;
-//   - the flattened QV x V workspace fits in a GraphBLAS matrix
-//     (product_fits(V, V) and product_fits(Q, V), where Q = state_count);
-//   - every sources[i] < V.
-//
-// Must be called after LAGraph_CFL_check_rsm and LAGraph_CFL_check_adj_matrices
-// (the latter derives V). If an error occurs: adds a message using ADD_TO_MSG,
-// returns the corresponding GrB_Info.
-
+// See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_check_rsm_sources(
     const RSM *rsm,             // RSM struct to validate
     const GrB_Index *sources,   // source vertices
@@ -362,10 +300,7 @@ GrB_Info LAGraph_CFL_check_rsm_sources(
     return GrB_SUCCESS;
 }
 
-// LAGraph_CFL_check_base_inputs: Checks the input graph and CFL grammar for
-// algorithms working with it. Equivalent to calling
-// LAGraph_CFL_check_adj_matrices + LAGraph_CFL_check_grammar_input. See those
-// two functions for details.
+// See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_check_base_inputs(
     const GrB_Matrix *adj_matrices, // Adjacency matrix array for terminals
     GrB_Index terms_count,            //  Number of terminal symbols
