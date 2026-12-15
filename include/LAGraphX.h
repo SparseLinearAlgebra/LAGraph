@@ -1936,7 +1936,7 @@ GrB_Info LAGraph_CFL_check_grammar_input_ewcnf(
 //
 // In contrast, the path from node [1] to node [4] forms the word "abb"
 // ([1]-a->[2]-b->[3]-b->[4]) and the word "abbb" ([1]-a->[5]-b->[2]-b->[3]-b->[4]).
-// The words "aab" and "abbb" are not in the language, so the pair (1, 4) will not be
+// The words "abb" and "abbb" are not in the language, so the pair (1, 4) will not be
 // included in the result.
 //
 // With this graph and grammar, we obtain the following results:
@@ -2017,7 +2017,7 @@ enum {
 //
 // In contrast, the path from node [1] to node [4] forms the word "abb"
 // ([1]-a->[2]-b->[3]-b->[4]) and the word "abbb" ([1]-a->[5]-b->[2]-b->[3]-b->[4]).
-// The words "aab" and "abbb" are not in the language, so the pair (1, 4) will not be
+// The words "abb" and "abbb" are not in the language, so the pair (1, 4) will not be
 // included in the result.
 //
 // With this graph and grammar, we obtain the following results:
@@ -2155,7 +2155,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced_free_outputs(
 //
 // In contrast, the path from node [1] to node [4] forms the word "abb"
 // ([1]-a->[2]-b->[3]-b->[4]) and the word "abbb" ([1]-a->[5]-b->[2]-b->[3]-b->[4]).
-// The words "aab" and "abbb" are not in the language, so the pair (1, 4) will not be
+// The words "abb" and "abbb" are not in the language, so the pair (1, 4) will not be
 // included in the result.
 //
 // With this graph, this grammar and these sources, we obtain the following results:
