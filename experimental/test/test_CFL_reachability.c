@@ -360,6 +360,39 @@ void test_CFL_reachability_invalid_rules(void)
 #endif
 }
 
+void test_CFL_reachability_many_invalid_rules(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
+    const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
+
+    // 200 invalid rules: the comma-separated index list in the error message
+    // overflows LAGRAPH_MSG_LEN and must truncate safely (regression test for
+    // the size_t underflow in ADD_INDEX_TO_ERROR_RULE).
+    LAGraph_rule_WCNF *rules = NULL;
+    OK(LG_CFL_build_invalid_rules(200, &rules, msg));
+
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
+    GrB_Matrix *outputs = NULL;
+    OK(LG_CFL_init_outputs(&outputs, grammar->nonterms_count, msg));
+
+    GrB_Info info = LAGraph_CFL_reachability(outputs, adj_matrices, grammar->terms_count,
+                                             grammar->nonterms_count, rules, 200, msg);
+    TEST_CHECK(info == GrB_INVALID_VALUE);
+    if (info != GrB_INVALID_VALUE)
+    {
+        TEST_MSG("many_invalid_rules: expected GrB_INVALID_VALUE, got %d (%s)", info, msg);
+    }
+
+    LAGraph_Free((void **)&rules, NULL);
+    LG_CFL_free_outputs(outputs, grammar->nonterms_count);
+    LG_CFL_free_adj_matrices(adj_matrices, graph->n_labels);
+    teardown();
+#endif
+}
+
 void test_CFL_reachability_null_pointers(void)
 {
 #if LAGRAPH_SUITESPARSE
@@ -425,6 +458,7 @@ TEST_LIST = {{"CFL_reachability_complex_grammar", test_CFL_reachability_complex_
              {"CFL_reachability_line", test_CFL_reachability_line},
              {"CFL_reachability_two_nodes_cycle", test_CFL_reachability_two_nodes_cycle},
              {"CFG_reach_basic_invalid_rules", test_CFL_reachability_invalid_rules},
+             {"CFG_reach_many_invalid_rules", test_CFL_reachability_many_invalid_rules},
              {"test_CFL_reachability_with_empty_adj_matrix",
               test_CFL_reachability_with_empty_adj_matrix},
              #if !defined ( GRAPHBLAS_HAS_CUDA )

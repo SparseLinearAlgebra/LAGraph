@@ -140,6 +140,13 @@ void LG_CFL_free_adj_matrices(GrB_Matrix *adj_matrices, int32_t n_matrices);
 GrB_Info LG_CFL_init_outputs(GrB_Matrix **outputs, int32_t nonterms_count, char *msg);
 void LG_CFL_free_outputs(GrB_Matrix *outputs, int32_t nonterms_count);
 
+// Build a WCNF rule array in which every rule is invalid (nonterm out of
+// range). Stresses the error-reporting path of the shared grammar checks:
+// with enough invalid rules the comma-separated index list overflows
+// LAGRAPH_MSG_LEN and must truncate safely. *rules is allocated here
+// (LAGraph_Calloc); free with LAGraph_Free.
+GrB_Info LG_CFL_build_invalid_rules(GrB_Index n_invalid, LAGraph_rule_WCNF **rules, char *msg);
+
 // Build an RSM (the LAGraphX.h struct) from a spec. *rsm is allocated here;
 // free with LG_CFL_free_rsm.
 GrB_Info LG_CFL_build_rsm(const LG_CFL_rsm *spec, RSM **rsm, char *msg);

@@ -113,6 +113,27 @@ void LG_CFL_free_outputs(GrB_Matrix *outputs, int32_t nonterms_count)
     LAGraph_Free((void **)&outputs, NULL);
 }
 
+GrB_Info LG_CFL_build_invalid_rules(GrB_Index n_invalid, LAGraph_rule_WCNF **rules, char *msg)
+{
+    LG_ASSERT(rules != NULL, GrB_NULL_POINTER);
+    LG_ASSERT(n_invalid > 0, GrB_INVALID_VALUE);
+
+    *rules = NULL;
+    LAGraph_Calloc((void **)rules, n_invalid, sizeof(LAGraph_rule_WCNF), msg);
+    if (*rules == NULL)
+    {
+        return GrB_OUT_OF_MEMORY;
+    }
+    for (GrB_Index i = 0; i < n_invalid; i++)
+    {
+        // nonterm = -2 is out of range for any nonterms_count, so every rule
+        // is flagged by the shared grammar check.
+        (*rules)[i] = (LAGraph_rule_WCNF){.nonterm = -2, .prod_A = -1, .prod_B = -1, .index = 0};
+    }
+
+    return GrB_SUCCESS;
+}
+
 //------------------------------------------------------------------------------
 // LG_CFL_build_rsm / LG_CFL_free_rsm
 //------------------------------------------------------------------------------
