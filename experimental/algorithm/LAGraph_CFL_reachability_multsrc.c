@@ -34,7 +34,7 @@
         GrB_free (&B);                                                                    \
         GrB_free (&a);                                                                    \
         GrB_free (&true_scalar);                                                          \
-        GrB_free (&false_scalar);                                                         \
+        GrB_free (&semiring.bottom_scalar);                                               \
     }
 
 // reach_matrices is only allocated after input validation, so
@@ -105,7 +105,9 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     GrB_Index *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
     LG_CLEAR_MSG;
     GrB_Scalar true_scalar = NULL;
-    GrB_Scalar false_scalar = NULL;
+    // Declared up front (with bottom_scalar NULL) so LG_FREE_WORK can release
+    // it on error paths that precede the semiring construction below.
+    CFL_Semiring semiring = {.bottom_scalar = NULL};
     GrB_Vector ones_vec = NULL;
 
     // multsrc-specific checks (the shared grammar/graph validation follows)
@@ -135,18 +137,10 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
 
     GRB_TRY (GrB_Scalar_new (&true_scalar, GrB_BOOL));
     GRB_TRY (GrB_Scalar_setElement_BOOL (true_scalar, true));
-    GRB_TRY (GrB_Scalar_new (&false_scalar, GrB_BOOL));
-    GRB_TRY (GrB_Scalar_setElement_BOOL (false_scalar, false));
 
     // Boolean reachability semiring (identical to single-source reachability);
     // the shared WCNF setup uses it to create and seed the reach matrices.
-    CFL_Semiring semiring = {.type = GrB_BOOL,
-                             .semiring = GxB_ANY_PAIR_BOOL,
-                             .add = GxB_ANY_BOOL,
-                             .mult = GxB_PAIR_BOOL,
-                             .init_path = GxB_PAIR_BOOL,
-                             .bottom_scalar = false_scalar,
-                             .get_nvals = LAGraph_CFL_nvals};
+    GRB_TRY (LAGraph_CFL_bool_semiring (&semiring, msg));
 
     LG_TRY (LAGraph_Calloc ((void **)&reach_matrices, nonterms_count, sizeof (GrB_Matrix), msg));
     LG_TRY (LAGraph_Calloc ((void **)&src_reach_matrices, nonterms_count, sizeof (GrB_Matrix), msg));

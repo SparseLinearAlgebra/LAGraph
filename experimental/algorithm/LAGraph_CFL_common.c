@@ -42,3 +42,22 @@ GrB_Info LAGraph_CFL_nvals (GrB_Index *nvals, const GrB_Matrix A, void *context)
     (void)context;
     return GrB_Matrix_nvals (nvals, A);
 }
+
+// See the documentation in LAGraph_CFL_common.h for details.
+GrB_Info LAGraph_CFL_bool_semiring (CFL_Semiring *semiring, char *msg)
+{
+#if LAGRAPH_SUITESPARSE
+    semiring->type = GrB_BOOL;
+    semiring->semiring = GxB_ANY_PAIR_BOOL;
+    semiring->add = GxB_ANY_BOOL;
+    semiring->mult = GxB_PAIR_BOOL;
+    semiring->init_path = GxB_PAIR_BOOL;
+    semiring->bottom_scalar = NULL;
+    semiring->get_nvals = LAGraph_CFL_nvals;
+    GRB_TRY (GrB_Scalar_new (&semiring->bottom_scalar, GrB_BOOL));
+    GRB_TRY (GrB_Scalar_setElement_BOOL (semiring->bottom_scalar, false));
+    return GrB_SUCCESS;
+#else
+    return (GrB_NOT_IMPLEMENTED);
+#endif
+}

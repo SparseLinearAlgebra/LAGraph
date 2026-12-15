@@ -18,7 +18,7 @@
 
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \
-        GrB_free (&false_scalar);                                                         \
+        GrB_free (&semiring.bottom_scalar);                                               \
     }
 
 #include "LG_internal.h"
@@ -51,16 +51,8 @@ GrB_Info LAGraph_CFL_reachability(
     char *msg                       // Message string for error reporting.
 ) {
 #if LAGRAPH_SUITESPARSE
-    GrB_Scalar false_scalar;
-    GRB_TRY (GrB_Scalar_new (&false_scalar, GrB_BOOL));
-    GRB_TRY (GrB_Scalar_setElement_BOOL (false_scalar, false));
-    CFL_Semiring semiring = {.type = GrB_BOOL,
-                             .semiring = GxB_ANY_PAIR_BOOL,
-                             .add = GxB_ANY_BOOL,
-                             .mult = GxB_PAIR_BOOL,
-                             .init_path = GxB_PAIR_BOOL,
-                             .bottom_scalar = false_scalar,
-                             .get_nvals = LAGraph_CFL_nvals};
+    CFL_Semiring semiring;
+    GRB_TRY (LAGraph_CFL_bool_semiring (&semiring, msg));
     LG_TRY (LAGraph_CFL_reachability_core (outputs, adj_matrices, terms_count, nonterms_count, rules,
                              rules_count, &semiring, msg));
     LG_FREE_WORK;

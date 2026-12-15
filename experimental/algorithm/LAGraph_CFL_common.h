@@ -29,4 +29,14 @@ GrB_Info LAGraph_CFL_identity_matrix (GrB_Matrix *I, GrB_Index n) ;
 // multiple-source) and by the single-path algorithm.
 GrB_Info LAGraph_CFL_nvals (GrB_Index *nvals, const GrB_Matrix A, void *context) ;
 
+// LAGraph_CFL_bool_semiring: fill in the Boolean reachability CFL_Semiring
+// (ANY/PAIR over GrB_BOOL) shared by the single-source and multiple-source
+// reachability algorithms.
+//
+// The bundle's bottom_scalar is created here and stored in
+// semiring->bottom_scalar; the caller owns it and must free it (e.g. in
+// LG_FREE_WORK). On failure semiring->bottom_scalar is NULL, so freeing it
+// unconditionally is safe.
+GrB_Info LAGraph_CFL_bool_semiring (CFL_Semiring *semiring, char *msg) ;
+
 #endif
