@@ -160,7 +160,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
                                      // Warning: now not ready for N -> A rules, where
                                      // is N and A are nonterminals.
     GrB_Index rules_count,              // The total number of rules in the CFG.
-    int8_t optimizations,            // Optimizations flags
+    uint8_t optimizations,            // Optimizations flags
     char *msg                        // Message string for error reporting.
 ) {
     // Declare workspace and clear the msg string, if not NULL
@@ -170,7 +170,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
     GrB_Vector v_diag = NULL;
     GrB_Matrix new_adj_matrix = NULL;
 
-    // for OPT_BLOCK optimization
+    // for LAGRAPH_CFL_OPT_BLOCK optimization
     GrB_Index new_symbols_amount = 0;
     GrB_Matrix *new_adj_matrices = NULL;
     LAGraph_rule_EWCNF *new_rules = NULL;
@@ -262,7 +262,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
         GRB_TRY(CFL_matrix_from_base(&delta_matrices[i], new_adj_matrix));
         new_adj_matrix = NULL; // Ownership transferred to delta_matrices[i].
 
-        if (optimizations & OPT_LAZY) {
+        if (optimizations & LAGRAPH_CFL_OPT_LAZY) {
             GRB_TRY(CFL_matrix_create_lazy(&matrices[i], nrows, ncols));
         } else {
             GRB_TRY(CFL_matrix_create(&matrices[i], nrows, ncols));

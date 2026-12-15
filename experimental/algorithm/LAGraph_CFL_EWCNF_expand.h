@@ -44,7 +44,7 @@ GrB_Info LAGraph_CFL_EWCNF_find_mixed_symbol(
     const LAGraph_rule_EWCNF *rules, GrB_Index rules_count, GrB_Index symbols_amount,
     int64_t *mixed, char *msg);
 
-// When using the OPT_BLOCK optimization, indexed symbols must be grouped
+// When using the LAGRAPH_CFL_OPT_BLOCK optimization, indexed symbols must be grouped
 // together. This produces a mapping: [old_index -> (new_index, base_index,
 // indexed_count)]
 //   - new_index:     the index of the symbol in the new numeration
@@ -62,7 +62,7 @@ GrB_Info LAGraph_CFL_EWCNF_find_mixed_symbol(
 //   (7) a   -> (4, 7, 0)  - non-indexed symbol
 //
 // This mapping is used to build a compact matrix array and to expand
-// production rules, both with and without the OPT_BLOCK optimization.
+// production rules, both with and without the LAGRAPH_CFL_OPT_BLOCK optimization.
 //
 // Out-of-range symbol indices are skipped (they are rejected later by the rule
 // validation); the mapping itself is always well-formed.
@@ -114,13 +114,13 @@ GrB_Info LAGraph_CFL_EWCNF_explode_rules(
 //                         with CFL_matrix_free
 //   optimizations - [in]  Bitmask specifying enabled optimizations
 GrB_Info LAGraph_CFL_EWCNF_split_CFL_matrix(
-    GrB_Matrix *outputs, CFL_Matrix *matrix, int8_t optimizations);
+    GrB_Matrix *outputs, CFL_Matrix *matrix, uint8_t optimizations);
 
 // Builds the mapping [old_index -> (new_index, base_index, indexed_count)]
 // See LAGraph_CFL_EWCNF_get_new_symbols() for a detailed description of the
 // mapping format
 //
-// Without OPT_BLOCK the mapping is the identity (each symbol maps to itself).
+// Without LAGRAPH_CFL_OPT_BLOCK the mapping is the identity (each symbol maps to itself).
 //
 // Parameters:
 //   rules          - [in]  Array of EWCNF rules
@@ -132,13 +132,13 @@ GrB_Info LAGraph_CFL_EWCNF_split_CFL_matrix(
 //   optimizations  - [in]  Bitmask specifying enabled optimizations
 GrB_Info LAGraph_CFL_EWCNF_get_new_symbols_map(
     const LAGraph_rule_EWCNF *rules, GrB_Index rules_count, GrB_Index symbols_amount,
-    CFL_Symbol **map, GrB_Index *size, char *msg, int8_t optimizations);
+    CFL_Symbol **map, GrB_Index *size, char *msg, uint8_t optimizations);
 
 // Builds a new array of adjacency matrices according to the symbol mapping
 //
 // Parameters:
 //   new_adj_matrices_p - [out] Resulting matrix array. Caller must free
-//                              (only if OPT_BLOCK is set; otherwise it aliases
+//                              (only if LAGRAPH_CFL_OPT_BLOCK is set; otherwise it aliases
 //                              adj_matrices)
 //   adj_matrices       - [in]  Original array of adjacency matrices
 //   map                - [in]  Symbol mapping
@@ -147,7 +147,7 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_symbols_map(
 //   optimizations      - [in]  Bitmask specifying enabled optimizations
 GrB_Info LAGraph_CFL_EWCNF_get_new_adj_matrices(
     const GrB_Matrix *adj_matrices, CFL_Symbol *map, GrB_Index map_size,
-    GrB_Matrix **new_adj_matrices_p, char *msg, int8_t optimizations);
+    GrB_Matrix **new_adj_matrices_p, char *msg, uint8_t optimizations);
 
 // Remaps rule symbol indices according to the symbol mapping
 //
@@ -163,6 +163,6 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_adj_matrices(
 GrB_Info LAGraph_CFL_EWCNF_get_new_rules(
     const LAGraph_rule_EWCNF *rules, GrB_Index rules_count, CFL_Symbol *map,
     GrB_Index map_size, LAGraph_rule_EWCNF **new_rules, GrB_Index *new_rules_count,
-    char *msg, int8_t optimizations);
+    char *msg, uint8_t optimizations);
 
 #endif

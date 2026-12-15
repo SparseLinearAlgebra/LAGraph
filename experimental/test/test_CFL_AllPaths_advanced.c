@@ -189,7 +189,7 @@ static void check_udt_positions(const char *name, GrB_Matrix M,
 //------------------------------------------------------------------------------
 static GrB_Info run_allpaths_adv(const LG_CFL_grammar_ewcnf *grammar,
                                  const GrB_Matrix *adj_matrices,
-                                 int8_t mask, GrB_Matrix **outputs,
+                                 uint8_t mask, GrB_Matrix **outputs,
                                  GrB_Type *all_paths_t)
 {
     *outputs = NULL;
@@ -392,7 +392,7 @@ void test_CFL_AllPaths_advanced_mask_invariance(void)
 
     if (info == GrB_SUCCESS)
     {
-        for (int8_t mask = 1; mask < 16; mask++)
+        for (uint8_t mask = 1; mask < 16; mask++)
         {
             GrB_Type adv_type = NULL;
             GrB_Matrix *adv = NULL;

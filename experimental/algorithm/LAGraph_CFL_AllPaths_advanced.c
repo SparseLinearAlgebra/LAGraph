@@ -103,7 +103,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     GrB_Index symbols_amount,
     const LAGraph_rule_EWCNF *rules,
     GrB_Index rules_count,
-    int8_t optimizations,
+    uint8_t optimizations,
     char *msg
 )
 {

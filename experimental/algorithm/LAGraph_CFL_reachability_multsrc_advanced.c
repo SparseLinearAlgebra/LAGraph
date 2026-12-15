@@ -42,7 +42,7 @@
         LAGraph_Free((void **) &unit_rules, NULL);                                        \
         LAGraph_Free((void **) &bin_rules, NULL);                                         \
         LAGraph_Free((void **) &is_nonterm, NULL);                                        \
-        /* with OPT_BLOCK the adjacency matrices are rebuilt, otherwise aliased */       \
+        /* with LAGRAPH_CFL_OPT_BLOCK the adjacency matrices are rebuilt, otherwise aliased */       \
         if (new_adj_matrices != NULL && new_adj_matrices != adj_matrices) {              \
             for (size_t i = 0; i < new_symbols_amount; i++) {                            \
                 GrB_Matrix_free(&new_adj_matrices[i]);                                   \
@@ -159,7 +159,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
     GrB_Index symbols_amount,           // The total number of terminals and nonterminals
     const LAGraph_rule_EWCNF *rules, // The rules of the CFG.
     GrB_Index rules_count,              // The total number of rules in the CFG.
-    int8_t optimizations,               // Optimizations mask
+    uint8_t optimizations,               // Optimizations mask
     char *msg                           // Message string for error reporting.
 )
 {
@@ -183,7 +183,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
     GrB_Scalar true_scalar = NULL;
     GrB_Vector ones_vec = NULL;
 
-    // for OPT_BLOCK optimization
+    // for LAGRAPH_CFL_OPT_BLOCK optimization
     GrB_Index new_symbols_amount = 0;
     GrB_Matrix *new_adj_matrices = NULL;
     LAGraph_rule_EWCNF *new_rules = NULL;
@@ -270,7 +270,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
         GRB_TRY(CFL_matrix_from_base(&Adj[i], new_adj_matrix));
 
         GRB_TRY(GrB_Matrix_dup(&new_adj_matrix, new_adj_matrices[i]));
-        if (optimizations & OPT_LAZY) {
+        if (optimizations & LAGRAPH_CFL_OPT_LAZY) {
             // CFL_matrix_from_base_lazy takes ownership of new_adj_matrix on
             // every path (frees it on failure), so TRY's cleanup is safe.
             GRB_TRY(CFL_matrix_from_base_lazy(&reach_matrices[i], new_adj_matrix));

@@ -203,7 +203,7 @@ GrB_Info LAGraph_CFL_EWCNF_explode_rules(const LAGraph_rule_EWCNF *rules,
 }
 
 GrB_Info LAGraph_CFL_EWCNF_split_CFL_matrix(GrB_Matrix *outputs, CFL_Matrix *matrix,
-                                            int8_t optimizations) {
+                                            uint8_t optimizations) {
     char msg[LAGRAPH_MSG_LEN] = {0};
     GrB_Matrix base = NULL;
     GrB_Index *nrows = NULL, *ncols = NULL;
@@ -267,7 +267,7 @@ GrB_Info LAGraph_CFL_EWCNF_split_CFL_matrix(GrB_Matrix *outputs, CFL_Matrix *mat
 GrB_Info LAGraph_CFL_EWCNF_get_new_symbols_map(const LAGraph_rule_EWCNF *rules,
                                                GrB_Index rules_count, GrB_Index symbols_amount,
                                                CFL_Symbol **map, GrB_Index *size,
-                                               char *msg, int8_t optimizations) {
+                                               char *msg, uint8_t optimizations) {
 #undef FREE_INNER
 
 #define FREE_INNER()                                                                     \
@@ -275,7 +275,7 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_symbols_map(const LAGraph_rule_EWCNF *rules,
         LAGraph_Free((void **)map, NULL);                                                 \
     }
 
-    if (optimizations & OPT_BLOCK) {
+    if (optimizations & LAGRAPH_CFL_OPT_BLOCK) {
         TRY_INNER(LAGraph_CFL_EWCNF_get_new_symbols(rules, rules_count, symbols_amount,
                                                     map, size, msg));
     } else {
@@ -298,12 +298,12 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_symbols_map(const LAGraph_rule_EWCNF *rules,
 GrB_Info LAGraph_CFL_EWCNF_get_new_adj_matrices(const GrB_Matrix *adj_matrices,
                                                 CFL_Symbol *map, GrB_Index map_size,
                                                 GrB_Matrix **new_adj_matrices_p,
-                                                char *msg, int8_t optimizations) {
+                                                char *msg, uint8_t optimizations) {
 #undef FREE_INNER
 
 // Frees the matrices created so far together with the array itself.
 // *new_adj_matrices_p is NULL until the array is allocated; the aliased
-// (non-OPT_BLOCK) case returns before any allocation.
+// (non-LAGRAPH_CFL_OPT_BLOCK) case returns before any allocation.
 #define FREE_INNER()                                                                     \
     {                                                                                    \
         if (*new_adj_matrices_p != NULL) {                                               \
@@ -317,7 +317,7 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_adj_matrices(const GrB_Matrix *adj_matrices,
     GrB_Index n;
     TRY_INNER(GrB_Matrix_ncols(&n, adj_matrices[0]));
 
-    if (!(optimizations & OPT_BLOCK)) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_BLOCK)) {
         // Aliased case: nothing was allocated, so there is nothing to free
         *new_adj_matrices_p = (GrB_Matrix *)adj_matrices;
         return GrB_SUCCESS;
@@ -355,7 +355,7 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_rules(const LAGraph_rule_EWCNF *rules,
                                          GrB_Index map_size,
                                          LAGraph_rule_EWCNF **new_rules,
                                          GrB_Index *new_rules_count, char *msg,
-                                         int8_t optimizations) {
+                                         uint8_t optimizations) {
     *new_rules_count = 0;
 #undef FREE_INNER
 
@@ -364,7 +364,7 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_rules(const LAGraph_rule_EWCNF *rules,
         LAGraph_Free((void **)new_rules, NULL);                                           \
     }
 
-    if (!(optimizations & OPT_BLOCK)) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_BLOCK)) {
         TRY_INNER(LAGraph_CFL_EWCNF_explode_rules(rules, rules_count, new_rules,
                                                   new_rules_count, msg));
         return GrB_SUCCESS;

@@ -145,8 +145,8 @@ GrB_Info matrix_clear(Matrix *A) {
     return GrB_SUCCESS;
 }
 
-GrB_Info matrix_clear_format(Matrix *A, int8_t optimizations) {
-    if (!(optimizations & OPT_FORMAT)) {
+GrB_Info matrix_clear_format(Matrix *A, uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_FORMAT)) {
         TRY_INNER_NOMSG(matrix_clear(A));
         return GrB_SUCCESS;
     }
@@ -165,8 +165,8 @@ GrB_Info matrix_clear_format(Matrix *A, int8_t optimizations) {
     return GrB_SUCCESS;
 }
 
-GrB_Info matrix_clear_empty(Matrix *A, int8_t optimizations) {
-    if (!(optimizations & OPT_EMPTY)) {
+GrB_Info matrix_clear_empty(Matrix *A, uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_EMPTY)) {
         TRY_INNER_NOMSG(matrix_clear_format(A, optimizations));
         return GrB_SUCCESS;
     }
@@ -194,8 +194,8 @@ GrB_Info matrix_dup(Matrix *output, Matrix *input) {
     return GrB_SUCCESS;
 }
 
-GrB_Info matrix_dup_format(Matrix *output, Matrix *input, int8_t optimizations) {
-    if (!(optimizations & OPT_FORMAT)) {
+GrB_Info matrix_dup_format(Matrix *output, Matrix *input, uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_FORMAT)) {
         TRY_INNER_NOMSG(matrix_dup(output, input));
         return GrB_SUCCESS;
     }
@@ -221,8 +221,8 @@ GrB_Info matrix_dup_format(Matrix *output, Matrix *input, int8_t optimizations) 
     return GrB_SUCCESS;
 }
 
-GrB_Info matrix_dup_empty(Matrix *output, Matrix *input, int8_t optimizations) {
-    if (!(optimizations & OPT_EMPTY)) {
+GrB_Info matrix_dup_empty(Matrix *output, Matrix *input, uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_EMPTY)) {
         TRY_INNER_NOMSG(matrix_dup_format(output, input, optimizations));
         return GrB_SUCCESS;
     }
@@ -237,8 +237,8 @@ GrB_Info matrix_dup_empty(Matrix *output, Matrix *input, int8_t optimizations) {
     return GrB_SUCCESS;
 }
 
-GrB_Info matrix_dup_lazy(Matrix *output, Matrix *input, int8_t optimizations) {
-    if (!(optimizations & OPT_LAZY)) {
+GrB_Info matrix_dup_lazy(Matrix *output, Matrix *input, uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_LAZY)) {
         TRY_INNER_NOMSG(matrix_dup_empty(output, input, optimizations));
         return GrB_SUCCESS;
     }
@@ -265,8 +265,8 @@ GrB_Info matrix_dup_lazy(Matrix *output, Matrix *input, int8_t optimizations) {
 
 GrB_Info block_matrix_hyper_rotate_i(Matrix *matrix, enum CFL_Matrix_block format);
 
-GrB_Info matrix_dup_block(Matrix *output, Matrix *input, int8_t optimizations) {
-    if (!(optimizations & OPT_BLOCK)) {
+GrB_Info matrix_dup_block(Matrix *output, Matrix *input, uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_BLOCK)) {
         TRY_INNER_NOMSG(matrix_dup_lazy(output, input, optimizations));
         return GrB_SUCCESS;
     }
@@ -426,7 +426,7 @@ GrB_Info block_matrix_to_diag(Matrix *diag, Matrix *input) {
 #define FREE_INNER()
 }
 
-GrB_Info block_matrix_reduce(Matrix *matrix, Matrix *input, int8_t optimizations) {
+GrB_Info block_matrix_reduce(Matrix *matrix, Matrix *input, uint8_t optimizations) {
     if (input->block_type == CELL) {
         TRY_INNER_NOMSG(matrix_dup_block(matrix, input, optimizations));
         return GrB_SUCCESS;
@@ -509,7 +509,7 @@ GrB_Info block_matrix_repeat_into_vector(Matrix *matrix, Matrix *input,
 // lazy optimization specific methods
 
 GrB_Info matrix_wise_empty(Matrix *output, Matrix *first, Matrix *second, bool accum,
-                           int8_t optimizations);
+                           uint8_t optimizations);
 
 GrB_Info matrix_sort_lazy(Matrix *A, bool reverse) {
     for (size_t i = 0; i < A->base_matrices_count; i++) {
@@ -530,7 +530,7 @@ GrB_Info matrix_sort_lazy(Matrix *A, bool reverse) {
     return GrB_SUCCESS;
 }
 
-GrB_Info CFL_matrix_to_base(Matrix **matrix_p, Matrix *input, int8_t optimizations) {
+GrB_Info CFL_matrix_to_base(Matrix **matrix_p, Matrix *input, uint8_t optimizations) {
     Matrix *result = NULL;
     Matrix *matrix = NULL;
     Matrix *acc = NULL;
@@ -592,7 +592,7 @@ GrB_Info CFL_matrix_to_base(Matrix **matrix_p, Matrix *input, int8_t optimizatio
 #define FREE_INNER()
 }
 
-GrB_Info CFL_matrix_extract_base(GrB_Matrix *base, Matrix *matrix, int8_t optimizations) {
+GrB_Info CFL_matrix_extract_base(GrB_Matrix *base, Matrix *matrix, uint8_t optimizations) {
     if (matrix->is_lazy) {
         // GraphBLAS never adds sparse matrices in-place: each addition builds a new
         // matrix, so its cost depends on the size of both operands. Smaller base
@@ -632,7 +632,7 @@ GrB_Info CFL_matrix_extract_base(GrB_Matrix *base, Matrix *matrix, int8_t optimi
     return GrB_SUCCESS;
 }
 
-GrB_Info matrix_combine_lazy(Matrix *A, size_t threshold, int8_t optimizations) {
+GrB_Info matrix_combine_lazy(Matrix *A, size_t threshold, uint8_t optimizations) {
     Matrix **new_matrices = NULL;
     bool swapped = false;
 
@@ -863,8 +863,8 @@ GrB_Info matrix_mxm(Matrix *output, Matrix *first, Matrix *second, bool accum,
 }
 
 GrB_Info matrix_mxm_format(Matrix *output, Matrix *first, Matrix *second, bool accum,
-                           bool swap, int8_t optimizations) {
-    if (!(optimizations & OPT_FORMAT)) {
+                           bool swap, uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_FORMAT)) {
         TRY_INNER_NOMSG(matrix_mxm(output, first, second, accum, swap));
         return GrB_SUCCESS;
     }
@@ -891,8 +891,8 @@ GrB_Info matrix_mxm_format(Matrix *output, Matrix *first, Matrix *second, bool a
 }
 
 GrB_Info matrix_mxm_empty(Matrix *output, Matrix *first, Matrix *second, bool accum,
-                          bool swap, int8_t optimizations) {
-    if (!(optimizations & OPT_EMPTY)) {
+                          bool swap, uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_EMPTY)) {
         TRY_INNER_NOMSG(matrix_mxm_format(output, first, second, accum, swap, optimizations));
         return GrB_SUCCESS;
     }
@@ -919,8 +919,8 @@ GrB_Info matrix_mxm_empty(Matrix *output, Matrix *first, Matrix *second, bool ac
 }
 
 GrB_Info matrix_mxm_lazy(Matrix *output, Matrix *first, Matrix *second, bool accum,
-                         bool swap, int8_t optimizations) {
-    if (!(optimizations & OPT_LAZY)) {
+                         bool swap, uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_LAZY)) {
         TRY_INNER_NOMSG(matrix_mxm_empty(output, first, second, accum, swap, optimizations));
         return GrB_SUCCESS;
     }
@@ -1007,11 +1007,11 @@ GrB_Info matrix_mxm_lazy(Matrix *output, Matrix *first, Matrix *second, bool acc
 }
 
 GrB_Info matrix_wise_block(Matrix *output, Matrix *first, Matrix *second, bool accum,
-                           int8_t optimizations);
+                           uint8_t optimizations);
 
 GrB_Info matrix_mxm_block(Matrix *output, Matrix *first, Matrix *second, bool accum,
-                          bool swap, int8_t optimizations) {
-    if (!(optimizations & OPT_BLOCK)) {
+                          bool swap, uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_BLOCK)) {
         TRY_INNER_NOMSG(matrix_mxm_lazy(output, first, second, accum, swap, optimizations));
         return GrB_SUCCESS;
     }
@@ -1123,8 +1123,8 @@ GrB_Info matrix_wise(Matrix *output, Matrix *first, Matrix *second, bool accum) 
 }
 
 GrB_Info matrix_wise_format(Matrix *output, Matrix *first, Matrix *second, bool accum,
-                            int8_t optimizations) {
-    if (!(optimizations & OPT_FORMAT)) {
+                            uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_FORMAT)) {
         TRY_INNER_NOMSG(matrix_wise(output, first, second, accum));
         return GrB_SUCCESS;
     }
@@ -1162,8 +1162,8 @@ GrB_Info matrix_wise_format(Matrix *output, Matrix *first, Matrix *second, bool 
 }
 
 GrB_Info matrix_wise_empty(Matrix *output, Matrix *first, Matrix *second, bool accum,
-                           int8_t optimizations) {
-    if (!(optimizations & OPT_EMPTY)) {
+                           uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_EMPTY)) {
         TRY_INNER_NOMSG(matrix_wise_format(output, first, second, accum, optimizations));
         return GrB_SUCCESS;
     }
@@ -1220,8 +1220,8 @@ GrB_Info matrix_wise_empty(Matrix *output, Matrix *first, Matrix *second, bool a
 }
 
 GrB_Info matrix_wise_lazy(Matrix *output, Matrix *first, Matrix *second, bool accum,
-                          int8_t optimizations) {
-    if (!(optimizations & OPT_LAZY)) {
+                          uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_LAZY)) {
         TRY_INNER_NOMSG(matrix_wise_empty(output, first, second, accum, optimizations));
         return GrB_SUCCESS;
     }
@@ -1315,8 +1315,8 @@ GrB_Info matrix_wise_lazy(Matrix *output, Matrix *first, Matrix *second, bool ac
 // - When cell is added in-place to a hyper vector, then cell is added to each of
 // hyper vector's blocks
 GrB_Info matrix_wise_block(Matrix *output, Matrix *first, Matrix *second, bool accum,
-                           int8_t optimizations) {
-    if (!(optimizations & OPT_BLOCK)) {
+                           uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_BLOCK)) {
         TRY_INNER_NOMSG(matrix_wise_lazy(output, first, second, accum, optimizations));
         return GrB_SUCCESS;
     }
@@ -1397,8 +1397,8 @@ GrB_Info matrix_rsub(Matrix *output, Matrix *mask) {
     return GrB_SUCCESS;
 }
 
-GrB_Info matrix_rsub_format(Matrix *output, Matrix *mask, int8_t optimizations) {
-    if (!(optimizations & OPT_FORMAT)) {
+GrB_Info matrix_rsub_format(Matrix *output, Matrix *mask, uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_FORMAT)) {
         TRY_INNER_NOMSG(matrix_rsub(output, mask));
         return GrB_SUCCESS;
     }
@@ -1415,8 +1415,8 @@ GrB_Info matrix_rsub_format(Matrix *output, Matrix *mask, int8_t optimizations) 
     return GrB_SUCCESS;
 }
 
-GrB_Info matrix_rsub_empty(Matrix *output, Matrix *mask, int8_t optimizations) {
-    if (!(optimizations & OPT_EMPTY)) {
+GrB_Info matrix_rsub_empty(Matrix *output, Matrix *mask, uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_EMPTY)) {
         TRY_INNER_NOMSG(matrix_rsub_format(output, mask, optimizations));
         return GrB_SUCCESS;
     }
@@ -1432,8 +1432,8 @@ GrB_Info matrix_rsub_empty(Matrix *output, Matrix *mask, int8_t optimizations) {
     return GrB_SUCCESS;
 }
 
-GrB_Info matrix_rsub_lazy(Matrix *output, Matrix *mask, int8_t optimizations) {
-    if (!(optimizations & OPT_LAZY)) {
+GrB_Info matrix_rsub_lazy(Matrix *output, Matrix *mask, uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_LAZY)) {
         TRY_INNER_NOMSG(matrix_rsub_empty(output, mask, optimizations));
         return GrB_SUCCESS;
     }
@@ -1454,8 +1454,8 @@ GrB_Info matrix_rsub_lazy(Matrix *output, Matrix *mask, int8_t optimizations) {
     return GrB_SUCCESS;
 }
 
-GrB_Info matrix_rsub_block(Matrix *output, Matrix *mask, int8_t optimizations) {
-    if (!(optimizations & OPT_BLOCK)) {
+GrB_Info matrix_rsub_block(Matrix *output, Matrix *mask, uint8_t optimizations) {
+    if (!(optimizations & LAGRAPH_CFL_OPT_BLOCK)) {
         TRY_INNER_NOMSG(matrix_rsub_lazy(output, mask, optimizations));
         return GrB_SUCCESS;
     }
@@ -1479,7 +1479,7 @@ GrB_Info matrix_rsub_block(Matrix *output, Matrix *mask, int8_t optimizations) {
 // order of optimizations: block -> lazy -> empty -> format
 
 GrB_Info CFL_mxm(Matrix *output, Matrix *first, Matrix *second, bool accum, bool swap,
-                 int8_t optimizations) {
+                 uint8_t optimizations) {
     TRY_INNER_NOMSG(CFL_matrix_update(first));
     TRY_INNER_NOMSG(CFL_matrix_update(second));
     TRY_INNER_NOMSG(CFL_matrix_update(output));
@@ -1491,7 +1491,7 @@ GrB_Info CFL_mxm(Matrix *output, Matrix *first, Matrix *second, bool accum, bool
 }
 
 GrB_Info CFL_wise(Matrix *output, Matrix *first, Matrix *second, bool accum,
-                  int8_t optimizations) {
+                  uint8_t optimizations) {
     TRY_INNER_NOMSG(CFL_matrix_update(first));
     TRY_INNER_NOMSG(CFL_matrix_update(second));
     TRY_INNER_NOMSG(CFL_matrix_update(output));
@@ -1503,7 +1503,7 @@ GrB_Info CFL_wise(Matrix *output, Matrix *first, Matrix *second, bool accum,
     return GrB_SUCCESS;
 }
 
-GrB_Info CFL_rsub(Matrix *output, Matrix *mask, int8_t optimizations) {
+GrB_Info CFL_rsub(Matrix *output, Matrix *mask, uint8_t optimizations) {
     TRY_INNER_NOMSG(CFL_matrix_update(mask));
     TRY_INNER_NOMSG(CFL_matrix_update(output));
 
@@ -1513,7 +1513,7 @@ GrB_Info CFL_rsub(Matrix *output, Matrix *mask, int8_t optimizations) {
     return GrB_SUCCESS;
 }
 
-GrB_Info CFL_dup(Matrix *output, Matrix *input, int8_t optimizations) {
+GrB_Info CFL_dup(Matrix *output, Matrix *input, uint8_t optimizations) {
     TRY_INNER_NOMSG(CFL_matrix_update(output));
     TRY_INNER_NOMSG(CFL_matrix_update(input));
 
@@ -1523,7 +1523,7 @@ GrB_Info CFL_dup(Matrix *output, Matrix *input, int8_t optimizations) {
     return GrB_SUCCESS;
 }
 
-GrB_Info CFL_clear(Matrix *A, int8_t optimizations) {
+GrB_Info CFL_clear(Matrix *A, uint8_t optimizations) {
     TRY_INNER_NOMSG(CFL_matrix_update(A));
 
     TRY_INNER_NOMSG(matrix_clear_empty(A, optimizations));

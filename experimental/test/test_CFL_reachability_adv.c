@@ -921,7 +921,7 @@ void test_CFL_reachability_null_pointers(void)
 }
 
 // A symbol of an indexed family that a rule also uses alone breaks constraint 1 of
-// LAGraph_rule_EWCNF. OPT_BLOCK used to lose the pair (0, 2) here silently; it must be an error
+// LAGraph_rule_EWCNF. LAGRAPH_CFL_OPT_BLOCK used to lose the pair (0, 2) here silently; it must be an error
 // for every mask. Without the rule X -> [_0 the grammar is valid and gives (0, 2).
 void test_CFL_reachability_mixed_indexed_symbol(void)
 {

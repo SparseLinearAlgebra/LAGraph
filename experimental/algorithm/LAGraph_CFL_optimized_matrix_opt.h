@@ -22,12 +22,6 @@
 
 #include <GraphBLAS.h>
 
-// Optimization flags, passed to the matrix operations as a bitmask
-#define OPT_EMPTY (1 << 0)
-#define OPT_FORMAT (1 << 1)
-#define OPT_LAZY (1 << 2)
-#define OPT_BLOCK (1 << 3)
-
 // Several square matrices can be concatenated into a horizontal or vertical vector of
 // matrices for fast multiplication
 //
@@ -90,18 +84,18 @@ GrB_Info CFL_matrix_update(CFL_Matrix *matrix);
 // Computes the matrix product output = first * second (or second * first when
 // swap is true), optionally accumulating into the existing entries of output.
 GrB_Info CFL_mxm(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *second, bool accum,
-                 bool swap, int8_t optimizations);
+                 bool swap, uint8_t optimizations);
 
 // Computes the element-wise union output = first + second, optionally
 // accumulating into the existing entries of output.
 GrB_Info CFL_wise(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *second, bool accum,
-                  int8_t optimizations);
+                  uint8_t optimizations);
 
 // Computes C = B \ A, i.e. C(i, j) = true iff B(i, j) = true and A(i, j) = false.
-GrB_Info CFL_rsub(CFL_Matrix *output, CFL_Matrix *mask, int8_t optimizations);
+GrB_Info CFL_rsub(CFL_Matrix *output, CFL_Matrix *mask, uint8_t optimizations);
 
 // Duplicates a CFL_Matrix into output.
-GrB_Info CFL_dup(CFL_Matrix *output, CFL_Matrix *input, int8_t optimizations);
+GrB_Info CFL_dup(CFL_Matrix *output, CFL_Matrix *input, uint8_t optimizations);
 
 // Converts a matrix (lazy or regular) into its evaluated base form by merging
 // all underlying base matrices. If the input matrix is not lazy, returns its copy
@@ -114,7 +108,7 @@ GrB_Info CFL_matrix_to_base(
     // output
     CFL_Matrix **matrix_p,
     // input
-    CFL_Matrix *matrix, int8_t optimizations);
+    CFL_Matrix *matrix, uint8_t optimizations);
 
 // Moves the underlying base matrix out of a matrix (lazy or regular) without
 // copying it. A lazy matrix is first merged into its largest base matrix.
@@ -129,9 +123,9 @@ GrB_Info CFL_matrix_extract_base(
     // output
     GrB_Matrix *base,
     // input
-    CFL_Matrix *matrix, int8_t optimizations);
+    CFL_Matrix *matrix, uint8_t optimizations);
 
 // Removes all entries from a CFL_Matrix.
-GrB_Info CFL_clear(CFL_Matrix *A, int8_t optimizations);
+GrB_Info CFL_clear(CFL_Matrix *A, uint8_t optimizations);
 
 #endif

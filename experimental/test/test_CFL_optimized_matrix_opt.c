@@ -30,20 +30,20 @@ typedef CFL_Matrix Matrix;
 typedef enum CFL_Matrix_block Matrix_block;
 
 extern GrB_Info matrix_to_format(Matrix *matrix, int32_t format, bool is_bool);
-extern GrB_Info matrix_clear_format(Matrix *A, int8_t optimizations);
-extern GrB_Info matrix_dup_format(Matrix *output, Matrix *input, int8_t optimizations);
+extern GrB_Info matrix_clear_format(Matrix *A, uint8_t optimizations);
+extern GrB_Info matrix_dup_format(Matrix *output, Matrix *input, uint8_t optimizations);
 extern GrB_Info block_matrix_hyper_rotate_i(Matrix *matrix_p,
                                             enum CFL_Matrix_block format);
 extern GrB_Info block_matrix_to_diag(Matrix *diag, Matrix *input);
-extern GrB_Info block_matrix_reduce(Matrix *matrix, Matrix *input, int8_t optimizations);
+extern GrB_Info block_matrix_reduce(Matrix *matrix, Matrix *input, uint8_t optimizations);
 extern GrB_Info matrix_combine_lazy(Matrix *matrix, size_t threshold,
-                                    int8_t optimizations);
+                                    uint8_t optimizations);
 
-// extern GrB_Info matrix_clear_empty(Matrix *A, int8_t optimizations);
+// extern GrB_Info matrix_clear_empty(Matrix *A, uint8_t optimizations);
 // extern GrB_Info matrix_mxm_empty(Matrix *output, Matrix *first, Matrix *second,
-//                                  bool accum, bool swap, int8_t optimizations);
+//                                  bool accum, bool swap, uint8_t optimizations);
 // extern GrB_Info matrix_wise_empty(Matrix *output, Matrix *first, Matrix *second,
-//                                   bool accum, int8_t optimizations);
+//                                   bool accum, uint8_t optimizations);
 
 //------------------------------------------------------------------------------
 // helpers
@@ -113,8 +113,8 @@ static GrB_Info free_matrix(Matrix **M) {
 
 static bool compare_matrices(Matrix *first, Matrix *second) {
     Matrix *A, *B, *C;
-    OK(CFL_matrix_to_base(&A, first, OPT_LAZY));
-    OK(CFL_matrix_to_base(&B, second, OPT_LAZY));
+    OK(CFL_matrix_to_base(&A, first, LAGRAPH_CFL_OPT_LAZY));
+    OK(CFL_matrix_to_base(&B, second, LAGRAPH_CFL_OPT_LAZY));
     OK(CFL_matrix_create(&C, A->nrows, A->ncols));
 
     if (A->nvals != B->nvals) {
@@ -496,7 +496,7 @@ static void test_CFL_format_clear_format(void) {
 
     // create matrix in both state
     OK(matrix_to_format(A, GrB_COLMAJOR, true));
-    OK(matrix_clear_format(A, OPT_FORMAT));
+    OK(matrix_clear_format(A, LAGRAPH_CFL_OPT_FORMAT));
 
     TEST_CHECK(A->nvals == 0);
 
@@ -507,7 +507,7 @@ static void test_CFL_format_clear_format(void) {
     A->base = NULL;
     A->base_row = NULL;
     A->base_col = NULL;
-    NOT_OK(matrix_clear_format(A, OPT_FORMAT));
+    NOT_OK(matrix_clear_format(A, LAGRAPH_CFL_OPT_FORMAT));
 
     A->base = old_base;
     A->base_row = old_base_row;
@@ -528,7 +528,7 @@ static void test_CFL_format_dup_format(void) {
 
     // create matrix in both state
     OK(matrix_to_format(A, GrB_COLMAJOR, true));
-    OK(matrix_dup_format(A, B, OPT_FORMAT));
+    OK(matrix_dup_format(A, B, LAGRAPH_CFL_OPT_FORMAT));
 
     TEST_CHECK(A->nvals == B->nvals);
     TEST_CHECK(A->base != B->base);
@@ -542,7 +542,7 @@ static void test_CFL_format_dup_format(void) {
     A->base = NULL;
     A->base_row = NULL;
     A->base_col = NULL;
-    NOT_OK(matrix_dup_format(A, B, OPT_FORMAT));
+    NOT_OK(matrix_dup_format(A, B, LAGRAPH_CFL_OPT_FORMAT));
 
     A->base = old_base;
     A->base_row = old_base_row;
@@ -572,7 +572,7 @@ static void test_CFL_format_mxm_second_greather_then_k(void) {
     CFL_matrix_create(&C, 5, 5);
 
     OK(matrix_to_format(A, GrB_COLMAJOR, false));
-    OK(CFL_mxm(C, A, B, false, false, OPT_FORMAT));
+    OK(CFL_mxm(C, A, B, false, false, LAGRAPH_CFL_OPT_FORMAT));
     TEST_CHECK(C->nvals == 0);
 
     OK(free_matrix(&A));
@@ -593,7 +593,7 @@ static void test_CFL_format_wise_when_both(void) {
     OK(make_ones_matrix(&B, 5));
 
     OK(matrix_to_format(A, GrB_COLMAJOR, true));
-    OK(CFL_wise(A, A, B, false, OPT_FORMAT));
+    OK(CFL_wise(A, A, B, false, LAGRAPH_CFL_OPT_FORMAT));
     TEST_CHECK(A->nvals == 25);
 
     // NULL Matrix
@@ -603,7 +603,7 @@ static void test_CFL_format_wise_when_both(void) {
     A->base = NULL;
     A->base_row = NULL;
     A->base_col = NULL;
-    NOT_OK(CFL_wise(A, A, B, false, OPT_FORMAT));
+    NOT_OK(CFL_wise(A, A, B, false, LAGRAPH_CFL_OPT_FORMAT));
     A->base = old_base;
     A->base_row = old_base_row;
     A->base_col = old_base_col;
@@ -662,7 +662,7 @@ static void test_CFL_dup_lazy_into_nonlazy(void) {
     OK(CFL_matrix_create(&output, 5, 5));
     TEST_CHECK(output->is_lazy == false);
 
-    GrB_Info info = CFL_dup(output, input, OPT_LAZY);
+    GrB_Info info = CFL_dup(output, input, LAGRAPH_CFL_OPT_LAZY);
     TEST_CHECK(info == GrB_INVALID_OBJECT);
     TEST_MSG("dup lazy into non-lazy: expected GrB_INVALID_OBJECT, got %d", (int)info);
 
@@ -684,7 +684,7 @@ static void test_CFL_empty_clear_empty_matrix(void) {
     Matrix *A;
     CFL_matrix_create(&A, 5, 5);
 
-    OK(CFL_clear(A, OPT_EMPTY));
+    OK(CFL_clear(A, LAGRAPH_CFL_OPT_EMPTY));
     TEST_CHECK(A->nvals == 0);
 
     OK(CFL_matrix_free(&A));
@@ -701,7 +701,7 @@ static void test_CFL_empty_dup(void) {
     CFL_matrix_create(&A, 5, 5);
     make_ones_matrix(&B, 5);
 
-    OK(CFL_dup(A, B, OPT_EMPTY));
+    OK(CFL_dup(A, B, LAGRAPH_CFL_OPT_EMPTY));
     TEST_CHECK(A->nvals == 25);
 
     OK(CFL_matrix_free(&A));
@@ -722,7 +722,7 @@ static void test_CFL_empty_mxm_one_is_empty(void) {
     make_ones_matrix(&B, 5);
     make_ones_matrix(&C, 5);
 
-    OK(CFL_mxm(C, A, B, true, false, OPT_EMPTY));
+    OK(CFL_mxm(C, A, B, true, false, LAGRAPH_CFL_OPT_EMPTY));
     TEST_CHECK(C->nvals == 25);
 
     OK(CFL_matrix_free(&A));
@@ -734,7 +734,7 @@ static void test_CFL_empty_mxm_one_is_empty(void) {
     make_ones_matrix(&B, 5);
     make_ones_matrix(&C, 5);
 
-    OK(CFL_mxm(C, A, B, false, false, OPT_EMPTY));
+    OK(CFL_mxm(C, A, B, false, false, LAGRAPH_CFL_OPT_EMPTY));
     TEST_CHECK(C->nvals == 0);
 
     OK(CFL_matrix_free(&A));
@@ -746,7 +746,7 @@ static void test_CFL_empty_mxm_one_is_empty(void) {
     make_ones_matrix(&B, 5);
     CFL_matrix_create(&C, 5, 5);
 
-    OK(CFL_mxm(C, A, B, false, false, OPT_EMPTY));
+    OK(CFL_mxm(C, A, B, false, false, LAGRAPH_CFL_OPT_EMPTY));
     TEST_CHECK(C->nvals == 0);
 
     OK(CFL_matrix_free(&A));
@@ -778,7 +778,7 @@ static void test_CFL_empty_wise(void) {
                     is_output_empty ? CFL_matrix_create(&C, 5, 5)
                                     : make_ones_matrix(&C, 5);
 
-                    CFL_wise(C, A, B, is_accum, OPT_EMPTY);
+                    CFL_wise(C, A, B, is_accum, LAGRAPH_CFL_OPT_EMPTY);
 
                     TEST_CHECK(A->nvals == (is_first_empty ? 0 : 25));
                     TEST_CHECK(B->nvals == (is_second_empty ? 0 : 25));
@@ -808,7 +808,7 @@ static void test_CFL_empty_wise(void) {
                 is_first_empty ? CFL_matrix_create(&A, 5, 5) : make_ones_matrix(&A, 5);
                 is_second_empty ? CFL_matrix_create(&B, 5, 5) : make_ones_matrix(&B, 5);
 
-                CFL_wise(A, A, B, is_accum, OPT_EMPTY);
+                CFL_wise(A, A, B, is_accum, LAGRAPH_CFL_OPT_EMPTY);
 
                 TEST_CHECK(B->nvals == (is_second_empty ? 0 : 25));
 
@@ -836,7 +836,7 @@ static void test_CFL_empty_rsub_both_empty(void) {
     OK(CFL_matrix_create(&A, 5, 5));
     OK(CFL_matrix_create(&B, 5, 5));
 
-    OK(CFL_rsub(A, B, OPT_EMPTY));
+    OK(CFL_rsub(A, B, LAGRAPH_CFL_OPT_EMPTY));
     TEST_CHECK(A->nvals == 0);
 
     OK(free_matrix(&A));
@@ -929,11 +929,11 @@ static void test_CFL_lazy_mxm(void) {
             OK(CFL_matrix_create(&C, 1111, 1111));
 
             Matrix *A_base, *B_base, *C_base;
-            OK(CFL_matrix_to_base(&A_base, A, OPT_LAZY));
-            OK(CFL_matrix_to_base(&B_base, B, OPT_LAZY));
-            OK(CFL_matrix_to_base(&C_base, C, OPT_LAZY));
+            OK(CFL_matrix_to_base(&A_base, A, LAGRAPH_CFL_OPT_LAZY));
+            OK(CFL_matrix_to_base(&B_base, B, LAGRAPH_CFL_OPT_LAZY));
+            OK(CFL_matrix_to_base(&C_base, C, LAGRAPH_CFL_OPT_LAZY));
 
-            OK(CFL_mxm(C, A, B, is_accum, is_reverse, OPT_LAZY));
+            OK(CFL_mxm(C, A, B, is_accum, is_reverse, LAGRAPH_CFL_OPT_LAZY));
             OK(CFL_mxm(C_base, A_base, B_base, is_accum, is_reverse, 0));
 
             TEST_CHECK(compare_matrices(C, C_base));
@@ -955,11 +955,11 @@ static void test_CFL_lazy_mxm(void) {
             CFL_matrix_create(&C, 1111, 1111);
 
             Matrix *A_base, *B_base, *C_base;
-            OK(CFL_matrix_to_base(&A_base, A, OPT_LAZY));
-            OK(CFL_matrix_to_base(&B_base, B, OPT_LAZY));
-            OK(CFL_matrix_to_base(&C_base, C, OPT_LAZY));
+            OK(CFL_matrix_to_base(&A_base, A, LAGRAPH_CFL_OPT_LAZY));
+            OK(CFL_matrix_to_base(&B_base, B, LAGRAPH_CFL_OPT_LAZY));
+            OK(CFL_matrix_to_base(&C_base, C, LAGRAPH_CFL_OPT_LAZY));
 
-            OK(CFL_mxm(C, A, B, is_accum, is_reverse, OPT_LAZY));
+            OK(CFL_mxm(C, A, B, is_accum, is_reverse, LAGRAPH_CFL_OPT_LAZY));
             OK(CFL_mxm(C_base, A_base, B_base, is_accum, is_reverse, 0));
 
             TEST_CHECK(compare_matrices(C, C_base));
@@ -988,11 +988,11 @@ static void test_CFL_lazy_wise(void) {
         CFL_matrix_create(&C, 1111, 1111);
 
         Matrix *A_base, *B_base, *C_base;
-        OK(CFL_matrix_to_base(&A_base, A, OPT_LAZY));
-        OK(CFL_matrix_to_base(&B_base, B, OPT_LAZY));
-        OK(CFL_matrix_to_base(&C_base, C, OPT_LAZY));
+        OK(CFL_matrix_to_base(&A_base, A, LAGRAPH_CFL_OPT_LAZY));
+        OK(CFL_matrix_to_base(&B_base, B, LAGRAPH_CFL_OPT_LAZY));
+        OK(CFL_matrix_to_base(&C_base, C, LAGRAPH_CFL_OPT_LAZY));
 
-        OK(CFL_wise(C, A, B, is_accum, OPT_LAZY));
+        OK(CFL_wise(C, A, B, is_accum, LAGRAPH_CFL_OPT_LAZY));
         OK(CFL_wise(C_base, A_base, B_base, is_accum, 0));
 
         TEST_CHECK(compare_matrices(A, C_base));
@@ -1012,11 +1012,11 @@ static void test_CFL_lazy_wise(void) {
         CFL_matrix_create(&C, 1111, 1111);
 
         Matrix *A_base, *B_base, *C_base;
-        OK(CFL_matrix_to_base(&A_base, A, OPT_LAZY));
-        OK(CFL_matrix_to_base(&B_base, B, OPT_LAZY));
-        OK(CFL_matrix_to_base(&C_base, C, OPT_LAZY));
+        OK(CFL_matrix_to_base(&A_base, A, LAGRAPH_CFL_OPT_LAZY));
+        OK(CFL_matrix_to_base(&B_base, B, LAGRAPH_CFL_OPT_LAZY));
+        OK(CFL_matrix_to_base(&C_base, C, LAGRAPH_CFL_OPT_LAZY));
 
-        OK(CFL_wise(C, A, B, is_accum, OPT_LAZY));
+        OK(CFL_wise(C, A, B, is_accum, LAGRAPH_CFL_OPT_LAZY));
         OK(CFL_wise(C_base, A_base, B_base, is_accum, 0));
 
         TEST_CHECK(compare_matrices(C, C_base));
@@ -1060,8 +1060,8 @@ static void make_lazy_components(Matrix **matrix, const size_t *counts, size_t c
 static void test_CFL_lazy_merge_chain(void) {
 #if LAGRAPH_SUITESPARSE
     setup();
-    for (int8_t mask = OPT_LAZY; mask < OPT_N_FLAGS; mask++) {
-        if (!(mask & OPT_LAZY)) continue;
+    for (uint8_t mask = LAGRAPH_CFL_OPT_LAZY; mask < OPT_N_FLAGS; mask++) {
+        if (!(mask & LAGRAPH_CFL_OPT_LAZY)) continue;
         const size_t counts[] = {100, 1100};
         Matrix *A, *B, *expected;
         make_lazy_components(&A, counts, 2);
@@ -1084,8 +1084,8 @@ static void test_CFL_lazy_merge_chain(void) {
 static void test_CFL_lazy_many_components(void) {
 #if LAGRAPH_SUITESPARSE
     setup();
-    for (int8_t mask = OPT_LAZY; mask < OPT_N_FLAGS; mask++) {
-        if (!(mask & OPT_LAZY)) continue;
+    for (uint8_t mask = LAGRAPH_CFL_OPT_LAZY; mask < OPT_N_FLAGS; mask++) {
+        if (!(mask & LAGRAPH_CFL_OPT_LAZY)) continue;
         size_t counts[60];
         for (size_t i = 0; i < 60; i++) counts[i] = 1;
         Matrix *A, *B, *base, *expected;
@@ -1117,7 +1117,7 @@ static void test_CFL_lazy_many_components(void) {
 // Checks that the extracted matrix is the same GrB_Matrix as the source one (it is
 // moved, not copied) and that it has the expected entries
 static void check_extracted_base(Matrix *A, GrB_Matrix source, size_t count,
-                                 int8_t mask) {
+                                 uint8_t mask) {
     GrB_Matrix base = NULL;
     OK(CFL_matrix_extract_base(&base, A, mask));
     TEST_CHECK(base == source);
@@ -1136,7 +1136,7 @@ static void check_extracted_base(Matrix *A, GrB_Matrix source, size_t count,
 static void test_CFL_extract_base(void) {
 #if LAGRAPH_SUITESPARSE
     setup();
-    for (int8_t mask = 0; mask < OPT_N_FLAGS; mask++) {
+    for (uint8_t mask = 0; mask < OPT_N_FLAGS; mask++) {
         // regular matrix
         {
             Matrix *A;
@@ -1183,10 +1183,10 @@ static void test_CFL_lazy_growth_failure(void) {
     OK(CFL_matrix_create_lazy(&A, 64, 64));
     make_component(&B, 0, 1);
     // Warm up GraphBLAS before checking the allocation count.
-    OK(CFL_wise(A, A, B, false, OPT_LAZY));
+    OK(CFL_wise(A, A, B, false, LAGRAPH_CFL_OPT_LAZY));
     int64_t baseline = LG_nmalloc;
     LAGraph_Realloc_function = fail_lazy_realloc;
-    GrB_Info info = CFL_wise(A, A, B, false, OPT_LAZY);
+    GrB_Info info = CFL_wise(A, A, B, false, LAGRAPH_CFL_OPT_LAZY);
     LAGraph_Realloc_function = LG_brutal_realloc;
 
     TEST_CHECK(info == GrB_OUT_OF_MEMORY);
@@ -1200,11 +1200,11 @@ static void test_CFL_lazy_growth_failure(void) {
     const size_t counts[] = {1, 1000};
     make_lazy_components(&A, counts, 2);
     Matrix *base = NULL;
-    OK(CFL_matrix_to_base(&base, A, OPT_LAZY));
+    OK(CFL_matrix_to_base(&base, A, LAGRAPH_CFL_OPT_LAZY));
     OK(CFL_matrix_free(&base));
     baseline = LG_nmalloc;
     LAGraph_Realloc_function = fail_lazy_realloc;
-    info = CFL_matrix_to_base(&base, A, OPT_LAZY);
+    info = CFL_matrix_to_base(&base, A, LAGRAPH_CFL_OPT_LAZY);
     LAGraph_Realloc_function = LG_brutal_realloc;
 
     TEST_CHECK(info == GrB_OUT_OF_MEMORY);
@@ -1227,10 +1227,10 @@ static void test_CFL_lazy_rsub(void) {
     //     OK(CFL_matrix_create(&B, 1111, 1111));
 
     //     Matrix *A_base, *B_base;
-    //     OK(CFL_matrix_to_base(&A_base, A, OPT_LAZY));
-    //     OK(CFL_matrix_to_base(&B_base, B, OPT_LAZY));
+    //     OK(CFL_matrix_to_base(&A_base, A, LAGRAPH_CFL_OPT_LAZY));
+    //     OK(CFL_matrix_to_base(&B_base, B, LAGRAPH_CFL_OPT_LAZY));
 
-    //     OK(CFL_rsub(A, B, OPT_LAZY));
+    //     OK(CFL_rsub(A, B, LAGRAPH_CFL_OPT_LAZY));
     //     OK(CFL_rsub(A_base, B_base, 0));
 
     //     TEST_CHECK(compare_matrices(A, A_base));
@@ -1247,10 +1247,10 @@ static void test_CFL_lazy_rsub(void) {
         OK(make_lazy_matrix(&B, 4));
 
         Matrix *A_base, *B_base;
-        OK(CFL_matrix_to_base(&A_base, A, OPT_LAZY));
-        OK(CFL_matrix_to_base(&B_base, B, OPT_LAZY));
+        OK(CFL_matrix_to_base(&A_base, A, LAGRAPH_CFL_OPT_LAZY));
+        OK(CFL_matrix_to_base(&B_base, B, LAGRAPH_CFL_OPT_LAZY));
 
-        OK(CFL_rsub(A, B, OPT_LAZY));
+        OK(CFL_rsub(A, B, LAGRAPH_CFL_OPT_LAZY));
         OK(CFL_rsub(A_base, B_base, 0));
 
         TEST_CHECK(compare_matrices(A, A_base));
@@ -1352,7 +1352,7 @@ static void test_CFL_block_mxm(void) {
                                           second_format == CELL ? 20 : 20 * 20);
                     }
 
-                    OK(CFL_mxm(C, A, B, is_accum, is_reverse, OPT_BLOCK));
+                    OK(CFL_mxm(C, A, B, is_accum, is_reverse, LAGRAPH_CFL_OPT_BLOCK));
 
                     OK(free_matrix(&A));
                     OK(free_matrix(&B));
@@ -1370,13 +1370,13 @@ static void test_CFL_block_mxm_cells_into_vector(void) {
 #if LAGRAPH_SUITESPARSE
     setup();
 
-    for (size_t mask = OPT_BLOCK; mask < OPT_N_FLAGS; mask++) {
+    for (size_t mask = LAGRAPH_CFL_OPT_BLOCK; mask < OPT_N_FLAGS; mask++) {
         for (size_t format = VEC_HORIZ; format <= VEC_VERT; format++) {
             for (size_t is_accum = 0; is_accum < 2; is_accum++) {
                 for (size_t is_reverse = 0; is_reverse < 2; is_reverse++) {
                     for (size_t is_empty = 0; is_empty < 2; is_empty++) {
                         Matrix *A, *B, *C, *expected;
-                        if (mask & OPT_LAZY) {
+                        if (mask & LAGRAPH_CFL_OPT_LAZY) {
                             OK(CFL_matrix_create_lazy(&A, 3, 3));
                         } else {
                             OK(CFL_matrix_create(&A, 3, 3));
@@ -1440,7 +1440,7 @@ static void test_CFL_block_dup(void) {
         make_block_vector(&A, 20, 20, VEC_HORIZ);
         CFL_matrix_create(&B, 20 * 20, 20);
 
-        OK(CFL_dup(B, A, OPT_BLOCK));
+        OK(CFL_dup(B, A, LAGRAPH_CFL_OPT_BLOCK));
         TEST_CHECK(B->nvals == A->nvals);
 
         OK(free_matrix(&A));
@@ -1451,7 +1451,7 @@ static void test_CFL_block_dup(void) {
         make_block_vector(&A, 20, 20, VEC_VERT);
         CFL_matrix_create(&B, 20 * 20, 20);
 
-        OK(CFL_dup(B, A, OPT_BLOCK));
+        OK(CFL_dup(B, A, LAGRAPH_CFL_OPT_BLOCK));
         TEST_CHECK(B->nvals == A->nvals);
 
         OK(free_matrix(&A));
@@ -1462,7 +1462,7 @@ static void test_CFL_block_dup(void) {
         make_block_vector(&A, 20, 20, VEC_HORIZ);
         CFL_matrix_create(&B, 20, 20 * 20);
 
-        OK(CFL_dup(B, A, OPT_BLOCK));
+        OK(CFL_dup(B, A, LAGRAPH_CFL_OPT_BLOCK));
         TEST_CHECK(B->nvals == A->nvals);
 
         OK(free_matrix(&A));
@@ -1473,7 +1473,7 @@ static void test_CFL_block_dup(void) {
         make_block_vector(&A, 20, 20, VEC_VERT);
         CFL_matrix_create(&B, 20, 20 * 20);
 
-        OK(CFL_dup(B, A, OPT_BLOCK));
+        OK(CFL_dup(B, A, LAGRAPH_CFL_OPT_BLOCK));
         TEST_CHECK(B->nvals == A->nvals);
 
         OK(free_matrix(&A));
@@ -1494,7 +1494,7 @@ static void test_CFL_block_wise(void) {
         OK(make_block_vector(&B, 20, 20, VEC_HORIZ));
         OK(make_block_vector(&C, 20, 20, VEC_HORIZ));
 
-        TEST_CHECK(CFL_wise(C, A, B, false, OPT_BLOCK) == GrB_INVALID_VALUE);
+        TEST_CHECK(CFL_wise(C, A, B, false, LAGRAPH_CFL_OPT_BLOCK) == GrB_INVALID_VALUE);
 
         OK(free_matrix(&A));
         OK(free_matrix(&B));
@@ -1509,7 +1509,7 @@ static void test_CFL_block_wise(void) {
                     OK(make_block_vector(&A, 20, 20, first_format));
                     OK(make_block_vector(&B, 20, 20, second_format));
 
-                    OK(CFL_wise(A, A, B, is_accum, OPT_BLOCK));
+                    OK(CFL_wise(A, A, B, is_accum, LAGRAPH_CFL_OPT_BLOCK));
 
                     OK(free_matrix(&A));
                     OK(free_matrix(&B));
@@ -1536,9 +1536,9 @@ static void test_CFL_block_rsub(void) {
 
                     if ((first_format != CELL && second_format == CELL) ||
                         (first_format == CELL && second_format != CELL)) {
-                        TEST_CHECK(CFL_rsub(A, B, OPT_BLOCK) == GrB_INVALID_VALUE);
+                        TEST_CHECK(CFL_rsub(A, B, LAGRAPH_CFL_OPT_BLOCK) == GrB_INVALID_VALUE);
                     } else {
-                        OK(CFL_rsub(A, B, OPT_BLOCK));
+                        OK(CFL_rsub(A, B, LAGRAPH_CFL_OPT_BLOCK));
                     }
 
                     OK(free_matrix(&A));
@@ -1678,7 +1678,7 @@ static void test_CFL_block_to_reduce(void) {
     OK(make_ones_matrix(&B, 5));
 
     // cell matrix cause just dup
-    OK(block_matrix_reduce(A, B, OPT_BLOCK));
+    OK(block_matrix_reduce(A, B, LAGRAPH_CFL_OPT_BLOCK));
     TEST_CHECK(A->nvals == B->nvals);
 
     OK(free_matrix(&A));

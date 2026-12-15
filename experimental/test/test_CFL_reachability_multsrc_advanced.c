@@ -865,7 +865,7 @@ void test_CFL_reachability_invalid_rules(void) {
     init_grammar_aSb();
     init_graph_double_cycle();
 
-    // Run every invalid-rule case under all optimization masks: the OPT_BLOCK
+    // Run every invalid-rule case under all optimization masks: the LAGRAPH_CFL_OPT_BLOCK
     // path maps symbols before validation and must stay in bounds.
     for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         grammar.rules[0] =
@@ -906,7 +906,7 @@ void test_CFL_reachability_invalid_params(void) {
 
     // Run under all optimization masks: with nonterms_count = 0 the rules
     // reference symbols beyond symbols_amount, which must be rejected without
-    // out-of-bounds accesses in the OPT_BLOCK symbol mapping.
+    // out-of-bounds accesses in the LAGRAPH_CFL_OPT_BLOCK symbol mapping.
     for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         src_count = 0;
         check_error(mask, GrB_INVALID_VALUE);

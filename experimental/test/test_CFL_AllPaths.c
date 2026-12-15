@@ -45,7 +45,7 @@ void test_CFL_AllPaths_cycle(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aS;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_one_cycle;
-    int8_t mode = 1;
+    uint8_t mode = 1;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -80,7 +80,7 @@ void test_CFL_AllPaths_two_cycle(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
-    int8_t mode = 1;
+    uint8_t mode = 1;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -181,7 +181,7 @@ void test_CFL_AllPaths_labels_more_than_nonterms(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_2;
-    int8_t mode = 1;
+    uint8_t mode = 1;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -217,7 +217,7 @@ void test_CFL_AllPaths_complex_grammar(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_complex;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_1;
-    int8_t mode = 1;
+    uint8_t mode = 1;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -254,7 +254,7 @@ void test_CFL_AllPaths_tree(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_tree;
-    int8_t mode = 1;
+    uint8_t mode = 1;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -292,7 +292,7 @@ void test_CFL_AllPaths_line(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_line;
-    int8_t mode = 1;
+    uint8_t mode = 1;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -328,7 +328,7 @@ void test_CFL_AllPaths_two_nodes_cycle(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_3;
-    int8_t mode = 1;
+    uint8_t mode = 1;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -372,7 +372,7 @@ void test_CFL_AllPaths_multi_witness(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_abcd;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_multi_witness;
-    int8_t mode = 1;
+    uint8_t mode = 1;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -405,7 +405,7 @@ void test_CFL_AllPaths_with_empty_adj_matrix(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aS;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_4;
-    int8_t mode = 1;
+    uint8_t mode = 1;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -442,7 +442,7 @@ void test_CFL_AllPaths_invalid_rules(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
-    int8_t mode = 1;
+    uint8_t mode = 1;
 
     // Mutable copy of the rules: the test corrupts rules[0] in place.
     LAGraph_rule_WCNF *rules = NULL;
@@ -533,7 +533,7 @@ void test_CFL_AllPaths_null_pointers(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
-    int8_t mode = 1;
+    uint8_t mode = 1;
     GrB_Info info;
 
     // adj_matrices[0] = NULL; adj_matrices[1] = NULL;
@@ -618,7 +618,7 @@ void test_CFL_AllPathsPost_cycle(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aS;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_one_cycle;
-    int8_t mode = 0;
+    uint8_t mode = 0;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -653,7 +653,7 @@ void test_CFL_AllPathsPost_two_cycle(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
-    int8_t mode = 0;
+    uint8_t mode = 0;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -687,7 +687,7 @@ void test_CFL_AllPathsPost_labels_more_than_nonterms(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_2;
-    int8_t mode = 0;
+    uint8_t mode = 0;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -723,7 +723,7 @@ void test_CFL_AllPathsPost_complex_grammar(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_complex;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_1;
-    int8_t mode = 0;
+    uint8_t mode = 0;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -760,7 +760,7 @@ void test_CFL_AllPathsPost_tree(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_tree;
-    int8_t mode = 0;
+    uint8_t mode = 0;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -798,7 +798,7 @@ void test_CFL_AllPathsPost_line(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_line;
-    int8_t mode = 0;
+    uint8_t mode = 0;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -834,7 +834,7 @@ void test_CFL_AllPathsPost_two_nodes_cycle(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_3;
-    int8_t mode = 0;
+    uint8_t mode = 0;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -874,7 +874,7 @@ void test_CFL_AllPathsPost_multi_witness(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_abcd;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_multi_witness;
-    int8_t mode = 0;
+    uint8_t mode = 0;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -907,7 +907,7 @@ void test_CFL_AllPathsPost_with_empty_adj_matrix(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aS;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_4;
-    int8_t mode = 0;
+    uint8_t mode = 0;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices(graph, &adj_matrices, msg));
@@ -940,7 +940,7 @@ void test_CFL_AllPathsPost_invalid_rules(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
-    int8_t mode = 0;
+    uint8_t mode = 0;
 
     // Mutable copy of the rules: the test corrupts rules[0] in place.
     LAGraph_rule_WCNF *rules = NULL;
@@ -1003,7 +1003,7 @@ void test_CFL_AllPathsPost_null_pointers(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
-    int8_t mode = 0;
+    uint8_t mode = 0;
     GrB_Info info;
 
     // adj_matrices[0] = NULL; adj_matrices[1] = NULL;

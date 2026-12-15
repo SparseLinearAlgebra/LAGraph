@@ -1032,7 +1032,7 @@ int LAGraph_SquareClustering
 //        LAGraph_CFL_reachability_multsrc_advanced
 //      Input:  adj_matrices[s] per symbol s (terminals and nonterminals
 //              share one numbering); EWCNF rules; symbols_amount /
-//              rules_count (GrB_Index); int8_t optimization bitmask.
+//              rules_count (GrB_Index); uint8_t optimization bitmask.
 //      Output: outputs[k] per symbol k; handle array of size symbols_amount,
 //              allocated by the caller; slots for symbols that are not
 //              nonterminals are NULL.
@@ -1305,7 +1305,8 @@ GrB_Info LAGraph_CFL_AllPaths(
     GrB_Index nonterms_count,         // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
     GrB_Index rules_count,            // The total number of rules in the CFG.
-    int8_t mode,                    // mode = 0 - postprocessing(prefer), mode = 1 - CFPQ Core
+    uint8_t mode,                   // LAGRAPH_CFL_ALLPATHS_MODE_POSTPROCESSING or
+                                    // LAGRAPH_CFL_ALLPATHS_MODE_CORE
     char *msg                       // Message string for error reporting.
 );
 
@@ -1937,6 +1938,16 @@ GrB_Info LAGraph_CFL_reachability
     char *msg                       // Message string for error reporting.
 ) ;
 
+// Optimization flags for the EWCNF "adv" family (LAGraph_CFL_reachability_adv,
+// LAGraph_CFL_AllPaths_advanced, LAGraph_CFL_reachability_multsrc_advanced).
+// The optimizations parameter is a bitmask of these flags (implementation
+// hints; 0 disables all).
+enum {
+    LAGRAPH_CFL_OPT_EMPTY  = 1 << 0, // skip operations on empty matrices
+    LAGRAPH_CFL_OPT_FORMAT = 1 << 1, // manage storage formats
+    LAGRAPH_CFL_OPT_LAZY   = 1 << 2, // lazy matrix updates
+    LAGRAPH_CFL_OPT_BLOCK  = 1 << 3, // block optimization for indexed symbols
+};
 
 // LAGraph_CFL_reachability_adv: Context-Free Language Reachability Matrix-Based
 // Algorithm
@@ -2020,7 +2031,7 @@ GrB_Info LAGraph_CFL_reachability_adv
                                      // Warning: now not ready for N -> A rules, where
                                      // N and A are nonterminals.
     GrB_Index rules_count,              // The total number of rules in the CFG.
-    int8_t optimizations,            // Optimizations flags
+    uint8_t optimizations,            // Bitmask of LAGRAPH_CFL_OPT_* flags
     char *msg                        // Message string for error reporting.
 ) ;
 
@@ -2047,11 +2058,8 @@ GrB_Info LAGraph_CFL_reachability_adv
 //   rules: (input) the rules of the CFG in EWCNF.
 //   rules_count: (input) the total number of rules in the CFG.
 //   msg: (input/output) message string for error reporting.
-//   optimizations: (input) bitmask of optimization flags (implementation
-//              hints; 0 disables all): bit 0 = skip operations on empty
-//              matrices, bit 1 = manage storage formats, bit 2 = lazy
-//              matrix updates, bit 3 = block optimization for indexed
-//              symbols.
+//   optimizations: (input) bitmask of LAGRAPH_CFL_OPT_* flags (implementation
+//              hints; 0 disables all).
 GrB_Info LAGraph_CFL_AllPaths_advanced(
     GrB_Matrix *outputs,
     GrB_Type *all_paths_ptr_t,
@@ -2059,7 +2067,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     GrB_Index symbols_amount,
     const LAGraph_rule_EWCNF *rules,
     GrB_Index rules_count,
-    int8_t optimizations,
+    uint8_t optimizations,
     char *msg
 );
 
@@ -2142,7 +2150,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
     GrB_Index symbols_amount,           // The total number of terminals and nonterminals
     const LAGraph_rule_EWCNF *rules, // The rules of the CFG.
     GrB_Index rules_count,              // The total number of rules in the CFG.
-    int8_t optimizations,               // Optimizations mask
+    uint8_t optimizations,               // Bitmask of LAGRAPH_CFL_OPT_* flags
     char *msg                           // Message string for error reporting.
 );
 
