@@ -1217,6 +1217,99 @@ static void test_CFL_lazy_growth_failure(void) {
 #endif
 }
 
+// Dup'ing a lazy matrix with more components than the output has must grow
+// the output's component array (creating fresh full-size components), and
+// dup'ing one with fewer must release the surplus components.
+static void test_CFL_lazy_dup_grow_shrink(void) {
+#if LAGRAPH_SUITESPARSE
+    setup();
+    for (uint8_t mask = LAGRAPH_CFL_OPT_LAZY; mask < OPT_N_FLAGS; mask++) {
+        if (!(mask & LAGRAPH_CFL_OPT_LAZY)) continue;
+
+        // Grow: 50-component input into a fresh 1-component lazy output. The
+        // initial capacity is 40, so pre-fix this wrote out of bounds (and
+        // dereferenced the NULL slots in between).
+        {
+            GrB_Index counts[50];
+            for (GrB_Index i = 0; i < 50; i++) counts[i] = 1;
+            Matrix *A, *C, *expected;
+            make_lazy_components(&A, counts, 50);
+            OK(CFL_matrix_create_lazy(&C, 64, 64));
+            OK(CFL_dup(C, A, mask));
+            TEST_CHECK(C->base_matrices_count == 50);
+            TEST_CHECK(C->nvals == 50);
+            make_component(&expected, 0, 50);
+            TEST_CHECK(compare_matrices(C, expected));
+            OK(CFL_matrix_free(&C));
+            OK(CFL_matrix_free(&expected));
+            OK(CFL_matrix_free(&A));
+        }
+
+        // Shrink: 3-component input into the 50-component output; pre-fix the
+        // 47 surplus components leaked.
+        {
+            GrB_Index counts[50];
+            for (GrB_Index i = 0; i < 50; i++) counts[i] = 1;
+            const GrB_Index small_counts[] = {1, 2, 3};
+            Matrix *A, *C, *S, *expected;
+            make_lazy_components(&A, counts, 50);
+            OK(CFL_matrix_create_lazy(&C, 64, 64));
+            OK(CFL_dup(C, A, mask));
+            make_lazy_components(&S, small_counts, 3);
+            OK(CFL_dup(C, S, mask));
+            TEST_CHECK(C->base_matrices_count == 3);
+            TEST_CHECK(C->nvals == 6);
+            make_component(&expected, 0, 6);
+            TEST_CHECK(compare_matrices(C, expected));
+            OK(CFL_matrix_free(&C));
+            OK(CFL_matrix_free(&S));
+            OK(CFL_matrix_free(&expected));
+            OK(CFL_matrix_free(&A));
+        }
+    }
+    teardown();
+#endif
+}
+
+// A failed grow in matrix_dup_lazy must leave the output intact (original
+// count, no leaked components).
+static void test_CFL_lazy_dup_growth_failure(void) {
+#if LAGRAPH_SUITESPARSE
+    OK(LG_brutal_setup(msg));
+    GrB_Index counts[50];
+    for (GrB_Index i = 0; i < 50; i++) counts[i] = 1;
+    Matrix *A, *C;
+    make_lazy_components(&A, counts, 50);
+    OK(CFL_matrix_create_lazy(&C, 64, 64));
+
+    // Warm up the exact code path (a successful small grow) before checking
+    // the allocation count.
+    {
+        const GrB_Index warm_counts[] = {1, 1};
+        Matrix *W1, *W2;
+        make_lazy_components(&W1, warm_counts, 2);
+        OK(CFL_matrix_create_lazy(&W2, 64, 64));
+        OK(CFL_dup(W2, W1, LAGRAPH_CFL_OPT_LAZY));
+        OK(CFL_matrix_free(&W2));
+        OK(CFL_matrix_free(&W1));
+    }
+
+    int64_t baseline = LG_nmalloc;
+    LAGraph_Realloc_function = fail_lazy_realloc;
+    GrB_Info info = CFL_dup(C, A, LAGRAPH_CFL_OPT_LAZY);
+    LAGraph_Realloc_function = LG_brutal_realloc;
+
+    TEST_CHECK(info == GrB_OUT_OF_MEMORY);
+    TEST_CHECK(LG_nmalloc == baseline);
+    TEST_CHECK(C->base_matrices_count == 1);
+    TEST_CHECK(C->nvals == 0);
+
+    OK(CFL_matrix_free(&C));
+    OK(CFL_matrix_free(&A));
+    OK(LG_brutal_teardown(msg));
+#endif
+}
+
 static void test_CFL_lazy_rsub(void) {
 #if LAGRAPH_SUITESPARSE
     setup();
@@ -1721,9 +1814,11 @@ TEST_LIST = {
     {"test_CFL_lazy_wise", test_CFL_lazy_wise},
     {"test_CFL_lazy_merge_chain", test_CFL_lazy_merge_chain},
     {"test_CFL_lazy_many_components", test_CFL_lazy_many_components},
+    {"test_CFL_lazy_dup_grow_shrink", test_CFL_lazy_dup_grow_shrink},
     {"test_CFL_extract_base", test_CFL_extract_base},
 #if !defined(GRAPHBLAS_HAS_CUDA)
     {"test_CFL_lazy_growth_failure", test_CFL_lazy_growth_failure},
+    {"test_CFL_lazy_dup_growth_failure", test_CFL_lazy_dup_growth_failure},
 #endif
     {"test_CFL_lazy_rsub", test_CFL_lazy_rsub},
     {"test_CFL_block_mxm", test_CFL_block_mxm},

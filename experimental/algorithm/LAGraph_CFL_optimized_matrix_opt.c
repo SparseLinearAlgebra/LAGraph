@@ -249,18 +249,61 @@ GrB_Info matrix_dup_lazy(Matrix *output, Matrix *input, uint8_t optimizations) {
     }
 
     // output must be a lazy matrix; is_lazy guarantees base_matrices is
-    // allocated (with capacity >= base_matrices_count, grown as needed).
+    // allocated (with capacity >= base_matrices_count).
     if (!output->is_lazy) {
         return GrB_INVALID_OBJECT;
+    }
+
+    GrB_Index old_count = output->base_matrices_count;
+
+    // On failure, release the components created by the grow loop below and
+    // restore the original count. (A failed realloc leaves the old array
+    // unchanged, so there is nothing to release in that case.)
+#undef FREE_INNER
+#define FREE_INNER()                                                                     \
+    {                                                                                    \
+        for (GrB_Index i = old_count; i < output->base_matrices_count; i++) {            \
+            CFL_matrix_free(&output->base_matrices[i]);                                  \
+        }                                                                                \
+        output->base_matrices_count = old_count;                                         \
+    }
+
+    // Grow the component array to input's count, creating fresh full-size
+    // components for the new slots (realloc alone would leave them
+    // uninitialized).
+    if (old_count < input->base_matrices_count) {
+        GrB_Info info = LAGraph_Realloc((void **)&output->base_matrices,
+                                        input->base_matrices_count, old_count,
+                                        sizeof(Matrix *), NULL);
+        if (info < GrB_SUCCESS) {
+            FREE_INNER();
+            return info;
+        }
+        for (GrB_Index i = old_count; i < input->base_matrices_count; i++) {
+            output->base_matrices[i] = NULL;
+            TRY_INNER_NOMSG(CFL_matrix_create(&output->base_matrices[i], input->nrows,
+                                 input->ncols));
+            output->base_matrices_count++;
+        }
     }
 
     for (GrB_Index i = 0; i < input->base_matrices_count; i++) {
         TRY_INNER_NOMSG(matrix_dup_empty(output->base_matrices[i], input->base_matrices[i],
                              optimizations));
     }
+
+    // Shrink: release the components that input does not have (the copy loop
+    // only touched [0, input->base_matrices_count)). Each slot is nulled by
+    // its own free, so a later failure cannot free it twice.
+    for (GrB_Index i = input->base_matrices_count; i < old_count; i++) {
+        TRY_INNER_NOMSG(CFL_matrix_free(&output->base_matrices[i]));
+    }
     output->base_matrices_count = input->base_matrices_count;
 
     return GrB_SUCCESS;
+
+#undef FREE_INNER
+#define FREE_INNER()
 }
 
 GrB_Info block_matrix_hyper_rotate_i(Matrix *matrix, enum CFL_Matrix_block format);
