@@ -157,8 +157,6 @@ GrB_Info LAGraph_CFL_reachability_adv(
                                     // matrix of size symbols_amount.
     GrB_Index symbols_amount,          // Count of terminal and nonterminals
     const LAGraph_rule_EWCNF *rules, // The rules of the CFG.
-                                     // Warning: now not ready for N -> A rules, where
-                                     // is N and A are nonterminals.
     GrB_Index rules_count,              // The total number of rules in the CFG.
     uint8_t optimizations,            // Optimizations flags
     char *msg                        // Message string for error reporting.
