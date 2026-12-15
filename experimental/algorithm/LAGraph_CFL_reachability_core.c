@@ -39,6 +39,7 @@
 #include "LAGraph_CFL_reachability_internal.h"
 #include "LG_internal.h"
 #include "LAGraph_CFL_inner_try.h"
+#include "LAGraph_CFL_common.h"
 #include <LAGraphX.h>
 
 // LAGraph_CFL_reachability_nvals: generic CFL_reachability_get_nvals callback that returns the
@@ -72,7 +73,6 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
 #if LAGRAPH_SUITESPARSE
     GrB_Scalar false_scalar = NULL;
     GrB_Matrix identity_matrix = NULL;
-    GrB_Vector v_diag = NULL;
     GrB_Index n = 0;
 
 // Frees the helper's own temporaries. The caller-owned arrays
@@ -83,7 +83,6 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
     {                                                                                    \
         GrB_free (&false_scalar);                                                         \
         GrB_free (&identity_matrix);                                                      \
-        GrB_free (&v_diag);                                                               \
     }
 
     TRY_INNER (GrB_Scalar_new (&false_scalar, GrB_BOOL));
@@ -125,10 +124,7 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
         t_empty_flags[term_rule.nonterm] = false;
     }
 
-    TRY_INNER (GrB_Vector_new (&v_diag, GrB_BOOL, n));
-    TRY_INNER (GrB_Vector_assign_BOOL (v_diag, GrB_NULL, GrB_NULL, true, GrB_ALL, n, NULL));
-    TRY_INNER (GrB_Matrix_diag (&identity_matrix, v_diag, 0));
-    GrB_free (&v_diag);
+    TRY_INNER (LAGraph_CFL_identity_matrix (&identity_matrix, n));
 
     // Rule [Variable -> eps]
     for (GrB_Index i = 0; i < *eps_rules_count; i++) {

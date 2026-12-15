@@ -26,7 +26,6 @@
     {                                                                                    \
         CFL_matrix_free(&iden);                                                          \
         GrB_free (&identity_matrix);                                                      \
-        GrB_free (&v_diag);                                                               \
         GrB_free (&new_adj_matrix);                                                       \
         LAGraph_Free ((void **)&to_new_symbols_map, NULL);                                \
         LAGraph_Free ((void **)&new_rules, NULL);                                         \
@@ -71,6 +70,7 @@
 #include <LAGraphX.h>
 #include "LAGraph_CFL_inner_try.h"
 #include "LAGraph_CFL_msg.h"
+#include "LAGraph_CFL_common.h"
 #include "LAGraph_CFL_rule_classify.h"
 
 // Like GRB_TRY, but also records the current iteration and rule index in msg
@@ -131,7 +131,6 @@ GrB_Info LAGraph_CFL_reachability_adv(
     CFL_Matrix **delta_matrices = NULL, **matrices = NULL, **temp_matrices = NULL;
     CFL_Matrix *iden = NULL;
     GrB_Matrix identity_matrix = NULL;
-    GrB_Vector v_diag = NULL;
     GrB_Matrix new_adj_matrix = NULL;
 
     // for LAGRAPH_CFL_OPT_BLOCK optimization
@@ -244,10 +243,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
         GRB_TRY (CFL_wise(nonterm_matrix, nonterm_matrix, term_matrix, true, optimizations));
     }
 
-    GRB_TRY (GrB_Vector_new (&v_diag, GrB_BOOL, n));
-    GRB_TRY (GrB_Vector_assign_BOOL (v_diag, GrB_NULL, GrB_NULL, true, GrB_ALL, n, NULL));
-    GRB_TRY (GrB_Matrix_diag (&identity_matrix, v_diag, 0));
-    GRB_TRY (GrB_Vector_free (&v_diag));
+    GRB_TRY (LAGraph_CFL_identity_matrix (&identity_matrix, n));
     GRB_TRY (CFL_matrix_from_base(&iden, identity_matrix));
     identity_matrix = NULL; // Ownership transferred to iden.
 

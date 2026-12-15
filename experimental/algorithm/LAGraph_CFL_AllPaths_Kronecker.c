@@ -80,6 +80,7 @@
 #include "LG_internal.h"
 #include "LAGraph_CFL_inner_try.h"
 #include "LAGraph_CFL_maxdim.h"
+#include "LAGraph_CFL_common.h"
 #include <LAGraphX.h>
 
 //------------------------------------------------------------------------------
@@ -121,7 +122,6 @@ GrB_Info LAGraph_CFL_Kronecker_setup
     *delta = NULL;
     *final_column = NULL;
     *final_sel = NULL;
-    GrB_Vector ones_diag = NULL;
     GrB_Matrix *sel = NULL; // local alias for *final_sel (the array of
                             // per-nonterminal selection matrices)
 
@@ -130,7 +130,6 @@ GrB_Info LAGraph_CFL_Kronecker_setup
 #undef FREE_INNER
 #define FREE_INNER()                                                   \
     {                                                                        \
-        GrB_free (&ones_diag);                                               \
         GrB_free (identity_matrix);                                          \
         GrB_free (adj_work);                                                 \
         GrB_free (row_block);                                                \
@@ -174,11 +173,7 @@ GrB_Info LAGraph_CFL_Kronecker_setup
     *r_dim = rsm->state_count;
     *kronecker_dim = *r_dim * *g_dim;
 
-    TRY_INNER (GrB_Vector_new (&ones_diag, GrB_BOOL, *g_dim));
-    TRY_INNER (GrB_Vector_assign_BOOL (ones_diag, NULL, NULL, true, GrB_ALL,
-        *g_dim, NULL));
-    TRY_INNER (GrB_Matrix_diag (identity_matrix, ones_diag, 0));
-    TRY_INNER (GrB_free (&ones_diag));
+    TRY_INNER (LAGraph_CFL_identity_matrix (identity_matrix, *g_dim));
 
     TRY_INNER (GrB_Matrix_new (adj_work, GrB_BOOL, *kronecker_dim,
         *kronecker_dim));

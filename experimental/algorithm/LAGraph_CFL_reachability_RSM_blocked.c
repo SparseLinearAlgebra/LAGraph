@@ -85,6 +85,7 @@
 #include "LG_internal.h"
 #include "LAGraph_CFL_inner_try.h"
 #include "LAGraph_CFL_RSM_internal.h"
+#include "LAGraph_CFL_common.h"
 #include <GraphBLAS.h>
 
 #include <stddef.h>
@@ -329,13 +330,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
     GRB_TRY (GrB_Scalar_setElement_BOOL (true_scalar, true));
 
     // I_V, the V x V identity matrix
-    {
-        GrB_Vector ones = GrB_NULL;
-        GRB_TRY (GrB_Vector_new (&ones, GrB_BOOL, V));
-        GRB_TRY (GrB_Vector_assign_BOOL (ones, GrB_NULL, GrB_NULL, true, GrB_ALL, V, GrB_NULL));
-        GRB_TRY (GrB_Matrix_diag (&I_V, ones, 0));
-        GrB_free (&ones);
-    }
+    GRB_TRY (LAGraph_CFL_identity_matrix (&I_V, V));
 
     // routing matrix per terminal label
     for (GrB_Index t = 0; t < num_term; ++t)

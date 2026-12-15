@@ -64,7 +64,6 @@
     LAGraph_Free ((void **)&all_paths_matrices, NULL); \
     GrB_free (&false_scalar); \
     GrB_free (&identity_matrix); \
-    GrB_free (&v_diag); \
     LAGraph_Free ((void **)&t_empty_flags, NULL); \
     LAGraph_Free ((void **)&eps_rules, NULL); \
     LAGraph_Free ((void **)&term_rules, NULL); \
@@ -82,6 +81,7 @@
 
 #include "LAGraph_CFL_AllPaths_common.h"
 #include "LG_internal.h"
+#include "LAGraph_CFL_common.h"
 #include <LAGraphX.h>
 #include "LAGraph_CFL_rule_classify.h"
 #include "LAGraph_CFL_EWCNF_expand.h"
@@ -117,7 +117,6 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     GrB_Index* term_rules = NULL, term_rules_count = 0;
     GrB_Index* bin_rules = NULL, bin_rules_count = 0;
     GrB_Matrix identity_matrix = NULL;
-    GrB_Vector v_diag = NULL;
 
 #if LAGRAPH_SUITESPARSE
     GrB_BinaryOp AllPaths_add = NULL;
@@ -225,10 +224,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     }
 
     if (eps_rules_count > 0) {
-        GRB_TRY (GrB_Vector_new (&v_diag, GrB_BOOL, n));
-        GRB_TRY (GrB_Vector_assign_BOOL (v_diag, GrB_NULL, GrB_NULL, true, GrB_ALL, n, NULL));
-        GRB_TRY (GrB_Matrix_diag (&identity_matrix, v_diag, 0));
-        GRB_TRY (GrB_free (&v_diag));
+        GRB_TRY (LAGraph_CFL_identity_matrix (&identity_matrix, n));
 
         for (GrB_Index i = 0; i < eps_rules_count; i++) {
             LAGraph_rule_EWCNF eps_rule = new_rules[eps_rules[i]];
