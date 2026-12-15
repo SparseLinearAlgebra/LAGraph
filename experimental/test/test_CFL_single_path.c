@@ -45,7 +45,7 @@ static char *output_to_str(GrB_Matrix M)
     LAGraph_Malloc((void **)&result_str, nnz * 33, sizeof(char), msg);
     result_str[0] = '\0';
 
-    for (size_t i = 0; i < nnz; i++)
+    for (GrB_Index i = 0; i < nnz; i++)
     {
         sprintf(result_str + strlen(result_str),
                 "(%" PRIu64 ", %" PRIu64 "): middle=%" PRIu64 " height=%" PRId32 " ",

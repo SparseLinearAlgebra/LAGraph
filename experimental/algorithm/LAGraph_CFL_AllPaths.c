@@ -20,7 +20,7 @@
 { \
     if (mode == LAGRAPH_CFL_ALLPATHS_MODE_POSTPROCESSING) { \
         if (outputs_reachability != NULL) { \
-            for (size_t i = 0; i < nonterms_count; i++) { \
+            for (GrB_Index i = 0; i < nonterms_count; i++) { \
                 GrB_free(&outputs_reachability[i]); \
             } \
         } \
@@ -48,7 +48,7 @@
 #define LG_FREE_ALL \
 { \
     if (nonterm_matrices != NULL) { \
-        for (size_t i = 0; i < nonterms_count; i++) { \
+        for (GrB_Index i = 0; i < nonterms_count; i++) { \
             GrB_free(&nonterm_matrices[i]); \
         } \
     } \
@@ -218,9 +218,9 @@ GrB_Info LAGraph_CFL_AllPaths(
     GrB_Matrix* outputs_reachability = NULL;
     bool* t_empty_flags = NULL; // t_empty_flags[i] == true <=> nonterm_matrices[i] is empty
     // Arrays for processing rules
-    size_t* eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
-    size_t* term_rules = NULL, term_rules_count = 0; // [Variable -> term]
-    size_t* bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
+    GrB_Index* eps_rules = NULL, eps_rules_count = 0;   // [Variable -> eps]
+    GrB_Index* term_rules = NULL, term_rules_count = 0; // [Variable -> term]
+    GrB_Index* bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
 
 #if !LAGRAPH_SUITESPARSE || GxB_IMPLEMENTATION < GxB_VERSION(9, 4, 5)
     return (GrB_NOT_IMPLEMENTED);
@@ -366,7 +366,7 @@ GrB_Info LAGraph_CFL_AllPaths(
         // nonterminal with a non-empty reachability matrix can produce paths, so
         // its result matrix must accumulate (rather than overwrite) in the
         // binary-rule pass below.
-        for (size_t i = 0; i < nonterms_count; i++)
+        for (GrB_Index i = 0; i < nonterms_count; i++)
         {
             GrB_Index temp_nvals = 0;
             GRB_TRY(GrB_Matrix_nvals(&temp_nvals, outputs_reachability[i]));
@@ -376,7 +376,7 @@ GrB_Info LAGraph_CFL_AllPaths(
         }
 
         // Rule [Variable -> A B]
-        for (size_t i = 0; i < bin_rules_count; i++)
+        for (GrB_Index i = 0; i < bin_rules_count; i++)
         {
             LAGraph_rule_WCNF bin_rule = rules[bin_rules[i]];
 
@@ -389,7 +389,7 @@ GrB_Info LAGraph_CFL_AllPaths(
                 GrB_NULL))
         }
 
-        for (size_t i = 0; i < nonterms_count; i++)
+        for (GrB_Index i = 0; i < nonterms_count; i++)
         {
             outputs[i] = nonterm_matrices[i];
             // Materialize before handing the matrices to the caller: the
@@ -413,7 +413,7 @@ GrB_Info LAGraph_CFL_AllPaths_free_outputs(GrB_Matrix* outputs, GrB_Index nonter
     return (GrB_NOT_IMPLEMENTED);
 #else
     if (outputs) {
-        for (size_t i = 0; i < nonterms_count; i++) {
+        for (GrB_Index i = 0; i < nonterms_count; i++) {
             if (outputs[i] == NULL)
                 continue;
             free_AllPaths_matrix(&outputs[i]);

@@ -36,7 +36,7 @@ extern GrB_Info block_matrix_hyper_rotate_i(Matrix *matrix_p,
                                             enum CFL_Matrix_block format);
 extern GrB_Info block_matrix_to_diag(Matrix *diag, Matrix *input);
 extern GrB_Info block_matrix_reduce(Matrix *matrix, Matrix *input, uint8_t optimizations);
-extern GrB_Info matrix_combine_lazy(Matrix *matrix, size_t threshold,
+extern GrB_Info matrix_combine_lazy(Matrix *matrix, GrB_Index threshold,
                                     uint8_t optimizations);
 
 // extern GrB_Info matrix_clear_empty(Matrix *A, uint8_t optimizations);
@@ -95,8 +95,8 @@ static GrB_Info make_ones_matrix(Matrix **M, int n) {
     GrB_Matrix A;
     OK(GrB_Matrix_new(&A, GrB_BOOL, n, n));
 
-    for (size_t i = 0; i < n; i++) {
-        for (size_t j = 0; j < n; j++) {
+    for (GrB_Index i = 0; i < n; i++) {
+        for (GrB_Index j = 0; j < n; j++) {
             OK(GrB_Matrix_setElement_BOOL(A, true, i, j));
         }
     }
@@ -766,10 +766,10 @@ static void test_CFL_empty_wise(void) {
 
     Matrix *A, *B, *C;
 
-    for (size_t is_first_empty = 0; is_first_empty < 2; is_first_empty++) {
-        for (size_t is_second_empty = 0; is_second_empty < 2; is_second_empty++) {
-            for (size_t is_output_empty = 0; is_output_empty < 2; is_output_empty++) {
-                for (size_t is_accum = 0; is_accum < 2; is_accum++) {
+    for (GrB_Index is_first_empty = 0; is_first_empty < 2; is_first_empty++) {
+        for (GrB_Index is_second_empty = 0; is_second_empty < 2; is_second_empty++) {
+            for (GrB_Index is_output_empty = 0; is_output_empty < 2; is_output_empty++) {
+                for (GrB_Index is_accum = 0; is_accum < 2; is_accum++) {
 
                     is_first_empty ? CFL_matrix_create(&A, 5, 5)
                                    : make_ones_matrix(&A, 5);
@@ -802,9 +802,9 @@ static void test_CFL_empty_wise(void) {
     }
 
     // if output equal first argument (iadd)
-    for (size_t is_first_empty = 0; is_first_empty < 2; is_first_empty++) {
-        for (size_t is_second_empty = 0; is_second_empty < 2; is_second_empty++) {
-            for (size_t is_accum = 0; is_accum < 2; is_accum++) {
+    for (GrB_Index is_first_empty = 0; is_first_empty < 2; is_first_empty++) {
+        for (GrB_Index is_second_empty = 0; is_second_empty < 2; is_second_empty++) {
+            for (GrB_Index is_accum = 0; is_accum < 2; is_accum++) {
                 is_first_empty ? CFL_matrix_create(&A, 5, 5) : make_ones_matrix(&A, 5);
                 is_second_empty ? CFL_matrix_create(&B, 5, 5) : make_ones_matrix(&B, 5);
 
@@ -873,22 +873,22 @@ static void test_CFL_lazy_create(void) {
 // 1 1 1 0 .. 0 (count of 1: 111)
 // . . . . .. .
 // 0 0 0 0 .. 0
-static GrB_Info make_lazy_matrix(Matrix **M, size_t base_matrices_count) {
-    size_t n = 0;
+static GrB_Info make_lazy_matrix(Matrix **M, GrB_Index base_matrices_count) {
+    GrB_Index n = 0;
     Matrix *base_matrices[base_matrices_count];
     // 1 -> 1, 2 -> 11, 3 -> 111, 4 -> 1111
-    for (size_t i = 0; i < base_matrices_count; i++) {
+    for (GrB_Index i = 0; i < base_matrices_count; i++) {
         n *= 10;
         n++;
     }
 
-    size_t tmp_n = 0;
-    for (size_t i = 0; i < base_matrices_count; i++) {
+    GrB_Index tmp_n = 0;
+    for (GrB_Index i = 0; i < base_matrices_count; i++) {
         tmp_n *= 10;
         tmp_n++;
         GrB_Matrix base_matrix;
         OK(GrB_Matrix_new(&base_matrix, GrB_BOOL, n, n));
-        for (size_t j = 0; j < tmp_n; j++) {
+        for (GrB_Index j = 0; j < tmp_n; j++) {
             // i+1 for future testing of sorting matrices
             OK(GrB_Matrix_setElement_BOOL(base_matrix, true,
                                           (i + 1) % base_matrices_count, j));
@@ -907,7 +907,7 @@ static GrB_Info make_lazy_matrix(Matrix **M, size_t base_matrices_count) {
     OK(CFL_matrix_free(&result->base_matrices[0]));
 
     result->base_matrices_count = base_matrices_count;
-    for (size_t i = 0; i < base_matrices_count; i++) {
+    for (GrB_Index i = 0; i < base_matrices_count; i++) {
         result->base_matrices[i] = base_matrices[i];
     }
 
@@ -921,8 +921,8 @@ static void test_CFL_lazy_mxm(void) {
 #if LAGRAPH_SUITESPARSE
     setup();
 
-    for (size_t is_accum = 0; is_accum < 2; is_accum++) {
-        for (size_t is_reverse = 0; is_reverse < 2; is_reverse++) {
+    for (GrB_Index is_accum = 0; is_accum < 2; is_accum++) {
+        for (GrB_Index is_reverse = 0; is_reverse < 2; is_reverse++) {
             Matrix *A, *B, *C;
             OK(make_lazy_matrix(&A, 4));
             OK(make_ones_matrix(&B, 1111));
@@ -947,8 +947,8 @@ static void test_CFL_lazy_mxm(void) {
         }
     }
 
-    for (size_t is_accum = 0; is_accum < 2; is_accum++) {
-        for (size_t is_reverse = 0; is_reverse < 2; is_reverse++) {
+    for (GrB_Index is_accum = 0; is_accum < 2; is_accum++) {
+        for (GrB_Index is_reverse = 0; is_reverse < 2; is_reverse++) {
             Matrix *A, *B, *C;
             make_lazy_matrix(&A, 4);
             CFL_matrix_create(&B, 1111, 1111);
@@ -981,7 +981,7 @@ static void test_CFL_lazy_wise(void) {
 #if LAGRAPH_SUITESPARSE
     setup();
 
-    for (size_t is_accum = 0; is_accum < 2; is_accum++) {
+    for (GrB_Index is_accum = 0; is_accum < 2; is_accum++) {
         Matrix *A, *B, *C;
         make_lazy_matrix(&A, 4);
         CFL_matrix_create(&B, 1111, 1111);
@@ -1005,7 +1005,7 @@ static void test_CFL_lazy_wise(void) {
         OK(free_matrix(&C_base));
     }
 
-    for (size_t is_accum = 0; is_accum < 2; is_accum++) {
+    for (GrB_Index is_accum = 0; is_accum < 2; is_accum++) {
         Matrix *A, *B, *C;
         CFL_matrix_create(&A, 1111, 1111);
         make_lazy_matrix(&B, 4);
@@ -1034,22 +1034,22 @@ static void test_CFL_lazy_wise(void) {
 }
 
 // Components occupy disjoint ranges of positions in a 64-by-64 matrix.
-static void make_component(Matrix **matrix, size_t offset, size_t count) {
+static void make_component(Matrix **matrix, GrB_Index offset, GrB_Index count) {
     OK(CFL_matrix_create(matrix, 64, 64));
-    for (size_t i = offset; i < offset + count; i++) {
+    for (GrB_Index i = offset; i < offset + count; i++) {
         OK(GrB_Matrix_setElement_BOOL((*matrix)->base, true, i / 64, i % 64));
     }
     OK(CFL_matrix_update(*matrix));
 }
 
-static void make_lazy_components(Matrix **matrix, const size_t *counts, size_t count) {
+static void make_lazy_components(Matrix **matrix, const GrB_Index *counts, GrB_Index count) {
     OK(CFL_matrix_create_lazy(matrix, 64, 64));
     OK(CFL_matrix_free(&(*matrix)->base_matrices[0]));
     (*matrix)->base_matrices_count = 0;
     OK(LAGraph_Realloc((void **)&(*matrix)->base_matrices, count, 1,
                        sizeof(Matrix *), msg));
-    size_t offset = 0;
-    for (size_t i = 0; i < count; i++) {
+    GrB_Index offset = 0;
+    for (GrB_Index i = 0; i < count; i++) {
         make_component(&(*matrix)->base_matrices[i], offset, counts[i]);
         (*matrix)->base_matrices_count++;
         offset += counts[i];
@@ -1062,7 +1062,7 @@ static void test_CFL_lazy_merge_chain(void) {
     setup();
     for (uint8_t mask = LAGRAPH_CFL_OPT_LAZY; mask < OPT_N_FLAGS; mask++) {
         if (!(mask & LAGRAPH_CFL_OPT_LAZY)) continue;
-        const size_t counts[] = {100, 1100};
+        const GrB_Index counts[] = {100, 1100};
         Matrix *A, *B, *expected;
         make_lazy_components(&A, counts, 2);
         make_component(&B, 1200, 90);
@@ -1086,8 +1086,8 @@ static void test_CFL_lazy_many_components(void) {
     setup();
     for (uint8_t mask = LAGRAPH_CFL_OPT_LAZY; mask < OPT_N_FLAGS; mask++) {
         if (!(mask & LAGRAPH_CFL_OPT_LAZY)) continue;
-        size_t counts[60];
-        for (size_t i = 0; i < 60; i++) counts[i] = 1;
+        GrB_Index counts[60];
+        for (GrB_Index i = 0; i < 60; i++) counts[i] = 1;
         Matrix *A, *B, *base, *expected;
         make_lazy_components(&A, counts, 60);
 
@@ -1116,7 +1116,7 @@ static void test_CFL_lazy_many_components(void) {
 
 // Checks that the extracted matrix is the same GrB_Matrix as the source one (it is
 // moved, not copied) and that it has the expected entries
-static void check_extracted_base(Matrix *A, GrB_Matrix source, size_t count,
+static void check_extracted_base(Matrix *A, GrB_Matrix source, GrB_Index count,
                                  uint8_t mask) {
     GrB_Matrix base = NULL;
     OK(CFL_matrix_extract_base(&base, A, mask));
@@ -1159,7 +1159,7 @@ static void test_CFL_extract_base(void) {
 
         // lazy matrix is merged into its largest base matrix
         {
-            const size_t counts[] = {10, 1000, 100};
+            const GrB_Index counts[] = {10, 1000, 100};
             Matrix *A;
             make_lazy_components(&A, counts, 3);
             check_extracted_base(A, A->base_matrices[1]->base, 1110, mask);
@@ -1197,7 +1197,7 @@ static void test_CFL_lazy_growth_failure(void) {
     OK(CFL_matrix_free(&A));
     OK(CFL_matrix_free(&B));
 
-    const size_t counts[] = {1, 1000};
+    const GrB_Index counts[] = {1, 1000};
     make_lazy_components(&A, counts, 2);
     Matrix *base = NULL;
     OK(CFL_matrix_to_base(&base, A, LAGRAPH_CFL_OPT_LAZY));
@@ -1278,14 +1278,14 @@ static void test_CFL_lazy_rsub(void) {
 // 1 0 0 0 0 1 .
 // 1 1 0 0 0 0 .
 // . . . . . . .
-static GrB_Info make_block_vector(Matrix **M, size_t n, size_t alpha,
+static GrB_Info make_block_vector(Matrix **M, GrB_Index n, GrB_Index alpha,
                                   Matrix_block format) {
     GrB_Matrix result;
     switch (format) {
     case CELL:
         OK(GrB_Matrix_new(&result, GrB_BOOL, n, n));
-        for (size_t i = 0; i < n; i++) {
-            for (size_t j = 0; j < n; j++) {
+        for (GrB_Index i = 0; i < n; i++) {
+            for (GrB_Index j = 0; j < n; j++) {
                 bool value = j == (i % n) || j == ((i + 1) % n) ? true : false;
                 if (!value)
                     continue;
@@ -1298,8 +1298,8 @@ static GrB_Info make_block_vector(Matrix **M, size_t n, size_t alpha,
         break;
     case VEC_VERT:
         OK(GrB_Matrix_new(&result, GrB_BOOL, n * alpha, n));
-        for (size_t i = 0; i < n * alpha; i++) {
-            for (size_t j = 0; j < n; j++) {
+        for (GrB_Index i = 0; i < n * alpha; i++) {
+            for (GrB_Index j = 0; j < n; j++) {
                 bool value = j == (i + 2 % n) || j == ((i + 3) % n) ? true : false;
                 if (!value)
                     continue;
@@ -1312,8 +1312,8 @@ static GrB_Info make_block_vector(Matrix **M, size_t n, size_t alpha,
         break;
     case VEC_HORIZ:
         OK(GrB_Matrix_new(&result, GrB_BOOL, n, n * alpha));
-        for (size_t i = 0; i < n; i++) {
-            for (size_t j = 0; j < n * alpha; j++) {
+        for (GrB_Index i = 0; i < n; i++) {
+            for (GrB_Index j = 0; j < n * alpha; j++) {
                 bool value = j == (i + 5 % n) || j == ((i + 6) % n) ? true : false;
                 if (!value)
                     continue;
@@ -1334,18 +1334,18 @@ static void test_CFL_block_mxm(void) {
 #if LAGRAPH_SUITESPARSE
     setup();
 
-    for (size_t is_accum = 0; is_accum < 2; is_accum++) {
-        for (size_t is_reverse = 0; is_reverse < 2; is_reverse++) {
-            for (size_t first_format = 0; first_format < 3; first_format++) {
-                for (size_t second_format = 0; second_format < 3; second_format++) {
+    for (GrB_Index is_accum = 0; is_accum < 2; is_accum++) {
+        for (GrB_Index is_reverse = 0; is_reverse < 2; is_reverse++) {
+            for (GrB_Index first_format = 0; first_format < 3; first_format++) {
+                for (GrB_Index second_format = 0; second_format < 3; second_format++) {
                     Matrix *A, *B;
                     OK(make_block_vector(&A, 20, 20, first_format));
                     OK(make_block_vector(&B, 20, 20, second_format));
 
                     Matrix *C;
                     if (first_format != CELL && second_format != CELL) {
-                        size_t nrows = first_format == VEC_HORIZ ? 20 : 20 * 20;
-                        size_t ncols = first_format == VEC_HORIZ ? 20 * 20 : 20;
+                        GrB_Index nrows = first_format == VEC_HORIZ ? 20 : 20 * 20;
+                        GrB_Index ncols = first_format == VEC_HORIZ ? 20 * 20 : 20;
                         CFL_matrix_create(&C, nrows, ncols);
                     } else {
                         CFL_matrix_create(&C, first_format == CELL ? 20 : 20 * 20,
@@ -1370,11 +1370,11 @@ static void test_CFL_block_mxm_cells_into_vector(void) {
 #if LAGRAPH_SUITESPARSE
     setup();
 
-    for (size_t mask = LAGRAPH_CFL_OPT_BLOCK; mask < OPT_N_FLAGS; mask++) {
-        for (size_t format = VEC_HORIZ; format <= VEC_VERT; format++) {
-            for (size_t is_accum = 0; is_accum < 2; is_accum++) {
-                for (size_t is_reverse = 0; is_reverse < 2; is_reverse++) {
-                    for (size_t is_empty = 0; is_empty < 2; is_empty++) {
+    for (GrB_Index mask = LAGRAPH_CFL_OPT_BLOCK; mask < OPT_N_FLAGS; mask++) {
+        for (GrB_Index format = VEC_HORIZ; format <= VEC_VERT; format++) {
+            for (GrB_Index is_accum = 0; is_accum < 2; is_accum++) {
+                for (GrB_Index is_reverse = 0; is_reverse < 2; is_reverse++) {
+                    for (GrB_Index is_empty = 0; is_empty < 2; is_empty++) {
                         Matrix *A, *B, *C, *expected;
                         if (mask & LAGRAPH_CFL_OPT_LAZY) {
                             OK(CFL_matrix_create_lazy(&A, 3, 3));
@@ -1393,7 +1393,7 @@ static void test_CFL_block_mxm_cells_into_vector(void) {
                         GrB_Index ncols = format == VEC_HORIZ ? 9 : 3;
                         OK(CFL_matrix_create(&C, nrows, ncols));
                         OK(CFL_matrix_create(&expected, nrows, ncols));
-                        for (size_t i = 0; i < 3; i++) {
+                        for (GrB_Index i = 0; i < 3; i++) {
                             GrB_Index row_offset = format == VEC_VERT ? 3 * i : 0;
                             GrB_Index col_offset = format == VEC_HORIZ ? 3 * i : 0;
                             OK(GrB_Matrix_setElement_BOOL(C->base, true, row_offset, col_offset));
@@ -1413,7 +1413,8 @@ static void test_CFL_block_mxm_cells_into_vector(void) {
                         if (info == GrB_SUCCESS) {
                             TEST_CHECK(compare_matrices(C, expected));
                         }
-                        TEST_MSG("Mask: %zu, format: %zu, accum: %zu, reverse: %zu, empty: %zu",
+                        TEST_MSG("Mask: %" PRIu64 ", format: %" PRIu64 ", accum: %" PRIu64
+                                 ", reverse: %" PRIu64 ", empty: %" PRIu64,
                                  mask, format, is_accum, is_reverse, is_empty);
 
                         OK(free_matrix(&A));
@@ -1501,10 +1502,10 @@ static void test_CFL_block_wise(void) {
         OK(free_matrix(&C));
     }
 
-    for (size_t is_accum = 0; is_accum < 2; is_accum++) {
-        for (size_t is_reverse = 0; is_reverse < 2; is_reverse++) {
-            for (size_t first_format = 0; first_format < 3; first_format++) {
-                for (size_t second_format = 0; second_format < 3; second_format++) {
+    for (GrB_Index is_accum = 0; is_accum < 2; is_accum++) {
+        for (GrB_Index is_reverse = 0; is_reverse < 2; is_reverse++) {
+            for (GrB_Index first_format = 0; first_format < 3; first_format++) {
+                for (GrB_Index second_format = 0; second_format < 3; second_format++) {
                     Matrix *A, *B;
                     OK(make_block_vector(&A, 20, 20, first_format));
                     OK(make_block_vector(&B, 20, 20, second_format));
@@ -1526,10 +1527,10 @@ static void test_CFL_block_rsub(void) {
 #if LAGRAPH_SUITESPARSE
     setup();
 
-    for (size_t is_accum = 0; is_accum < 2; is_accum++) {
-        for (size_t is_reverse = 0; is_reverse < 2; is_reverse++) {
-            for (size_t first_format = 0; first_format < 3; first_format++) {
-                for (size_t second_format = 0; second_format < 3; second_format++) {
+    for (GrB_Index is_accum = 0; is_accum < 2; is_accum++) {
+        for (GrB_Index is_reverse = 0; is_reverse < 2; is_reverse++) {
+            for (GrB_Index first_format = 0; first_format < 3; first_format++) {
+                for (GrB_Index second_format = 0; second_format < 3; second_format++) {
                     Matrix *A, *B;
                     OK(make_block_vector(&A, 20, 20, first_format));
                     OK(make_block_vector(&B, 20, 20, second_format));

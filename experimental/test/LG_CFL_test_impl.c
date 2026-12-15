@@ -41,7 +41,7 @@ static GrB_Info LG_CFL_build_adj_matrices_impl(const LG_CFL_graph *graph, int32_
         GRB_TRY(GrB_Matrix_new(&(*adj_matrices)[t], GrB_BOOL, graph->n, graph->n));
     }
 
-    for (size_t e = 0; e < graph->n_edges; e++)
+    for (GrB_Index e = 0; e < graph->n_edges; e++)
     {
         const LG_CFL_edge edge = graph->edges[e];
         LG_ASSERT_MSG(edge.label >= 0 && edge.label < graph->n_labels, GrB_INVALID_VALUE,
@@ -169,7 +169,7 @@ GrB_Info LG_CFL_build_rsm(const LG_CFL_rsm *spec, RSM **rsm, char *msg)
         }
     }
 
-    for (size_t i = 0; i < spec->n_transitions; i++)
+    for (GrB_Index i = 0; i < spec->n_transitions; i++)
     {
         const LG_CFL_rsm_transition tr = spec->transitions[i];
         if (tr.kind == 0)
@@ -226,7 +226,7 @@ void LG_CFL_free_rsm(RSM *rsm)
 //------------------------------------------------------------------------------
 
 bool LG_CFL_check_pairs(GrB_Matrix M, const GrB_Index *rows, const GrB_Index *cols,
-                        size_t n_expected, char *msg)
+                        GrB_Index n_expected, char *msg)
 {
     GrB_Index nvals = 0;
     if (GrB_Matrix_nvals(&nvals, M) != GrB_SUCCESS)
@@ -263,7 +263,7 @@ bool LG_CFL_check_pairs(GrB_Matrix M, const GrB_Index *rows, const GrB_Index *co
     }
 
     bool ok = true;
-    for (size_t e = 0; e < n_expected; e++)
+    for (GrB_Index e = 0; e < n_expected; e++)
     {
         bool found = false;
         for (GrB_Index k = 0; k < n; k++)
@@ -455,7 +455,7 @@ char *LG_CFL_allpaths_to_str(GrB_Matrix M, char *msg)
         }
         else
         {
-            for (size_t k = 0; k < vals[i].n; k++)
+            for (GrB_Index k = 0; k < vals[i].n; k++)
             {
                 if (vals[i].data.middle[k] == GrB_INDEX_MAX)
                 {

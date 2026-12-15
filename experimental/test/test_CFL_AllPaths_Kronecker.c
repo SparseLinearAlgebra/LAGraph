@@ -124,7 +124,7 @@ void test_CFL_Kron_differential(void)
         &LG_CFL_data_graph_line,
     };
 
-    for (size_t g = 0; g < sizeof(graphs) / sizeof(graphs[0]); g++)
+    for (GrB_Index g = 0; g < sizeof(graphs) / sizeof(graphs[0]); g++)
     {
         for (int variant = 0; variant < 2; variant++)
         {
@@ -138,7 +138,7 @@ void test_CFL_Kron_differential(void)
                 (int64_t)grammar->nonterms_count, grammar->rules,
                 (int64_t)grammar->rules_count, msg);
             TEST_CHECK(ref_info == GrB_SUCCESS);
-            TEST_MSG("graph %zu: reachability: %s", g, msg);
+            TEST_MSG("graph %" PRIu64 ": reachability: %s", g, msg);
 
             // Kronecker on the equivalent RSM.
             RSM *rsm = NULL;
@@ -151,14 +151,14 @@ void test_CFL_Kron_differential(void)
             GrB_Info info = kron_variants[variant](&M_intersect, outputs, adj,
                                                    (int64_t)rsm->terminal_count, rsm, msg);
             TEST_CHECK(info == GrB_SUCCESS);
-            TEST_MSG("graph %zu variant %d: %s", g, variant, msg);
+            TEST_MSG("graph %" PRIu64 " variant %d: %s", g, variant, msg);
             if (ref_info == GrB_SUCCESS && info == GrB_SUCCESS)
             {
                 // Both compute the aSb reachability for the start nonterminal.
                 bool equal = false;
                 OK(LAGraph_Matrix_IsEqual(&equal, ref[0], outputs[0], msg));
                 TEST_CHECK(equal);
-                TEST_MSG("graph %zu variant %d: equality: %s", g, variant, msg);
+                TEST_MSG("graph %" PRIu64 " variant %d: equality: %s", g, variant, msg);
             }
 
             GrB_free(&M_intersect);

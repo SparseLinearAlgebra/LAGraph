@@ -49,7 +49,7 @@ typedef struct
     GrB_Index n;
     int32_t n_labels;
     const LG_CFL_edge *edges;
-    size_t n_edges;
+    GrB_Index n_edges;
 } LG_CFL_graph;
 
 // A grammar in (Weak) Chomsky Normal Form.
@@ -58,7 +58,7 @@ typedef struct
     int32_t terms_count;
     int32_t nonterms_count;
     const LAGraph_rule_WCNF *rules;
-    size_t rules_count;
+    GrB_Index rules_count;
 } LG_CFL_grammar_wcnf;
 
 // A grammar in Extended WCNF, where terminals and nonterminals are numbered
@@ -73,7 +73,7 @@ typedef struct
     int32_t symbols_amount; // total number of symbols
     int32_t nonterms_count; // number of distinct rule-left-side symbols
     const LAGraph_rule_EWCNF *rules;
-    size_t rules_count;
+    GrB_Index rules_count;
 } LG_CFL_grammar_ewcnf;
 
 // One RSM transition: it either consumes a terminal (kind 0) or calls another
@@ -104,7 +104,7 @@ typedef struct
     int32_t nonterminal_count;
     GrB_Index start_nonterminal;
     const LG_CFL_rsm_transition *transitions;
-    size_t n_transitions;
+    GrB_Index n_transitions;
     const GrB_Index *start_states; // [nonterminal_count], global indices
     const uint64_t *final_masks;   // [nonterminal_count], global state bits
 } LG_CFL_rsm;
@@ -153,7 +153,7 @@ void LG_CFL_free_rsm(RSM *rsm);
 // pairs (no more, no fewer). On failure, msg is left describing the first
 // discrepancy for the caller to surface via TEST_MSG.
 bool LG_CFL_check_pairs(GrB_Matrix M, const GrB_Index *rows, const GrB_Index *cols,
-                        size_t n_expected, char *msg);
+                        GrB_Index n_expected, char *msg);
 
 // True iff the Boolean matrix M has exactly n_expected entries.
 bool LG_CFL_check_nnz(GrB_Matrix M, GrB_Index n_expected, char *msg);

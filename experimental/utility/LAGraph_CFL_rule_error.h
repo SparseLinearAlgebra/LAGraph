@@ -24,7 +24,7 @@
 // number of invalid rules and `indices_str` holds their comma-separated
 // indexes.
 typedef struct {
-    size_t count;
+    GrB_Index count;
     size_t len_indices_str;
     char indices_str[LAGRAPH_MSG_LEN];
 } LAGraph_rule_error_s;

@@ -149,18 +149,18 @@ static int build_from_tuples(GrB_Matrix matrix, const Tuples *tup, char *msg)
 typedef struct
 {
     GrB_Index *keys;
-    size_t count, capacity;
+    GrB_Index count, capacity;
 } Support;
 
-static size_t support_slot(const Support *s, GrB_Index key)
+static GrB_Index support_slot(const Support *s, GrB_Index key)
 {
     uint64_t hash = key;
     hash = (hash ^ (hash >> 30)) * UINT64_C(0xbf58476d1ce4e5b9);
     hash = (hash ^ (hash >> 27)) * UINT64_C(0x94d049bb133111eb);
     hash ^= hash >> 31;
 
-    size_t mask = s->capacity - 1;
-    size_t slot = hash & mask;
+    GrB_Index mask = s->capacity - 1;
+    GrB_Index slot = hash & mask;
     while (s->keys[slot] != UINT64_MAX && s->keys[slot] != key)
         slot = (slot + 1) & mask;
     return slot;
@@ -170,14 +170,14 @@ static int add_support(Support *s, GrB_Index key, char *msg)
 {
     if (s->count >= s->capacity - s->capacity / SUPPORT_MAX_LOAD_DENOM)
     {
-        if (s->capacity > SIZE_MAX / TUPLES_GROW_FACTOR)
+        if (s->capacity > UINT64_MAX / TUPLES_GROW_FACTOR)
             return GrB_OUT_OF_MEMORY;
         Support grown = {.count = s->count,
                          .capacity = s->capacity ? TUPLES_GROW_FACTOR * s->capacity
                                                  : TUPLES_INIT_CAP};
         LG_TRY(ALLOC(grown.keys, grown.capacity));
         memset(grown.keys, 0xff, grown.capacity * sizeof *grown.keys);
-        for (size_t i = 0; i < s->capacity; ++i)
+        for (GrB_Index i = 0; i < s->capacity; ++i)
         {
             if (s->keys[i] != UINT64_MAX)
                 grown.keys[support_slot(&grown, s->keys[i])] = s->keys[i];
@@ -185,7 +185,7 @@ static int add_support(Support *s, GrB_Index key, char *msg)
         FREE(s->keys);
         *s = grown;
     }
-    size_t slot = support_slot(s, key);
+    GrB_Index slot = support_slot(s, key);
     if (s->keys[slot] == UINT64_MAX)
     {
         s->keys[slot] = key;
@@ -726,7 +726,7 @@ static GrB_Info init_query(Query *q, const GrB_Matrix *graph, const GrB_Index *s
     LG_TRY(ALLOC(q->active_states, Q));
 
     GrB_Index start = rsm->start_states[rsm->start_nonterminal];
-    for (size_t i = 0; i < num_sources; ++i)
+    for (GrB_Index i = 0; i < num_sources; ++i)
     {
         GrB_Index s = sources[i];
         GRB_TRY(GrB_Matrix_setElement_BOOL(q->frontier, true, start, s * V + s));

@@ -44,7 +44,7 @@ bool is_non_empty_path(Path path, const GrB_Matrix *adj_matrices)
     {
         return false;
     }
-    for (size_t i = 0; i < path.len; i++)
+    for (GrB_Index i = 0; i < path.len; i++)
     {
         Edge cur_edge = path.edges[i];
         bool edge_exist;
@@ -57,7 +57,7 @@ bool is_non_empty_path(Path path, const GrB_Matrix *adj_matrices)
     return true;
 }
 
-bool is_path_array_correct(const PathArray *paths, size_t expected_path_cnt)
+bool is_path_array_correct(const PathArray *paths, GrB_Index expected_path_cnt)
 {
     if (expected_path_cnt == 0)
     {
@@ -72,16 +72,16 @@ char *path_to_str(Path path)
 {
     char *result_str = NULL;
     // 15 - size of "%ld->(%d)->%ld "
-    // 15 - size of "len: %zu path: "
+    // 15 - size of "len: %" PRIu64 " path: "
     // we need 16 + len * 15
     LAGraph_Malloc((void **)&result_str, 15 + path.len * 15, sizeof(char), msg);
     result_str[0] = '\0';
 
-    sprintf(result_str + strlen(result_str), "len: %zu path: ", path.len);
+    sprintf(result_str + strlen(result_str), "len: %" PRIu64 " path: ", path.len);
 
     if (path.len > 0)
     {
-        for (size_t i = 0; i < path.len; i++)
+        for (GrB_Index i = 0; i < path.len; i++)
         {
             sprintf(result_str + strlen(result_str), "%" PRIu64 "->(%" PRIu64 ")->%" PRIu64 " ",
                     path.edges[i].start, path.edges[i].label, path.edges[i].end);
@@ -95,7 +95,7 @@ void free_path_array(PathArray *paths)
 {
     if (paths->paths != NULL)
     {
-        for (size_t i = 0; i < paths->count; i++)
+        for (GrB_Index i = 0; i < paths->count; i++)
         {
             LAGraph_Free((void **)&paths->paths[i].edges, NULL);
         }
@@ -115,7 +115,7 @@ void test_CFL_extract_single_path_two_cycle_fixed(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
-    size_t expected_path_cnt[16] = {1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0};
+    GrB_Index expected_path_cnt[16] = {1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0};
     char *expected_path[16] = {
         "len: 12 path: 0->(0)->1 1->(0)->2 2->(0)->0 0->(0)->1 1->(0)->2 2->(0)->0 "
         "0->(1)->3 3->(1)->0 0->(1)->3 3->(1)->0 0->(1)->3 3->(1)->0 ",
@@ -152,7 +152,7 @@ void test_CFL_extract_single_path_two_cycle_fixed(void)
     {
         for (GrB_Index en = 0; en < 4; en++)
         {
-            size_t idx = st * 4 + en;
+            GrB_Index idx = st * 4 + en;
 
             GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices,
                                                             outputs, grammar->terms_count,
@@ -191,7 +191,7 @@ void test_CFL_extract_single_path_cycle_fixed(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aS;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_one_cycle;
-    size_t expected_path_cnt[9] = {1, 1, 1, 1, 1, 1, 1, 1, 1};
+    GrB_Index expected_path_cnt[9] = {1, 1, 1, 1, 1, 1, 1, 1, 1};
     int expected_path[9] = {empty,     non_empty, non_empty, non_empty, empty,
                             non_empty, non_empty, non_empty, empty};
 
@@ -210,7 +210,7 @@ void test_CFL_extract_single_path_cycle_fixed(void)
     {
         for (GrB_Index en = 0; en < 3; en++)
         {
-            size_t idx = st * 3 + en;
+            GrB_Index idx = st * 3 + en;
 
             GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices,
                                                             outputs, grammar->terms_count,
@@ -252,7 +252,7 @@ void test_CFL_extract_single_path_labels_more_than_nonterms_fixed(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_aSb;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_2;
-    size_t expected_path_cnt[9] = {0, 1, 0, 0, 0, 0, 0, 0, 0};
+    GrB_Index expected_path_cnt[9] = {0, 1, 0, 0, 0, 0, 0, 0, 0};
     int expected_path[9] = {non_exist, non_empty, non_exist, non_exist, non_exist,
                             non_exist, non_exist, non_exist, non_exist};
 
@@ -271,7 +271,7 @@ void test_CFL_extract_single_path_labels_more_than_nonterms_fixed(void)
     {
         for (GrB_Index en = 0; en < 3; en++)
         {
-            size_t idx = st * 3 + en;
+            GrB_Index idx = st * 3 + en;
 
             GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices,
                                                             outputs, grammar->terms_count,
@@ -313,7 +313,7 @@ void test_CFL_extract_single_path_complex_grammar_fixed(void)
     setup();
     const LG_CFL_grammar_wcnf *grammar = &LG_CFL_data_grammar_complex;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_1;
-    size_t expected_path_cnt[64] = {0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0,
+    GrB_Index expected_path_cnt[64] = {0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0,
                                     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                                     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                                     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
@@ -344,7 +344,7 @@ void test_CFL_extract_single_path_complex_grammar_fixed(void)
     {
         for (GrB_Index en = 0; en < 8; en++)
         {
-            size_t idx = st * 8 + en;
+            GrB_Index idx = st * 8 + en;
 
             GrB_Info info = LAGraph_CFL_extract_single_path(&paths, &st, &en, 0, adj_matrices,
                                                             outputs, grammar->terms_count,
@@ -493,7 +493,7 @@ void test_CFL_extract_single_path_tree_all(void)
     TEST_MSG("Retval = %d (%s)", info, msg);
     TEST_CHECK(is_path_array_correct(&paths, 20));
     TEST_MSG("Path array invalid");
-    for (size_t i = 0; i < paths.count; i++)
+    for (GrB_Index i = 0; i < paths.count; i++)
     {
         TEST_ASSERT(expected_path[i] != non_exist);
         if (expected_path[i] == empty)
@@ -542,7 +542,7 @@ void test_CFL_extract_single_path_line_all(void)
     TEST_MSG("Retval = %d (%s)", info, msg);
     TEST_CHECK(is_path_array_correct(&paths, 2));
     TEST_MSG("Path array invalid");
-    for (size_t i = 0; i < paths.count; i++)
+    for (GrB_Index i = 0; i < paths.count; i++)
     {
         TEST_ASSERT(expected_path[i] != non_exist);
         if (expected_path[i] == empty)
@@ -593,7 +593,7 @@ void test_CFL_extract_single_path_two_nodes_cycle_all_starts(void)
     TEST_MSG("Retval = %d (%s)", info, msg);
     TEST_CHECK(is_path_array_correct(&paths, 2));
     TEST_MSG("Path array invalid");
-    for (size_t i = 0; i < paths.count; i++)
+    for (GrB_Index i = 0; i < paths.count; i++)
     {
         TEST_ASSERT(expected_path[i] != non_exist);
         if (expected_path[i] == empty)
@@ -642,7 +642,7 @@ void test_CFL_extract_single_path_with_empty_adj_matrix_all(void)
     TEST_MSG("Retval = %d (%s)", info, msg);
     TEST_CHECK(is_path_array_correct(&paths, 2));
     TEST_MSG("Path array invalid");
-    for (size_t i = 0; i < paths.count; i++)
+    for (GrB_Index i = 0; i < paths.count; i++)
     {
         TEST_ASSERT(expected_path[i] != non_exist);
         if (expected_path[i] == empty)

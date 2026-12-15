@@ -31,7 +31,7 @@
         LAGraph_Free((void **)&eps_rules, NULL);                                         \
         LAGraph_Free((void **)&term_rules, NULL);                                        \
         LAGraph_Free((void **)&bin_rules, NULL);                                         \
-        for (size_t i = 0; i < new_symbols_amount; i++) {                                \
+        for (GrB_Index i = 0; i < new_symbols_amount; i++) {                                \
             if (temp_matrices != NULL)                                                  \
                 CFL_matrix_free(&temp_matrices[i]);                                      \
             if (delta_matrices != NULL)                                                 \
@@ -54,7 +54,7 @@
     {                                                                                    \
         LG_FREE_WORK;                                                                    \
         if (outputs_initialized) {                                                       \
-            for (size_t k = 0; k < symbols_amount; k++) {                                \
+            for (GrB_Index k = 0; k < symbols_amount; k++) {                                \
                 GrB_free(&outputs[k]);                                                   \
             }                                                                            \
         }                                                                                \
@@ -74,7 +74,7 @@
     {                                                                                    \
         GrB_Info LG_GrB_Info = GrB_method;                                               \
         if (LG_GrB_Info < GrB_SUCCESS) {                                                 \
-            ADD_TO_MSG(msg_len, " (iteration %zu, i %zu)", iteration, i);                \
+            ADD_TO_MSG(msg_len, " (iteration %" PRIu64 ", i %" PRIu64 ")", iteration, i);                \
             GRB_CATCH(LG_GrB_Info);                                                      \
         }                                                                                \
     }
@@ -201,7 +201,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
 
     LG_ASSERT_MSG(outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
 
-    for (size_t i = 0; i < symbols_amount; i++) {
+    for (GrB_Index i = 0; i < symbols_amount; i++) {
         outputs[i] = NULL;
     }
     outputs_initialized = true;
@@ -235,7 +235,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
     GRB_TRY(LAGraph_Calloc((void **)&nonterm_symbols, new_symbols_amount, sizeof(bool),
                        msg));
 
-    for (size_t i = 0; i < new_rules_count; i++) {
+    for (GrB_Index i = 0; i < new_rules_count; i++) {
         LAGraph_rule_EWCNF rule = new_rules[i];
         used_symbols[rule.nonterm] = true;
         nonterm_symbols[rule.nonterm] = true;
@@ -245,14 +245,14 @@ GrB_Info LAGraph_CFL_reachability_adv(
             used_symbols[rule.prod_B] = true;
     }
 
-    for (size_t i = 0; i < new_symbols_amount; i++) {
+    for (GrB_Index i = 0; i < new_symbols_amount; i++) {
         if (used_symbols[i])
             active_symbols[active_symbols_count++] = i;
     }
 
     // Create symbol matrices
-    for (size_t k = 0; k < active_symbols_count; k++) {
-        size_t i = active_symbols[k];
+    for (GrB_Index k = 0; k < active_symbols_count; k++) {
+        GrB_Index i = active_symbols[k];
         GrB_Index nrows;
         GRB_TRY(GrB_Matrix_nrows(&nrows, new_adj_matrices[i]));
         GrB_Index ncols;
@@ -272,7 +272,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
     }
 
     // Rule [Variable -> term]
-    for (size_t i = 0; i < term_rules_count; i++) {
+    for (GrB_Index i = 0; i < term_rules_count; i++) {
         LAGraph_rule_EWCNF term_rule = new_rules[term_rules[i]];
         CFL_Matrix *nonterm_matrix = delta_matrices[term_rule.nonterm];
         CFL_Matrix *term_matrix = delta_matrices[term_rule.prod_A];
@@ -288,7 +288,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
     identity_matrix = NULL; // Ownership transferred to iden.
 
     // Rule [Variable -> eps]
-    for (size_t i = 0; i < eps_rules_count; i++) {
+    for (GrB_Index i = 0; i < eps_rules_count; i++) {
         LAGraph_rule_EWCNF eps_rule = new_rules[eps_rules[i]];
         CFL_Matrix *nonterm_matrix = delta_matrices[eps_rule.nonterm];
 
@@ -297,20 +297,20 @@ GrB_Info LAGraph_CFL_reachability_adv(
 
     // Rule [Variable -> Variable1 Variable2]
     bool changed = true;
-    size_t iteration = 0;
+    GrB_Index iteration = 0;
     while (changed) {
         iteration++;
         changed = false;
 
-        for (size_t k = 0; k < active_symbols_count; k++) {
-            size_t i = active_symbols[k];
+        for (GrB_Index k = 0; k < active_symbols_count; k++) {
+            GrB_Index i = active_symbols[k];
             // temp_matrices are non-lazy (CFL_matrix_create), so CFL_clear
             // resets all of their storage; this avoids a free/recreate cycle
             // per active symbol per iteration.
             TRY_I(CFL_clear(temp_matrices[i], optimizations));
         }
 
-        for (size_t i = 0; i < bin_rules_count; i++) {
+        for (GrB_Index i = 0; i < bin_rules_count; i++) {
             LAGraph_rule_EWCNF bin_rule = new_rules[bin_rules[i]];
             CFL_Matrix *A = matrices[bin_rule.prod_A];
             CFL_Matrix *B = delta_matrices[bin_rule.prod_B];
@@ -319,15 +319,15 @@ GrB_Info LAGraph_CFL_reachability_adv(
             TRY_I(CFL_mxm(C, A, B, true, false, optimizations));
         }
 
-        for (size_t k = 0; k < active_symbols_count; k++) {
-            size_t i = active_symbols[k];
+        for (GrB_Index k = 0; k < active_symbols_count; k++) {
+            GrB_Index i = active_symbols[k];
             CFL_Matrix *A = delta_matrices[i];
             CFL_Matrix *C = matrices[i];
 
             TRY_I(CFL_wise(C, C, A, false, optimizations));
         }
 
-        for (size_t i = 0; i < bin_rules_count; i++) {
+        for (GrB_Index i = 0; i < bin_rules_count; i++) {
             LAGraph_rule_EWCNF bin_rule = new_rules[bin_rules[i]];
             CFL_Matrix *A = matrices[bin_rule.prod_B];
             CFL_Matrix *B = delta_matrices[bin_rule.prod_A];
@@ -337,7 +337,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
         }
 
         // Rule [Variable -> term]
-        for (size_t i = 0; i < term_rules_count; i++) {
+        for (GrB_Index i = 0; i < term_rules_count; i++) {
             LAGraph_rule_EWCNF term_rule = new_rules[term_rules[i]];
             CFL_Matrix *A = temp_matrices[term_rule.nonterm];
             CFL_Matrix *B = delta_matrices[term_rule.prod_A];
@@ -345,22 +345,22 @@ GrB_Info LAGraph_CFL_reachability_adv(
             TRY_I(CFL_wise(A, A, B, true, optimizations));
         }
 
-        for (size_t k = 0; k < active_symbols_count; k++) {
-            size_t i = active_symbols[k];
+        for (GrB_Index k = 0; k < active_symbols_count; k++) {
+            GrB_Index i = active_symbols[k];
             TRY_I(CFL_dup(delta_matrices[i], temp_matrices[i], optimizations));
         }
 
-        for (size_t k = 0; k < active_symbols_count; k++) {
-            size_t i = active_symbols[k];
+        for (GrB_Index k = 0; k < active_symbols_count; k++) {
+            GrB_Index i = active_symbols[k];
             CFL_Matrix *A = matrices[i];
             CFL_Matrix *C = delta_matrices[i];
 
             TRY_I(CFL_rsub(C, A, optimizations));
         }
 
-        size_t new_nnz = 0;
-        for (size_t k = 0; k < active_symbols_count; k++) {
-            size_t i = active_symbols[k];
+        GrB_Index new_nnz = 0;
+        for (GrB_Index k = 0; k < active_symbols_count; k++) {
+            GrB_Index i = active_symbols[k];
             GRB_TRY(CFL_matrix_update(delta_matrices[i]));
             new_nnz += delta_matrices[i]->nvals;
         }
@@ -372,7 +372,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
 
     // get outputs matrices
     // Nonterminal matrices are moved to the caller, outputs of other symbols stay NULL
-    for (size_t i = 0; i < new_symbols_amount; i++) {
+    for (GrB_Index i = 0; i < new_symbols_amount; i++) {
         if (!nonterm_symbols[i]) {
             continue;
         }

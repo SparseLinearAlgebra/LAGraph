@@ -56,7 +56,7 @@ void test_CFL_indexed(void)
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices_joint(graph, 0, grammar->symbols_amount, &adj_matrices, msg));
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
         OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
@@ -65,7 +65,7 @@ void test_CFL_indexed(void)
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
-        TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
         {
             check_result(4, "(0, 2)");
@@ -89,7 +89,7 @@ void test_CFL_indexed_2(void)
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices_joint(graph, 0, grammar->symbols_amount, &adj_matrices, msg));
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
         OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
@@ -98,7 +98,7 @@ void test_CFL_indexed_2(void)
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
-        TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
         {
             check_result(4, "(0, 0) (0, 1) (1, 1)");
@@ -127,7 +127,7 @@ void test_CFL_indexed_nonterm_only(void)
     OK(GrB_Matrix_setElement_BOOL(expected, true, 0, 2));
     OK(GrB_Matrix_setElement_BOOL(expected, true, 2, 1));
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
         OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
@@ -136,23 +136,23 @@ void test_CFL_indexed_nonterm_only(void)
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
-        TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
         {
-            for (size_t i = 0; i < (size_t)grammar->symbols_amount; i++)
+            for (GrB_Index i = 0; i < (GrB_Index)grammar->symbols_amount; i++)
             {
                 if (i >= 2)
                 {
                     // Terminals have no outputs.
                     TEST_CHECK(outputs[i] == NULL);
-                    TEST_MSG("mask = %zu, symbol = %zu", mask, i);
+                    TEST_MSG("mask = %" PRIu64 ", symbol = %" PRIu64, mask, i);
                     continue;
                 }
 
                 bool equal = false;
                 OK(LAGraph_Matrix_IsEqual(&equal, outputs[i], expected, msg));
                 TEST_CHECK(equal);
-                TEST_MSG("mask = %zu, symbol = %zu", mask, i);
+                TEST_MSG("mask = %" PRIu64 ", symbol = %" PRIu64, mask, i);
             }
         }
 
@@ -175,7 +175,7 @@ void test_CFL_indexed_simple(void)
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices_joint(graph, 0, grammar->symbols_amount, &adj_matrices, msg));
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
         OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
@@ -184,7 +184,7 @@ void test_CFL_indexed_simple(void)
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
-        TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
         {
             check_result(3, "(0, 1)");
@@ -208,7 +208,7 @@ void test_CFL_indexed_simple_exploded(void)
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices_joint(graph, 0, grammar->symbols_amount, &adj_matrices, msg));
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
         OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
@@ -217,7 +217,7 @@ void test_CFL_indexed_simple_exploded(void)
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
-        TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
         {
             check_result(3, "(0, 1)");
@@ -237,7 +237,7 @@ void test_CFL_reachability_cycle(void)
     setup();
     const LG_CFL_grammar_ewcnf *grammar = &LG_CFL_data_grammar_aS_ewcnf;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_one_cycle;
-    const size_t mask = 15;
+    const uint8_t mask = 15;
 
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, grammar->symbols_amount,
@@ -248,7 +248,7 @@ void test_CFL_reachability_cycle(void)
     GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices, grammar->symbols_amount,
                                                  grammar->rules, grammar->rules_count, mask, msg);
     TEST_CHECK(info == GrB_SUCCESS);
-    TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+    TEST_MSG("mask = %u, info = %d (%s)", mask, info, msg);
     if (info == GrB_SUCCESS)
     {
         check_result(0, "(0, 0) (0, 1) (0, 2) (1, 0) (1, 1) (1, 2) (2, 0) (2, 1) (2, 2)");
@@ -271,7 +271,7 @@ void test_CFL_reachability_two_cycle(void)
     OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, grammar->symbols_amount,
                                        &adj_matrices, msg));
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
         OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
@@ -280,7 +280,7 @@ void test_CFL_reachability_two_cycle(void)
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
-        TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
         {
             check_result(0, "(0, 0) (0, 3) (1, 0) (1, 3) (2, 0) (2, 3)");
@@ -304,7 +304,7 @@ void test_CFL_reachability_indexed_rules(void)
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices_joint(graph, 0, grammar->symbols_amount, &adj_matrices, msg));
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
         OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
@@ -313,14 +313,14 @@ void test_CFL_reachability_indexed_rules(void)
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
-        TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
         {
             // Terminals a, b_0 and b_1 are not nonterminals, so they have no outputs.
-            for (size_t i = 0; i < 3; i++)
+            for (GrB_Index i = 0; i < 3; i++)
             {
                 TEST_CHECK(outputs[i] == NULL);
-                TEST_MSG("mask = %zu, symbol = %zu", mask, i);
+                TEST_MSG("mask = %" PRIu64 ", symbol = %" PRIu64, mask, i);
             }
             check_result(3, "");
         }
@@ -347,7 +347,7 @@ void test_CFL_reachability_labels_more_than_nonterms(void)
     OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, symbols_amount,
                                        &adj_matrices, msg));
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
         OK(LG_CFL_init_outputs(&outputs, symbols_amount, msg));
@@ -356,7 +356,7 @@ void test_CFL_reachability_labels_more_than_nonterms(void)
                                                      grammar->rules, grammar->rules_count, mask,
                                                      msg);
         TEST_CHECK(info == GrB_SUCCESS);
-        TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
         {
             check_result(0, "(0, 1)");
@@ -381,7 +381,7 @@ void test_CFL_reachability_complex_grammar(void)
     OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, grammar->symbols_amount,
                                        &adj_matrices, msg));
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
         OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
@@ -390,7 +390,7 @@ void test_CFL_reachability_complex_grammar(void)
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
-        TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
         {
             check_result(0, "(0, 7) (1, 6)");
@@ -415,7 +415,7 @@ void test_CFL_reachability_tree(void)
     OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, grammar->symbols_amount,
                                        &adj_matrices, msg));
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
         OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
@@ -424,7 +424,7 @@ void test_CFL_reachability_tree(void)
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
-        TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
         {
             check_result(
@@ -451,7 +451,7 @@ void test_CFL_reachability_line(void)
     OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, grammar->symbols_amount,
                                        &adj_matrices, msg));
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
         OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
@@ -460,7 +460,7 @@ void test_CFL_reachability_line(void)
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
-        TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
         {
             check_result(0, "(0, 4) (1, 3)");
@@ -485,7 +485,7 @@ void test_CFL_reachability_two_nodes_cycle(void)
     OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, grammar->symbols_amount,
                                        &adj_matrices, msg));
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
         OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
@@ -494,7 +494,7 @@ void test_CFL_reachability_two_nodes_cycle(void)
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
-        TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
         {
             check_result(0, "(0, 0) (1, 0)");
@@ -522,7 +522,7 @@ void test_CFL_reachability_with_empty_adj_matrix(void)
     OK(LG_CFL_build_adj_matrices_joint(graph, grammar->nonterms_count, symbols_amount,
                                        &adj_matrices, msg));
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
         OK(LG_CFL_init_outputs(&outputs, symbols_amount, msg));
@@ -531,7 +531,7 @@ void test_CFL_reachability_with_empty_adj_matrix(void)
                                                      grammar->rules, grammar->rules_count, mask,
                                                      msg);
         TEST_CHECK(info == GrB_SUCCESS);
-        TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
         {
             check_result(0, "(0, 0) (1, 1)");
@@ -566,7 +566,7 @@ void test_CFL_reachability_unused_symbols(void)
     OK(GrB_Matrix_new(&expected[7], GrB_BOOL, graph->n, graph->n));
     OK(GrB_Matrix_setElement_BOOL(expected[7], true, 3, 1));
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
         OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
@@ -575,29 +575,29 @@ void test_CFL_reachability_unused_symbols(void)
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
-        TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
         {
-            for (size_t i = 0; i < (size_t)grammar->symbols_amount; i++)
+            for (GrB_Index i = 0; i < (GrB_Index)grammar->symbols_amount; i++)
             {
                 if (expected[i] == NULL)
                 {
                     TEST_CHECK(outputs[i] == NULL);
-                    TEST_MSG("mask = %zu, symbol = %zu", mask, i);
+                    TEST_MSG("mask = %" PRIu64 ", symbol = %" PRIu64, mask, i);
                     continue;
                 }
 
                 bool equal = false;
                 OK(LAGraph_Matrix_IsEqual(&equal, outputs[i], expected[i], msg));
                 TEST_CHECK(equal);
-                TEST_MSG("mask = %zu, symbol = %zu", mask, i);
+                TEST_MSG("mask = %" PRIu64 ", symbol = %" PRIu64, mask, i);
             }
         }
 
         LG_CFL_free_outputs(outputs, grammar->symbols_amount);
     }
 
-    for (size_t i = 0; i < 8; i++)
+    for (GrB_Index i = 0; i < 8; i++)
     {
         GrB_free(&expected[i]);
     }
@@ -622,7 +622,7 @@ void test_CFL_reachability_unused_symbols_indexed(void)
     OK(GrB_Matrix_new(&expected[4], GrB_BOOL, graph->n, graph->n));
     OK(GrB_Matrix_setElement_BOOL(expected[4], true, 0, 0));
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         GrB_Matrix *outputs = NULL;
         OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
@@ -631,29 +631,29 @@ void test_CFL_reachability_unused_symbols_indexed(void)
                                                      grammar->symbols_amount, grammar->rules,
                                                      grammar->rules_count, mask, msg);
         TEST_CHECK(info == GrB_SUCCESS);
-        TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+        TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
         if (info == GrB_SUCCESS)
         {
-            for (size_t i = 0; i < (size_t)grammar->symbols_amount; i++)
+            for (GrB_Index i = 0; i < (GrB_Index)grammar->symbols_amount; i++)
             {
                 if (expected[i] == NULL)
                 {
                     TEST_CHECK(outputs[i] == NULL);
-                    TEST_MSG("mask = %zu, symbol = %zu", mask, i);
+                    TEST_MSG("mask = %" PRIu64 ", symbol = %" PRIu64, mask, i);
                     continue;
                 }
 
                 bool equal = false;
                 OK(LAGraph_Matrix_IsEqual(&equal, outputs[i], expected[i], msg));
                 TEST_CHECK(equal);
-                TEST_MSG("mask = %zu, symbol = %zu", mask, i);
+                TEST_MSG("mask = %" PRIu64 ", symbol = %" PRIu64, mask, i);
             }
         }
 
         LG_CFL_free_outputs(outputs, grammar->symbols_amount);
     }
 
-    for (size_t i = 0; i < 9; i++)
+    for (GrB_Index i = 0; i < 9; i++)
     {
         GrB_free(&expected[i]);
     }
@@ -702,9 +702,9 @@ void test_CFL_reachability_invalid_rules(void)
         {0, 1, 2, UINT32_MAX, LAGraph_EWNCF_INDEX_PROD_A},
     };
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
-        for (size_t i = 0; i < sizeof(invalid_rules) / sizeof(invalid_rules[0]); i++)
+        for (GrB_Index i = 0; i < sizeof(invalid_rules) / sizeof(invalid_rules[0]); i++)
         {
             rules[0] = invalid_rules[i];
             GrB_Info info = LAGraph_CFL_reachability_adv(outputs, adj_matrices,
@@ -712,7 +712,7 @@ void test_CFL_reachability_invalid_rules(void)
                                                          grammar->rules_count, mask, msg);
             TEST_CHECK(info == GrB_INVALID_VALUE);
             TEST_CHECK(strstr(msg, "Rule with index 0") != NULL);
-            TEST_MSG("mask = %zu, invalid rule = %zu, info = %d (%s)", mask, i, info, msg);
+            TEST_MSG("mask = %" PRIu64 ", invalid rule = %" PRIu64 ", info = %d (%s)", mask, i, info, msg);
         }
     }
 
@@ -742,13 +742,13 @@ void test_CFL_reachability_allocation_failure(void)
     OK(LG_brutal_setup(msg));
 
     GrB_Matrix adj[3] = {NULL}, result[3] = {NULL};
-    for (size_t i = 0; i < 3; i++)
+    for (GrB_Index i = 0; i < 3; i++)
     {
         OK(GrB_Matrix_new(&adj[i], GrB_BOOL, 3, 3));
     }
     OK(GrB_Matrix_setElement_BOOL(adj[1], true, 0, 1));
     OK(GrB_Matrix_setElement_BOOL(adj[2], true, 1, 2));
-    for (size_t i = 0; i < 3; i++)
+    for (GrB_Index i = 0; i < 3; i++)
     {
         OK(GrB_Matrix_wait(adj[i], GrB_MATERIALIZE));
     }
@@ -756,7 +756,7 @@ void test_CFL_reachability_allocation_failure(void)
     LAGraph_rule_EWCNF rule = {0, 1, 2, 0, 0};
     // Warm up GraphBLAS caches before taking the allocation baseline.
     OK(LAGraph_CFL_reachability_adv(result, adj, 3, &rule, 1, 0, msg));
-    for (size_t i = 0; i < 3; i++)
+    for (GrB_Index i = 0; i < 3; i++)
     {
         OK(GrB_free(&result[i]));
     }
@@ -764,7 +764,7 @@ void test_CFL_reachability_allocation_failure(void)
     // inside the first fixed-point iteration (allocation 16, through TRY_I).
     const size_t failures[] = {1, 2, 3, 4, 5, 6, 16, 0};
     int64_t baseline = LG_nmalloc;
-    for (size_t i = 0; i < sizeof(failures) / sizeof(failures[0]); i++)
+    for (GrB_Index i = 0; i < sizeof(failures) / sizeof(failures[0]); i++)
     {
         calloc_count = 0;
         calloc_fail_at = failures[i];
@@ -773,7 +773,7 @@ void test_CFL_reachability_allocation_failure(void)
         LAGraph_Calloc_function = LG_brutal_calloc;
         TEST_CHECK(info == (calloc_fail_at == 0 ? GrB_SUCCESS : GrB_OUT_OF_MEMORY));
         TEST_MSG("Failed allocation: %zu, retval: %d", calloc_fail_at, info);
-        for (size_t j = 0; j < 3; j++)
+        for (GrB_Index j = 0; j < 3; j++)
         {
             OK(GrB_free(&result[j]));
         }
@@ -783,7 +783,7 @@ void test_CFL_reachability_allocation_failure(void)
                  calloc_fail_at, LG_nmalloc, baseline);
     }
 
-    for (size_t i = 0; i < 3; i++)
+    for (GrB_Index i = 0; i < 3; i++)
     {
         OK(GrB_free(&adj[i]));
     }
@@ -798,7 +798,7 @@ void test_CFL_reachability_null_msg(void)
     const LG_CFL_grammar_ewcnf *grammar = &LG_CFL_data_grammar_aSb_ewcnf;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_double_cycle;
 
-    for (size_t mask = 0; mask < 16; mask++)
+    for (GrB_Index mask = 0; mask < 16; mask++)
     {
         // A NULL msg is accepted on the success path.
         {
@@ -829,7 +829,7 @@ void test_CFL_reachability_null_msg(void)
                                                          grammar->symbols_amount, grammar->rules,
                                                          grammar->rules_count, mask, NULL);
             TEST_CHECK(info == GrB_NULL_POINTER);
-            TEST_MSG("mask = %zu, info = %d", mask, info);
+            TEST_MSG("mask = %" PRIu64 ", info = %d", mask, info);
 
             LG_CFL_free_outputs(outputs, grammar->symbols_amount);
             LG_CFL_free_adj_matrices(adj_matrices, grammar->symbols_amount);
@@ -933,14 +933,14 @@ void test_CFL_reachability_mixed_indexed_symbol(void)
     GrB_Matrix *adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices_joint(graph, 0, grammar->symbols_amount, &adj_matrices, msg));
 
-    for (size_t with_plain = 0; with_plain < 2; with_plain++)
+    for (GrB_Index with_plain = 0; with_plain < 2; with_plain++)
     {
         // The X -> [_0 rule is LAST in the shared grammar: a smaller rules_count
         // omits it.
-        const size_t rules_count = with_plain ? grammar->rules_count
+        const GrB_Index rules_count = with_plain ? grammar->rules_count
                                               : grammar->rules_count - 1;
 
-        for (size_t mask = 0; mask < 16; mask++)
+        for (GrB_Index mask = 0; mask < 16; mask++)
         {
             GrB_Matrix *outputs = NULL;
             OK(LG_CFL_init_outputs(&outputs, grammar->symbols_amount, msg));
@@ -952,12 +952,12 @@ void test_CFL_reachability_mixed_indexed_symbol(void)
             {
                 TEST_CHECK(info == GrB_INVALID_VALUE);
                 TEST_CHECK(strstr(msg, "Symbol 6 is used both in an indexed family") != NULL);
-                TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+                TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
             }
             else
             {
                 TEST_CHECK(info == GrB_SUCCESS);
-                TEST_MSG("mask = %zu, info = %d (%s)", mask, info, msg);
+                TEST_MSG("mask = %" PRIu64 ", info = %d (%s)", mask, info, msg);
                 if (info == GrB_SUCCESS)
                 {
                     check_result(0, "(0, 2)");

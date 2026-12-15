@@ -99,8 +99,8 @@ static void check_reachable(GrB_Vector result, GrB_Index V, const GrB_Index *exp
 // 1), and LAGraph_CFL_reachability_RSM_blocked (impl 2) - and check the reachable set
 // against the expectation for each.
 static void check_all_impls(const char *name, RSM *rsm, GrB_Matrix *graph_term,
-                            GrB_Index V, const GrB_Index *sources, size_t n_sources,
-                            const GrB_Index *expected, size_t n_expected)
+                            GrB_Index V, const GrB_Index *sources, GrB_Index n_sources,
+                            const GrB_Index *expected, GrB_Index n_expected)
 {
     for (int impl = 0; impl < 3; impl++)
     {

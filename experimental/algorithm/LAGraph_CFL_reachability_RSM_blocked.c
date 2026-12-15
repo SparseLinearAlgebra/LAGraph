@@ -392,7 +392,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *
 
     {
         GrB_Index s_S = start_states[start_nonterm];
-        for (size_t k = 0; k < num_sources; ++k)
+        for (GrB_Index k = 0; k < num_sources; ++k)
         {
             GrB_Index u = sources[k];
             GrB_Index row = s_S * V + u;

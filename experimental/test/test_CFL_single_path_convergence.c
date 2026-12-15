@@ -351,7 +351,7 @@ static void run_random_trial(int trial)
                     TEST_CHECK(p.len == 0 || p.edges != NULL);
                     bool contiguous = (p.len == 0) || (p.edges[0].start == i);
                     int word[MAX_N];
-                    for (size_t e = 0; e < p.len; e++) {
+                    for (GrB_Index e = 0; e < p.len; e++) {
                         Edge ed = p.edges[e];
                         TEST_CHECK(ed.label < terms);
                         TEST_CHECK(ed.start < n && ed.end < n);

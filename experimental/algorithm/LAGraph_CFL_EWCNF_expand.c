@@ -31,16 +31,16 @@ GrB_Info LAGraph_CFL_EWCNF_find_mixed_symbol(const LAGraph_rule_EWCNF *rules,
     *mixed = -1;
     GrB_Info info = LAGraph_Calloc((void **)&use, symbols_amount, sizeof(uint8_t), msg);
     if (info != GrB_SUCCESS) return info;
-    for (size_t i = 0; i < rules_count; i++) {
+    for (GrB_Index i = 0; i < rules_count; i++) {
         const int32_t s[3] = {rules[i].nonterm, rules[i].prod_A, rules[i].prod_B};
         for (int j = 0; j < 3; j++) {
             if (s[j] < 0) continue;
             bool fam = rules[i].indexed_count > 0 && (rules[i].indexed & bit[j]);
-            size_t end = (size_t)s[j] + (fam ? rules[i].indexed_count : 1);
-            for (size_t k = s[j]; k < end && k < symbols_amount; k++) use[k] |= fam ? 2 : 1;
+            GrB_Index end = (GrB_Index)s[j] + (fam ? rules[i].indexed_count : 1);
+            for (GrB_Index k = s[j]; k < end && k < symbols_amount; k++) use[k] |= fam ? 2 : 1;
         }
     }
-    for (size_t k = 0; k < symbols_amount && *mixed < 0; k++) {
+    for (GrB_Index k = 0; k < symbols_amount && *mixed < 0; k++) {
         if (use[k] == 3) *mixed = (int64_t)k;
     }
     return LAGraph_Free((void **)&use, NULL);
@@ -62,34 +62,34 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_symbols(const LAGraph_rule_EWCNF *rules,
     }
 
     TRY_INNER(LAGraph_Calloc((void **)&checked, symbols_amount, sizeof(bool), msg));
-    for (size_t i = 0; i < symbols_amount; i++) {
+    for (GrB_Index i = 0; i < symbols_amount; i++) {
         checked[i] = false;
     }
 
-    size_t capacity = 1;
+    GrB_Index capacity = 1;
     *size = 0;
     TRY_INNER(LAGraph_Calloc((void **)symbols, capacity, sizeof(CFL_Symbol), msg));
 
-    for (size_t i = 0; i < capacity; i++) {
+    for (GrB_Index i = 0; i < capacity; i++) {
         CFL_Symbol sym = {0};
         (*symbols)[i] = sym;
     }
 
-    for (size_t i = 0; i < rules_count; i++) {
+    for (GrB_Index i = 0; i < rules_count; i++) {
         LAGraph_rule_EWCNF rule = rules[i];
 
         int32_t prods[3] = {rule.nonterm, rule.prod_A, rule.prod_B};
         int bitmasks[3] = {LAGraph_EWNCF_INDEX_NONTERM, LAGraph_EWNCF_INDEX_PROD_A,
                            LAGraph_EWNCF_INDEX_PROD_B};
 
-        for (size_t j = 0; j < 3; j++) {
+        for (GrB_Index j = 0; j < 3; j++) {
             if (prods[j] == -1) {
                 continue;
             }
 
             // Out-of-range symbols are rejected later by the rule validation;
             // skip them here to keep the checked[] accesses in bounds.
-            if ((size_t)prods[j] >= symbols_amount) {
+            if ((GrB_Index)prods[j] >= symbols_amount) {
                 continue;
             }
 
@@ -103,7 +103,7 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_symbols(const LAGraph_rule_EWCNF *rules,
             sym.index = *size;
             sym.count = rule.indexed & bitmasks[j] ? rule.indexed_count : 0;
 
-            for (size_t k = sym.base_index; k < sym.base_index + sym.count &&
+            for (GrB_Index k = sym.base_index; k < sym.base_index + sym.count &&
                                           k < symbols_amount; k++) {
                 checked[k] = true;
             }
@@ -118,7 +118,7 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_symbols(const LAGraph_rule_EWCNF *rules,
         }
     }
 
-    for (size_t i = 0; i < symbols_amount; i++) {
+    for (GrB_Index i = 0; i < symbols_amount; i++) {
         if (checked[i])
             continue;
 
@@ -159,8 +159,8 @@ GrB_Info LAGraph_CFL_EWCNF_explode_rules(const LAGraph_rule_EWCNF *rules,
     }
 
     // Pass 1: the exact number of concrete rules after exploding indexed ones.
-    size_t new_rules_total = 0;
-    for (size_t i_rule = 0; i_rule < rules_count; i_rule++) {
+    GrB_Index new_rules_total = 0;
+    for (GrB_Index i_rule = 0; i_rule < rules_count; i_rule++) {
         new_rules_total += (rules[i_rule].indexed_count == 0) ? 1 : rules[i_rule].indexed_count;
     }
 
@@ -168,14 +168,14 @@ GrB_Info LAGraph_CFL_EWCNF_explode_rules(const LAGraph_rule_EWCNF *rules,
                              sizeof(LAGraph_rule_EWCNF), msg));
 
     // Pass 2: explode the rules into the buffer.
-    size_t new_rules_size = 0;
-    for (size_t i_rule = 0; i_rule < rules_count; i_rule++) {
+    GrB_Index new_rules_size = 0;
+    for (GrB_Index i_rule = 0; i_rule < rules_count; i_rule++) {
         LAGraph_rule_EWCNF rule = rules[i_rule];
 
         if (rule.indexed_count == 0) {
             (*new_rules)[new_rules_size++] = rule;
         } else {
-            for (size_t rule_index = 0; rule_index < rule.indexed_count; rule_index++) {
+            for (GrB_Index rule_index = 0; rule_index < rule.indexed_count; rule_index++) {
                 LAGraph_rule_EWCNF new_rule = rule;
                 new_rule.indexed_count = 0;
                 new_rule.indexed = 0;
@@ -238,7 +238,7 @@ GrB_Info LAGraph_CFL_EWCNF_split_CFL_matrix(GrB_Matrix *outputs, CFL_Matrix *mat
     TRY_INNER(LAGraph_Calloc((void **)&ncols, matrices_count, sizeof(GrB_Index), msg));
 
     GrB_Index graph_size = base_nrows < base_ncols ? base_nrows : base_ncols;
-    for (size_t i = 0; i < matrices_count; i++) {
+    for (GrB_Index i = 0; i < matrices_count; i++) {
         nrows[i] = graph_size;
         ncols[i] = graph_size;
     }
@@ -281,7 +281,7 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_symbols_map(const LAGraph_rule_EWCNF *rules,
     } else {
         *size = symbols_amount;
         TRY_INNER(LAGraph_Calloc((void **)map, symbols_amount, sizeof(CFL_Symbol), msg));
-        for (size_t i = 0; i < symbols_amount; i++) {
+        for (GrB_Index i = 0; i < symbols_amount; i++) {
             CFL_Symbol *sym = &(*map)[i];
             sym->index = i;
             sym->base_index = i;
@@ -307,7 +307,7 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_adj_matrices(const GrB_Matrix *adj_matrices,
 #define FREE_INNER()                                                                     \
     {                                                                                    \
         if (*new_adj_matrices_p != NULL) {                                               \
-            for (size_t i = 0; i < map_size; i++) {                                      \
+            for (GrB_Index i = 0; i < map_size; i++) {                                      \
                 GrB_free(&(*new_adj_matrices_p)[i]);                                     \
             }                                                                            \
             LAGraph_Free((void **)new_adj_matrices_p, NULL);                              \
@@ -326,7 +326,7 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_adj_matrices(const GrB_Matrix *adj_matrices,
     TRY_INNER(
         LAGraph_Calloc((void **)new_adj_matrices_p, map_size, sizeof(GrB_Matrix), msg));
 
-    for (size_t i = 0; i < map_size; i++) {
+    for (GrB_Index i = 0; i < map_size; i++) {
         CFL_Symbol sym = map[i];
 
         if (sym.count == 0) {
@@ -372,11 +372,11 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_rules(const LAGraph_rule_EWCNF *rules,
 
     TRY_INNER(
         LAGraph_Calloc((void **)new_rules, rules_count, sizeof(LAGraph_rule_EWCNF), msg));
-    for (size_t i = 0; i < rules_count; i++) {
+    for (GrB_Index i = 0; i < rules_count; i++) {
         LAGraph_rule_EWCNF rule = rules[i];
         LAGraph_rule_EWCNF new_rule = rule;
 
-        for (size_t i_sym = 0; i_sym < map_size; i_sym++) {
+        for (GrB_Index i_sym = 0; i_sym < map_size; i_sym++) {
             CFL_Symbol sym = map[i_sym];
 
             if (rule.nonterm != -1 && rule.nonterm == sym.base_index) {

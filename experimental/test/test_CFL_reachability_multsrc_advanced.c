@@ -51,9 +51,9 @@
     }
 
 typedef struct {
-    size_t nonterms_count;
-    size_t terms_count;
-    size_t rules_count;
+    GrB_Index nonterms_count;
+    GrB_Index terms_count;
+    GrB_Index rules_count;
     LAGraph_rule_EWCNF *rules;
 } grammar_t;
 
@@ -67,7 +67,7 @@ void setup() { LAGraph_Init(msg); }
 
 void teardown(void) { LAGraph_Finalize(msg); }
 
-char *output_to_str(size_t nonterm) {
+char *output_to_str(GrB_Index nonterm) {
     GrB_Index nnz = 0;
     OK(GrB_Matrix_nvals(&nnz, output));
     GrB_Index *row = NULL ;
@@ -85,7 +85,7 @@ char *output_to_str(size_t nonterm) {
     LAGraph_Malloc ((void **) &result_str, 11*nnz, sizeof (char), msg) ;
 
     result_str[0] = '\0';
-    for (size_t i = 0; i < nnz; i++) {
+    for (GrB_Index i = 0; i < nnz; i++) {
         sprintf(result_str + strlen(result_str), i == 0 ?
             "(%" PRIu64 ", %" PRIu64 ")" : " (%" PRIu64 ", %" PRIu64 ")",
             row[i], col[i]);
@@ -101,7 +101,7 @@ char *output_to_str(size_t nonterm) {
 void free_workspace() {
     // Free by n_adj_matrices, not grammar.terms_count: the advanced API numbers
     // terminals and nonterminals jointly, so the array holds both.
-    for (size_t i = 0; i < n_adj_matrices; i++) {
+    for (GrB_Index i = 0; i < n_adj_matrices; i++) {
         GrB_free(&adj_matrices[i]);
     }
     LAGraph_Free ((void **) &adj_matrices, NULL);
@@ -199,9 +199,9 @@ void init_grammar_indexed() {
 void init_graph_indexed() {
     n_adj_matrices = grammar.nonterms_count + grammar.terms_count;
     LAGraph_Calloc((void **)&adj_matrices, n_adj_matrices, sizeof(GrB_Matrix), msg);
-    size_t N = 4;
+    GrB_Index N = 4;
 
-    for (size_t i = 0; i < n_adj_matrices; i++) {
+    for (GrB_Index i = 0; i < n_adj_matrices; i++) {
         GrB_Matrix_new(&adj_matrices[i], GrB_BOOL, N, N);
     }
 
@@ -290,7 +290,7 @@ void init_grammar_complex() {
 void init_graph_double_cycle() {
     n_adj_matrices = grammar.nonterms_count + grammar.terms_count;
     LAGraph_Calloc((void **)&adj_matrices, n_adj_matrices, sizeof(GrB_Matrix), msg);
-    size_t N = 4;
+    GrB_Index N = 4;
 
     GrB_Matrix adj_matrix_a, adj_matrix_b;
     OK(GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, N, N));
@@ -306,7 +306,7 @@ void init_graph_double_cycle() {
     adj_matrices[grammar.nonterms_count + 0] = adj_matrix_a;
     adj_matrices[grammar.nonterms_count + 1] = adj_matrix_b;
 
-    for (size_t i = 0; i < grammar.nonterms_count; i++) {
+    for (GrB_Index i = 0; i < grammar.nonterms_count; i++) {
         GrB_Matrix_new(&adj_matrices[i], GrB_BOOL, N, N);
     }
 }
@@ -324,7 +324,7 @@ void init_graph_double_cycle() {
 void init_graph_1() {
     n_adj_matrices = grammar.nonterms_count + grammar.terms_count;
     LAGraph_Calloc((void **)&adj_matrices, n_adj_matrices, sizeof(GrB_Matrix), msg);
-    size_t N = 8;
+    GrB_Index N = 8;
 
     GrB_Matrix adj_matrix_a, adj_matrix_b;
     OK(GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, N, N));
@@ -343,7 +343,7 @@ void init_graph_1() {
     adj_matrices[grammar.nonterms_count + 0] = adj_matrix_a;
     adj_matrices[grammar.nonterms_count + 1] = adj_matrix_b;
 
-    for (size_t i = 0; i < grammar.nonterms_count; i++) {
+    for (GrB_Index i = 0; i < grammar.nonterms_count; i++) {
         GrB_Matrix_new(&adj_matrices[i], GrB_BOOL, N, N);
     }
 }
@@ -365,7 +365,7 @@ void init_graph_1() {
 void init_graph_tree() {
     n_adj_matrices = grammar.nonterms_count + grammar.terms_count;
     LAGraph_Calloc((void **)&adj_matrices, n_adj_matrices, sizeof(GrB_Matrix), msg);
-    size_t N = 7;
+    GrB_Index N = 7;
 
     GrB_Matrix adj_matrix_a, adj_matrix_b;
     OK(GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, N, N));
@@ -388,7 +388,7 @@ void init_graph_tree() {
     adj_matrices[grammar.nonterms_count + 0] = adj_matrix_a;
     adj_matrices[grammar.nonterms_count + 1] = adj_matrix_b;
 
-    for (size_t i = 0; i < grammar.nonterms_count; i++) {
+    for (GrB_Index i = 0; i < grammar.nonterms_count; i++) {
         GrB_Matrix_new(&adj_matrices[i], GrB_BOOL, N, N);
     }
 }
@@ -401,7 +401,7 @@ void init_graph_tree() {
 void init_graph_one_cycle() {
     n_adj_matrices = grammar.nonterms_count + grammar.terms_count;
     LAGraph_Calloc((void **)&adj_matrices, n_adj_matrices, sizeof(GrB_Matrix), msg);
-    size_t N = 3;
+    GrB_Index N = 3;
 
     GrB_Matrix adj_matrix_a;
     GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, N, N);
@@ -412,7 +412,7 @@ void init_graph_one_cycle() {
 
     adj_matrices[grammar.nonterms_count + 0] = adj_matrix_a;
 
-    for (size_t i = 0; i < grammar.nonterms_count; i++) {
+    for (GrB_Index i = 0; i < grammar.nonterms_count; i++) {
         GrB_Matrix_new(&adj_matrices[i], GrB_BOOL, N, N);
     }
 }
@@ -426,7 +426,7 @@ void init_graph_one_cycle() {
 void init_graph_line() {
     n_adj_matrices = grammar.nonterms_count + grammar.terms_count;
     LAGraph_Calloc((void **)&adj_matrices, n_adj_matrices, sizeof(GrB_Matrix), msg);
-    size_t N = 5;
+    GrB_Index N = 5;
 
     GrB_Matrix adj_matrix_a, adj_matrix_b;
     GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, N, N);
@@ -441,7 +441,7 @@ void init_graph_line() {
     adj_matrices[grammar.nonterms_count + 0] = adj_matrix_a;
     adj_matrices[grammar.nonterms_count + 1] = adj_matrix_b;
 
-    for (size_t i = 0; i < grammar.nonterms_count; i++) {
+    for (GrB_Index i = 0; i < grammar.nonterms_count; i++) {
         GrB_Matrix_new(&adj_matrices[i], GrB_BOOL, N, N);
     }
 }
@@ -457,7 +457,7 @@ void init_graph_2() {
     // accessed by the algorithm).
     n_adj_matrices = grammar.nonterms_count + 3;
     LAGraph_Calloc((void **)&adj_matrices, n_adj_matrices, sizeof(GrB_Matrix), msg);
-    size_t N = 3;
+    GrB_Index N = 3;
 
     GrB_Matrix adj_matrix_a, adj_matrix_b, adj_matrix_c;
     GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, N, N);
@@ -472,7 +472,7 @@ void init_graph_2() {
     adj_matrices[grammar.nonterms_count + 1] = adj_matrix_b;
     adj_matrices[grammar.nonterms_count + 2] = adj_matrix_c;
 
-    for (size_t i = 0; i < grammar.nonterms_count; i++) {
+    for (GrB_Index i = 0; i < grammar.nonterms_count; i++) {
         GrB_Matrix_new(&adj_matrices[i], GrB_BOOL, N, N);
     }
 }
@@ -485,7 +485,7 @@ void init_graph_2() {
 void init_graph_3() {
     n_adj_matrices = grammar.nonterms_count + grammar.terms_count;
     LAGraph_Calloc((void **)&adj_matrices, n_adj_matrices, sizeof(GrB_Matrix), msg);
-    size_t N = 2;
+    GrB_Index N = 2;
 
     GrB_Matrix adj_matrix_a, adj_matrix_b;
     GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, N, N);
@@ -498,7 +498,7 @@ void init_graph_3() {
     adj_matrices[grammar.nonterms_count + 0] = adj_matrix_a;
     adj_matrices[grammar.nonterms_count + 1] = adj_matrix_b;
 
-    for (size_t i = 0; i < grammar.nonterms_count; i++) {
+    for (GrB_Index i = 0; i < grammar.nonterms_count; i++) {
         GrB_Matrix_new(&adj_matrices[i], GrB_BOOL, N, N);
     }
 }
@@ -519,7 +519,7 @@ void init_graph_whirlpool() {
     n_adj_matrices = grammar.nonterms_count + grammar.terms_count;
     LAGraph_Calloc ((void **) &adj_matrices, n_adj_matrices, sizeof (GrB_Matrix), msg) ;
 
-    size_t N = 6;
+    GrB_Index N = 6;
     GrB_Matrix adj_matrix_a;
     OK(GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, N, N));
 
@@ -537,7 +537,7 @@ void init_graph_whirlpool() {
 
     adj_matrices[grammar.nonterms_count + 0] = adj_matrix_a;
 
-    for (size_t i = 0; i < grammar.nonterms_count; i++) {
+    for (GrB_Index i = 0; i < grammar.nonterms_count; i++) {
         GrB_Matrix_new(&adj_matrices[i], GrB_BOOL, N, N);
     }
 }
@@ -556,7 +556,7 @@ void init_graph_allout() {
     n_adj_matrices = grammar.nonterms_count + 2;
     LAGraph_Calloc ((void **) &adj_matrices, n_adj_matrices, sizeof (GrB_Matrix), msg) ;
 
-    size_t N = 5;
+    GrB_Index N = 5;
     GrB_Matrix adj_matrix_a, adj_matrix_b;
     OK(GrB_Matrix_new(&adj_matrix_a, GrB_BOOL, N, N));
     OK(GrB_Matrix_new(&adj_matrix_b, GrB_BOOL, N, N));
@@ -572,7 +572,7 @@ void init_graph_allout() {
     adj_matrices[grammar.nonterms_count + 0] = adj_matrix_a;
     adj_matrices[grammar.nonterms_count + 1] = adj_matrix_b;
 
-    for (size_t i = 0; i < grammar.nonterms_count; i++) {
+    for (GrB_Index i = 0; i < grammar.nonterms_count; i++) {
         GrB_Matrix_new(&adj_matrices[i], GrB_BOOL, N, N);
     }
 }
@@ -589,7 +589,7 @@ void test_CFL_reachability_cycle_allsrc(void) {
     init_grammar_aS();
     init_graph_one_cycle();
 
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         OK(run_algorithm(mask));
         check_result("(0, 0) (0, 1) (0, 2) (1, 0) (1, 1) (1, 2) (2, 0) (2, 1) (2, 2)");
     }
@@ -606,7 +606,7 @@ void test_CFL_reachability_two_cycle_allsrc(void) {
     init_grammar_aSb();
     init_graph_double_cycle();
 
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         OK(run_algorithm(mask));
         check_result("(0, 0) (0, 3) (1, 0) (1, 3) (2, 0) (2, 3)");
     }
@@ -623,7 +623,7 @@ void test_CFL_reachability_labels_more_than_nonterms_allsrc(void) {
     init_grammar_aSb();
     init_graph_2();
 
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         OK(run_algorithm(mask));
         check_result("(0, 1)");
     }
@@ -638,7 +638,7 @@ void test_CFL_reachability_complex_grammar_allsrc(void) {
     GrB_Index src[] = { 0, 1, 2, 3, 4, 5, 6, 7 };
     int32_t src_count = sizeof(src) / sizeof(GrB_Index);
     
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         init_grammar_complex();
         init_graph_1();
 
@@ -659,7 +659,7 @@ void test_CFL_reachability_tree_allsrc(void) {
     init_grammar_aSb();
     init_graph_tree();
 
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         OK(run_algorithm(mask));
         check_result("(0, 0) (0, 1) (0, 3) (0, 4) (1, 0) (1, 1) (1, 3) (1, 4) (2, 2) (2, 5) "
                     "(3, 0) (3, 1) (3, 3) (3, 4) (4, 0) (4, 1) (4, 3) (4, 4) (5, 2) (5, 5)");
@@ -677,7 +677,7 @@ void test_CFL_reachability_line_allsrc(void) {
     init_grammar_aSb();
     init_graph_line();
 
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         OK(run_algorithm(mask));
         check_result("(0, 4) (1, 3)");
     }
@@ -694,7 +694,7 @@ void test_CFL_reachability_two_nodes_cycle_allsrc(void) {
     init_grammar_aSb();
     init_graph_3();
 
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         OK(run_algorithm(mask));
         check_result("(0, 0) (1, 0)");
     }
@@ -715,7 +715,7 @@ void test_CFL_reachability_tree_msrc(void) {
     init_grammar_aSb();
     init_graph_tree();
 
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         OK(run_algorithm(mask));
         check_result("(2, 2) (2, 5) (3, 0) (3, 1) (3, 3) (3, 4)");
     }
@@ -732,7 +732,7 @@ void test_CFL_reachability_allin_1_4(void) {
     init_grammar_aS();
     init_graph_whirlpool();
 
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         OK(run_algorithm(mask));
         check_result("(1, 0) (1, 1) (1, 2) (1, 3) (1, 4) (1, 5) (4, 0) (4, 1) (4, 2) (4, 3) (4, 4) (4, 5)");
     }
@@ -753,7 +753,7 @@ void test_CFL_reachability_cycle_onesrc(void) {
     init_grammar_aS();
     init_graph_one_cycle();
 
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         OK(run_algorithm(mask));
         check_result("(0, 0) (0, 1) (0, 2)");
     }
@@ -770,7 +770,7 @@ void test_CFL_reachability_allin_0(void) {
     init_grammar_aS(); // eps rule -> 0 is reachable
     init_graph_whirlpool();
 
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         OK(run_algorithm(mask));
         check_result("(0, 0)");
     }
@@ -788,7 +788,7 @@ void test_CFL_reachability_allout_0(void) {
     init_grammar_aS(); // eps rule -> 0 is reachable
     init_graph_allout();
 
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         OK(run_algorithm(mask));
         check_result("(0, 0) (0, 1) (0, 2) (0, 3) (0, 4)");
     }
@@ -806,7 +806,7 @@ void test_CFL_reachability_allout_1(void) {
     init_grammar_aS(); // eps rule -> 1 is reachable
     init_graph_allout();
 
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         OK(run_algorithm(mask));
         check_result("(1, 1)");
     }
@@ -829,7 +829,7 @@ void test_CFL_reachability_indexed_msrc(void) {
     init_grammar_indexed();
     init_graph_indexed();
 
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         OK(run_algorithm(mask));
         check_result("(0, 2)");
     }
@@ -846,7 +846,7 @@ void test_CFL_reachability_unit_rule_msrc(void) {
     init_grammar_unit();
     init_graph_line();
 
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         OK(run_algorithm(mask));
         check_result("(0, 1) (0, 2)");
     }
@@ -867,7 +867,7 @@ void test_CFL_reachability_invalid_rules(void) {
 
     // Run every invalid-rule case under all optimization masks: the LAGRAPH_CFL_OPT_BLOCK
     // path maps symbols before validation and must stay in bounds.
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         grammar.rules[0] =
             (LAGraph_rule_EWCNF){.nonterm = 0, .prod_A = -1, .prod_B = 1, .indexed_count = 0};
         check_error(mask, GrB_INVALID_VALUE);
@@ -907,7 +907,7 @@ void test_CFL_reachability_invalid_params(void) {
     // Run under all optimization masks: with nonterms_count = 0 the rules
     // reference symbols beyond symbols_amount, which must be rejected without
     // out-of-bounds accesses in the LAGRAPH_CFL_OPT_BLOCK symbol mapping.
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         src_count = 0;
         check_error(mask, GrB_INVALID_VALUE);
         src_count = sizeof(src) / sizeof(GrB_Index);
@@ -939,7 +939,7 @@ void test_CFL_reachability_src_out_of_range(void) {
     init_grammar_aSb();
     init_graph_double_cycle();
 
-    for (size_t mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
         check_error(mask, GrB_INVALID_VALUE);
     }
 

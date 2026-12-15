@@ -50,7 +50,7 @@
 #define LG_FREE_WORK \
 { \
     if (outputs_reachability != NULL) { \
-        for (size_t i = 0; i < symbols_amount; i++) { \
+        for (GrB_Index i = 0; i < symbols_amount; i++) { \
             GrB_free(&outputs_reachability[i]); \
         } \
     } \
@@ -119,9 +119,9 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     bool* t_empty_flags = NULL;
     LAGraph_rule_EWCNF* new_rules = NULL;
     GrB_Index new_rules_count = 0;
-    size_t* eps_rules = NULL, eps_rules_count = 0;
-    size_t* term_rules = NULL, term_rules_count = 0;
-    size_t* bin_rules = NULL, bin_rules_count = 0;
+    GrB_Index* eps_rules = NULL, eps_rules_count = 0;
+    GrB_Index* term_rules = NULL, term_rules_count = 0;
+    GrB_Index* bin_rules = NULL, bin_rules_count = 0;
     GrB_Matrix identity_matrix = NULL;
     GrB_Vector v_diag = NULL;
 
@@ -174,7 +174,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     GRB_TRY(GrB_get(adj_matrices[0], &format, GrB_STORAGE_ORIENTATION_HINT));
 
     LG_TRY(LAGraph_Calloc((void**)&reachability_matrices, symbols_amount, sizeof(GrB_Matrix), msg));
-    for (size_t i = 0; i < symbols_amount; i++) {
+    for (GrB_Index i = 0; i < symbols_amount; i++) {
         reachability_matrices[i] = outputs_reachability[i] != NULL ? outputs_reachability[i] : adj_matrices[i];
         if (outputs_reachability[i] != NULL) {
             GRB_TRY(GrB_set(outputs_reachability[i], format,
@@ -191,7 +191,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
 
     GrB_Index n;
     bool found_n = false;
-    for (size_t i = 0; i < symbols_amount; i++) {
+    for (GrB_Index i = 0; i < symbols_amount; i++) {
         if (adj_matrices[i] != NULL) {
             GRB_TRY(GrB_Matrix_ncols(&n, adj_matrices[i]));
             found_n = true;
@@ -200,7 +200,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     }
     if (!found_n) { n = 0; }
 
-    for (size_t i = 0; i < symbols_amount; i++) {
+    for (GrB_Index i = 0; i < symbols_amount; i++) {
         GRB_TRY(GrB_Matrix_new(&all_paths_matrices[i], AllPaths_type, n, n));
         t_empty_flags[i] = true;
     }
@@ -212,7 +212,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     CFL_CLASSIFY_RULES(new_rules, new_rules_count, eps_rules, eps_rules_count,
                        term_rules, term_rules_count, bin_rules, bin_rules_count);
 
-    for (size_t i = 0; i < term_rules_count; i++) {
+    for (GrB_Index i = 0; i < term_rules_count; i++) {
         LAGraph_rule_EWCNF term_rule = new_rules[term_rules[i]];
         if (adj_matrices[term_rule.prod_A] == NULL) continue;
 
@@ -239,7 +239,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
         GRB_TRY(GrB_Matrix_diag(&identity_matrix, v_diag, 0));
         GRB_TRY(GrB_free(&v_diag));
 
-        for (size_t i = 0; i < eps_rules_count; i++) {
+        for (GrB_Index i = 0; i < eps_rules_count; i++) {
             LAGraph_rule_EWCNF eps_rule = new_rules[eps_rules[i]];
             GxB_eWiseUnion(
                 all_paths_matrices[eps_rule.nonterm], GrB_NULL, GrB_NULL, AllPaths_set,
@@ -250,7 +250,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
         GrB_free(&identity_matrix);
     }
 
-    for (size_t i = 0; i < symbols_amount; i++) {
+    for (GrB_Index i = 0; i < symbols_amount; i++) {
         GrB_Index temp_nvals = 0;
         GRB_TRY(GrB_Matrix_nvals(&temp_nvals, reachability_matrices[i]));
         if (temp_nvals != 0) {
@@ -265,7 +265,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     // one multiplication under the AllPaths semiring, every (i, j) pair with
     // an A-path i -> k and a B-path k -> j for all split vertices k; the
     // contributions of different rules are accumulated with AllPaths_add.
-    for (size_t i = 0; i < bin_rules_count; i++) {
+    for (GrB_Index i = 0; i < bin_rules_count; i++) {
         LAGraph_rule_EWCNF bin_rule = new_rules[bin_rules[i]];
 
         if (t_empty_flags[bin_rule.prod_A] || t_empty_flags[bin_rule.prod_B]) continue;
@@ -279,7 +279,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
         ));
     }
 
-    for (size_t i = 0; i < symbols_amount; i++) {
+    for (GrB_Index i = 0; i < symbols_amount; i++) {
         outputs[i] = all_paths_matrices[i];
         GrB_Matrix_wait(outputs[i], GrB_MATERIALIZE);
     }
@@ -298,7 +298,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced_free_outputs(GrB_Matrix* outputs, GrB_Ind
     return (GrB_NOT_IMPLEMENTED);
 #else
     if (outputs) {
-        for (size_t i = 0; i < symbols_amount; i++) {
+        for (GrB_Index i = 0; i < symbols_amount; i++) {
             if (outputs[i] == NULL)
                 continue;
             free_AllPaths_matrix(&outputs[i]);

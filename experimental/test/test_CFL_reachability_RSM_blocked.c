@@ -44,8 +44,8 @@
 char msg[LAGRAPH_MSG_LEN];
 
 static RSM *rsm = NULL;
-static size_t V = 0;
-static size_t n_graph_term = 0;
+static GrB_Index V = 0;
+static GrB_Index n_graph_term = 0;
 static GrB_Matrix *graph_term = NULL;
 static GrB_Vector result = GrB_NULL;
 
@@ -81,10 +81,10 @@ static RSM *alloc_rsm(GrB_Index state_count, GrB_Index term_count, GrB_Index non
     LAGraph_Calloc((void **)&r->start_states, nonterm_count, sizeof(GrB_Index), msg);
     LAGraph_Calloc((void **)&r->final_states, nonterm_count, sizeof(GrB_Vector), msg);
 
-    for (size_t i = 0; i < term_count; ++i)
+    for (GrB_Index i = 0; i < term_count; ++i)
         GrB_Matrix_new(&r->terminal_matrices[i], GrB_BOOL, state_count, state_count);
 
-    for (size_t i = 0; i < nonterm_count; ++i)
+    for (GrB_Index i = 0; i < nonterm_count; ++i)
     {
         GrB_Matrix_new(&r->nonterminal_matrices[i], GrB_BOOL, state_count, state_count);
         GrB_Vector_new(&r->final_states[i], GrB_BOOL, state_count);
@@ -100,20 +100,20 @@ static void free_rsm(void)
 
     if (rsm->terminal_matrices != NULL)
     {
-        for (size_t i = 0; i < rsm->terminal_count; ++i)
+        for (GrB_Index i = 0; i < rsm->terminal_count; ++i)
             GrB_free(&rsm->terminal_matrices[i]);
         LAGraph_Free((void **)&rsm->terminal_matrices, NULL);
     }
     if (rsm->nonterminal_matrices != NULL)
     {
-        for (size_t i = 0; i < rsm->nonterminal_count; ++i)
+        for (GrB_Index i = 0; i < rsm->nonterminal_count; ++i)
             GrB_free(&rsm->nonterminal_matrices[i]);
         LAGraph_Free((void **)&rsm->nonterminal_matrices, NULL);
     }
 
     if (rsm->final_states != NULL)
     {
-        for (size_t i = 0; i < rsm->nonterminal_count; ++i)
+        for (GrB_Index i = 0; i < rsm->nonterminal_count; ++i)
         {
             GrB_free(&rsm->final_states[i]);
         }
@@ -128,7 +128,7 @@ static void free_graph(void)
 {
     if (graph_term == NULL)
         return;
-    for (size_t i = 0; i < n_graph_term; ++i)
+    for (GrB_Index i = 0; i < n_graph_term; ++i)
         GrB_free(&graph_term[i]);
     LAGraph_Free((void **)&graph_term, NULL);
     n_graph_term = 0;
@@ -202,7 +202,7 @@ static void check_reachable(GrB_Index *expected, GrB_Index n_expected, const cha
 typedef struct
 {
     const int *rhs; // symbols; terminal >= 0, non-terminal < 0
-    size_t len;     // number of symbols (0 for epsilon)
+    GrB_Index len;     // number of symbols (0 for epsilon)
 } Prod;
 
 // a single graph edge
@@ -239,15 +239,15 @@ static void add_transition(int sym, GrB_Index src, GrB_Index dst)
 // Python build_rsm() function: each non-terminal gets one start state, and
 // each production gets its own chain of fresh states starting at that state.
 // prods[nt] is the list of productions of non-terminal nt.
-static void init_rsm_from_grammar(size_t num_term, size_t num_nonterm, size_t start_nt,
-                                  const Prod *const *prods, const size_t *nprods)
+static void init_rsm_from_grammar(GrB_Index num_term, GrB_Index num_nonterm, GrB_Index start_nt,
+                                  const Prod *const *prods, const GrB_Index *nprods)
 {
     // count the states: one start state plus one state per RHS symbol
     GrB_Index Q = 0;
-    for (size_t nt = 0; nt < num_nonterm; ++nt)
+    for (GrB_Index nt = 0; nt < num_nonterm; ++nt)
     {
         Q += 1;
-        for (size_t p = 0; p < nprods[nt]; ++p)
+        for (GrB_Index p = 0; p < nprods[nt]; ++p)
         {
             Q += (GrB_Index)prods[nt][p].len;
         }
@@ -258,16 +258,16 @@ static void init_rsm_from_grammar(size_t num_term, size_t num_nonterm, size_t st
         return;
 
     GrB_Index next_state = 0;
-    for (size_t nt = 0; nt < num_nonterm; ++nt)
+    for (GrB_Index nt = 0; nt < num_nonterm; ++nt)
     {
         GrB_Index start = next_state++;
         rsm->start_states[nt] = start;
 
-        for (size_t p = 0; p < nprods[nt]; ++p)
+        for (GrB_Index p = 0; p < nprods[nt]; ++p)
         {
             const Prod *prod = &prods[nt][p];
             GrB_Index cur = start;
-            for (size_t k = 0; k < prod->len; ++k)
+            for (GrB_Index k = 0; k < prod->len; ++k)
             {
                 GrB_Index nxt = next_state++;
                 add_transition(prod->rhs[k], cur, nxt);
@@ -279,41 +279,41 @@ static void init_rsm_from_grammar(size_t num_term, size_t num_nonterm, size_t st
 }
 
 // build an RSM directly from transitions and final states
-static void init_rsm_raw(size_t num_term, size_t num_nonterm, size_t start_nt, GrB_Index Q,
-                         const GrB_Index *start_states, const Trans *trans, size_t ntrans,
-                         const GrB_Index *const *finals, const size_t *nfinals)
+static void init_rsm_raw(GrB_Index num_term, GrB_Index num_nonterm, GrB_Index start_nt, GrB_Index Q,
+                         const GrB_Index *start_states, const Trans *trans, GrB_Index ntrans,
+                         const GrB_Index *const *finals, const GrB_Index *nfinals)
 {
     rsm = alloc_rsm(Q, (GrB_Index)num_term, (GrB_Index)num_nonterm, (GrB_Index)start_nt);
     if (rsm == NULL)
         return;
 
-    for (size_t nt = 0; nt < num_nonterm; ++nt)
+    for (GrB_Index nt = 0; nt < num_nonterm; ++nt)
     {
         rsm->start_states[nt] = start_states[nt];
-        for (size_t k = 0; k < nfinals[nt]; ++k)
+        for (GrB_Index k = 0; k < nfinals[nt]; ++k)
         {
             OK(GrB_Vector_setElement_BOOL(rsm->final_states[nt], true, finals[nt][k]));
         }
     }
 
-    for (size_t t = 0; t < ntrans; ++t)
+    for (GrB_Index t = 0; t < ntrans; ++t)
     {
         add_transition(trans[t].sym, trans[t].src, trans[t].dst);
     }
 }
 
 // build the per-terminal graph matrices from an edge list
-static void init_graph(GrB_Index n_vertices, size_t n_labels, const GraphEdge *edges, size_t n_edges)
+static void init_graph(GrB_Index n_vertices, GrB_Index n_labels, const GraphEdge *edges, GrB_Index n_edges)
 {
-    V = (size_t)n_vertices;
+    V = n_vertices;
     n_graph_term = n_labels;
     LAGraph_Calloc((void **)&graph_term, n_labels, sizeof(GrB_Matrix), msg);
-    for (size_t i = 0; i < n_labels; ++i)
+    for (GrB_Index i = 0; i < n_labels; ++i)
         OK(GrB_Matrix_new(&graph_term[i], GrB_BOOL, V, V));
 
-    for (size_t e = 0; e < n_edges; ++e)
+    for (GrB_Index e = 0; e < n_edges; ++e)
     {
-        TEST_CHECK(edges[e].label >= 0 && (size_t)edges[e].label < n_labels);
+        TEST_CHECK(edges[e].label >= 0 && (GrB_Index)edges[e].label < n_labels);
         OK(GrB_Matrix_setElement_BOOL(graph_term[edges[e].label], true, edges[e].src,
                                        edges[e].dst));
     }
@@ -331,7 +331,7 @@ static const Prod g_anbn_S[] = {{g_anbn_0, 3}, {g_anbn_1, 2}};
 static void init_rsm_anbn(void)
 {
     static const Prod *const prods[] = {g_anbn_S};
-    static const size_t nprods[] = {2};
+    static const GrB_Index nprods[] = {2};
     init_rsm_from_grammar(2, 1, 0, prods, nprods);
 }
 
@@ -343,7 +343,7 @@ static const Prod g_right_S[] = {{g_right_0, 2}, {g_right_1, 1}};
 static void init_rsm_right_recursive(void)
 {
     static const Prod *const prods[] = {g_right_S};
-    static const size_t nprods[] = {2};
+    static const GrB_Index nprods[] = {2};
     init_rsm_from_grammar(1, 1, 0, prods, nprods);
 }
 
@@ -354,7 +354,7 @@ static const Prod g_left_S[] = {{g_left_0, 2}, {NULL, 0}};
 static void init_rsm_left_recursive(void)
 {
     static const Prod *const prods[] = {g_left_S};
-    static const size_t nprods[] = {2};
+    static const GrB_Index nprods[] = {2};
     init_rsm_from_grammar(1, 1, 0, prods, nprods);
 }
 
@@ -365,7 +365,7 @@ static const Prod g_dyck_S[] = {{g_dyck_0, 3}, {NULL, 0}};
 static void init_rsm_dyck(void)
 {
     static const Prod *const prods[] = {g_dyck_S};
-    static const size_t nprods[] = {2};
+    static const GrB_Index nprods[] = {2};
     init_rsm_from_grammar(2, 1, 0, prods, nprods);
 }
 
@@ -379,7 +379,7 @@ static const Prod g_mutual_A[] = {{g_mutual_A_0, 2}, {g_mutual_A_1, 1}};
 static void init_rsm_mutual_recursion(void)
 {
     static const Prod *const prods[] = {g_mutual_S, g_mutual_A};
-    static const size_t nprods[] = {1, 2};
+    static const GrB_Index nprods[] = {1, 2};
     init_rsm_from_grammar(2, 2, 0, prods, nprods);
 }
 
@@ -389,7 +389,7 @@ static const Prod g_eps_S[] = {{NULL, 0}};
 static void init_rsm_epsilon(void)
 {
     static const Prod *const prods[] = {g_eps_S};
-    static const size_t nprods[] = {1};
+    static const GrB_Index nprods[] = {1};
     init_rsm_from_grammar(1, 1, 0, prods, nprods);
 }
 
@@ -400,7 +400,7 @@ static const Prod g_even_S[] = {{g_even_0, 3}, {NULL, 0}};
 static void init_rsm_even_palindrome(void)
 {
     static const Prod *const prods[] = {g_even_S};
-    static const size_t nprods[] = {2};
+    static const GrB_Index nprods[] = {2};
     init_rsm_from_grammar(1, 1, 0, prods, nprods);
 }
 
@@ -412,7 +412,7 @@ static const Prod g_ambig_S[] = {{g_ambig_0, 2}, {g_ambig_1, 1}, {NULL, 0}};
 static void init_rsm_ambiguous(void)
 {
     static const Prod *const prods[] = {g_ambig_S};
-    static const size_t nprods[] = {3};
+    static const GrB_Index nprods[] = {3};
     init_rsm_from_grammar(1, 1, 0, prods, nprods);
 }
 
@@ -427,7 +427,7 @@ static const Prod g_three_B[] = {{g_three_B_0, 1}};
 static void init_rsm_three_nonterminals(void)
 {
     static const Prod *const prods[] = {g_three_S, g_three_A, g_three_B};
-    static const size_t nprods[] = {1, 1, 1};
+    static const GrB_Index nprods[] = {1, 1, 1};
     init_rsm_from_grammar(2, 3, 0, prods, nprods);
 }
 
@@ -441,7 +441,7 @@ static const Prod g_cnf_M[] = {{g_cnf_M_0, 2}};
 static void init_rsm_cnf(void)
 {
     static const Prod *const prods[] = {g_cnf_S, g_cnf_M};
-    static const size_t nprods[] = {2, 1};
+    static const GrB_Index nprods[] = {2, 1};
     init_rsm_from_grammar(2, 2, 0, prods, nprods);
 }
 
@@ -456,7 +456,7 @@ static const Prod g_abcd_S[] = {
 static void init_rsm_abcd(void)
 {
     static const Prod *const prods[] = {g_abcd_S};
-    static const size_t nprods[] = {4};
+    static const GrB_Index nprods[] = {4};
     init_rsm_from_grammar(4, 1, 0, prods, nprods);
 }
 
@@ -468,7 +468,7 @@ static const Prod g_concat_S[] = {
 static void init_rsm_abcd_concat(void)
 {
     static const Prod *const prods[] = {g_concat_S};
-    static const size_t nprods[] = {5};
+    static const GrB_Index nprods[] = {5};
     init_rsm_from_grammar(4, 1, 0, prods, nprods);
 }
 
@@ -484,7 +484,7 @@ static void init_rsm_raw_anbn(void)
     static const GrB_Index starts[] = {0};
     static const GrB_Index finals_0[] = {0};
     static const GrB_Index *const finals[] = {finals_0};
-    static const size_t nfinals[] = {1};
+    static const GrB_Index nfinals[] = {1};
     init_rsm_raw(2, 1, 0, 3, starts, g_raw_anbn_trans,
                  sizeof(g_raw_anbn_trans) / sizeof(g_raw_anbn_trans[0]), finals, nfinals);
 }
@@ -505,7 +505,7 @@ static void init_rsm_raw_abcd(void)
     static const GrB_Index starts[] = {0};
     static const GrB_Index finals_0[] = {0};
     static const GrB_Index *const finals[] = {finals_0};
-    static const size_t nfinals[] = {1};
+    static const GrB_Index nfinals[] = {1};
     init_rsm_raw(4, 1, 0, 5, starts, g_raw_abcd_trans,
                  sizeof(g_raw_abcd_trans) / sizeof(g_raw_abcd_trans[0]), finals, nfinals);
 }

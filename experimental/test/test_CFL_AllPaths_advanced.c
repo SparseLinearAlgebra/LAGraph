@@ -118,7 +118,7 @@ static void check_allpaths_equal(const char *name, GrB_Matrix A, GrB_Matrix B)
         }
         else
         {
-            for (size_t k = 0; k < va[i].n; k++)
+            for (GrB_Index k = 0; k < va[i].n; k++)
             {
                 TEST_CHECK(va[i].data.middle[k] == vb[i].data.middle[k]);
             }
@@ -141,7 +141,7 @@ static void check_allpaths_equal(const char *name, GrB_Matrix A, GrB_Matrix B)
 //------------------------------------------------------------------------------
 static void check_udt_positions(const char *name, GrB_Matrix M,
                                 const GrB_Index *rows, const GrB_Index *cols,
-                                size_t n_expected)
+                                GrB_Index n_expected)
 {
     GrB_Index nvals = 0;
     OK(GrB_Matrix_nvals(&nvals, M));
@@ -219,7 +219,7 @@ void test_CFL_AllPaths_advanced_hand_computed(void)
 #if LAGRAPH_SUITESPARSE
     setup();
     const LG_CFL_grammar_ewcnf *grammar = &LG_CFL_data_grammar_aSb_ewcnf;
-    const size_t symbols_amount = grammar->symbols_amount;
+    const GrB_Index symbols_amount = grammar->symbols_amount;
 
     // Nonterminals-first layout: the nonterminal slots [0, 4) stay empty,
     // terminal a -> slot 4, terminal b -> slot 5.
@@ -266,7 +266,7 @@ void test_CFL_AllPaths_advanced_hand_computed(void)
                      "INDEX_MAX): %s", msg);
         }
         // C and the terminal slots are empty.
-        for (size_t s = 0; s < symbols_amount; s++)
+        for (GrB_Index s = 0; s < symbols_amount; s++)
         {
             if (s == 0 || s == 1 || s == 2)
             {
@@ -303,14 +303,14 @@ void test_CFL_AllPaths_advanced_differential(void)
     setup();
     const LG_CFL_grammar_wcnf *wcnf = &LG_CFL_data_grammar_aSb;
     const LG_CFL_grammar_ewcnf *ewcnf = &LG_CFL_data_grammar_aSb_ewcnf;
-    const size_t symbols_amount = ewcnf->symbols_amount;
+    const GrB_Index symbols_amount = ewcnf->symbols_amount;
     const LG_CFL_graph *graphs[] = {
         &LG_CFL_data_graph_double_cycle,
         &LG_CFL_data_graph_tree,
         &LG_CFL_data_graph_line,
     };
 
-    for (size_t g = 0; g < sizeof(graphs) / sizeof(graphs[0]); g++)
+    for (GrB_Index g = 0; g < sizeof(graphs) / sizeof(graphs[0]); g++)
     {
         // Reference: WCNF-based AllPaths (mode 0).
         GrB_Matrix *adj_ref = NULL;
@@ -325,7 +325,7 @@ void test_CFL_AllPaths_advanced_differential(void)
                                                  wcnf->rules,
                                                  wcnf->rules_count, 0, msg);
         TEST_CHECK(ref_info == GrB_SUCCESS);
-        TEST_MSG("graph %zu: AllPaths: %s", g, msg);
+        TEST_MSG("graph %" PRIu64 ": AllPaths: %s", g, msg);
 
         // Optimized: EWCNF-based AllPaths_adv (mask 0). The aSb EWCNF
         // grammar is nonterminals-first, so the terminal slots start at
@@ -337,14 +337,14 @@ void test_CFL_AllPaths_advanced_differential(void)
         GrB_Matrix *adv = NULL;
         GrB_Info adv_info = run_allpaths_adv(ewcnf, adj, 0, &adv, &adv_type);
         TEST_CHECK(adv_info == GrB_SUCCESS);
-        TEST_MSG("graph %zu: AllPaths_adv: %s", g, msg);
+        TEST_MSG("graph %" PRIu64 ": AllPaths_adv: %s", g, msg);
 
         if (ref_info == GrB_SUCCESS && adv_info == GrB_SUCCESS)
         {
             for (int64_t nt = 0; nt < wcnf->nonterms_count; nt++)
             {
                 char name[32];
-                snprintf(name, sizeof(name), "graph %zu nt %" PRId64, g, nt);
+                snprintf(name, sizeof(name), "graph %" PRIu64 " nt %" PRId64, g, nt);
                 check_allpaths_equal(name, ref[nt], adv[nt]);
             }
         }
@@ -374,7 +374,7 @@ void test_CFL_AllPaths_advanced_mask_invariance(void)
 #if LAGRAPH_SUITESPARSE
     setup();
     const LG_CFL_grammar_ewcnf *grammar = &LG_CFL_data_grammar_aSb_ewcnf;
-    const size_t symbols_amount = grammar->symbols_amount;
+    const GrB_Index symbols_amount = grammar->symbols_amount;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_tree;
 
     // Nonterminals-first layout: the terminal slots start at nonterms_count.
@@ -402,7 +402,7 @@ void test_CFL_AllPaths_advanced_mask_invariance(void)
             TEST_MSG("mask_invariance: mask %d failed: %s", (int)mask, msg);
             if (info == GrB_SUCCESS)
             {
-                for (size_t s = 0; s < symbols_amount; s++)
+                for (GrB_Index s = 0; s < symbols_amount; s++)
                 {
                     char name[48];
                     snprintf(name, sizeof(name), "mask %d symbol %" PRIu64,
@@ -439,7 +439,7 @@ void test_CFL_AllPaths_advanced_multi_witness(void)
 #if LAGRAPH_SUITESPARSE
     setup();
     const LG_CFL_grammar_ewcnf *grammar = &LG_CFL_data_grammar_abcd_ewcnf;
-    const size_t symbols_amount = grammar->symbols_amount;
+    const GrB_Index symbols_amount = grammar->symbols_amount;
 
     // Nonterminals-first layout: the terminal slots start at nonterms_count.
     GrB_Matrix *adj_matrices = NULL;
@@ -486,7 +486,7 @@ void test_CFL_AllPaths_advanced_eps(void)
     setup();
     const LG_CFL_grammar_wcnf *wcnf = &LG_CFL_data_grammar_aS;
     const LG_CFL_grammar_ewcnf *ewcnf = &LG_CFL_data_grammar_aS_ewcnf;
-    const size_t symbols_amount = ewcnf->symbols_amount;
+    const GrB_Index symbols_amount = ewcnf->symbols_amount;
     const LG_CFL_graph *graph = &LG_CFL_data_graph_one_cycle;
 
     // Reference: WCNF-based AllPaths (mode 0).
@@ -551,7 +551,7 @@ void test_CFL_AllPaths_advanced_indexed(void)
 #if LAGRAPH_SUITESPARSE
     setup();
     const LG_CFL_grammar_ewcnf *grammar = &LG_CFL_data_grammar_indexed_ewcnf;
-    const size_t symbols_amount = grammar->symbols_amount;
+    const GrB_Index symbols_amount = grammar->symbols_amount;
 
     // Joint layout: nonterminals S=0, A_1=1, A_2=2 first, then the terminal
     // slots a_3=3, a_4=4, b_5=5, b_6=6 (graph labels 0..3).
@@ -577,7 +577,7 @@ void test_CFL_AllPaths_advanced_indexed(void)
         TEST_CHECK(LG_CFL_check_allpaths_expected(outputs[2],
                                                   "(0, 3):[INDEX_MAX]", msg));
         TEST_MSG("indexed: A_2: %s", msg);
-        for (size_t s = 3; s < symbols_amount; s++)
+        for (GrB_Index s = 3; s < symbols_amount; s++)
         {
             GrB_Index nnz = 0;
             OK(GrB_Matrix_nvals(&nnz, outputs[s]));
@@ -620,7 +620,7 @@ void test_CFL_AllPaths_advanced_two_terminal_rules(void)
     setup();
     const LG_CFL_grammar_ewcnf *grammar =
         &LG_CFL_data_grammar_allpaths_adv_two_term_rules_ewcnf;
-    const size_t symbols_amount = grammar->symbols_amount;
+    const GrB_Index symbols_amount = grammar->symbols_amount;
 
     // Joint layout: terminals a=0, b=1 at their own symbol indices, the
     // nonterminal slot A=2 stays empty.

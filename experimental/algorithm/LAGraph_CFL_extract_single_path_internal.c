@@ -99,7 +99,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
             // A height-1 path from a vertex to itself may come from an eps rule
             // or from a terminal rule on a self-loop; check the eps rules first.
             if (start == end) {
-                for (size_t i = 0; i < eps_rules_count; i++) {
+                for (GrB_Index i = 0; i < eps_rules_count; i++) {
                     LAGraph_rule_WCNF eps_rule = rules[eps_rules[i]];
                     if ((GrB_Index) eps_rule.nonterm == nonterm) {
                         LG_FREE_WORK;
@@ -112,7 +112,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
                 bool edge_exist;
                 if (GrB_Matrix_extractElement_BOOL(&edge_exist, adj_matrices[i], start,
                                                    end) == GrB_SUCCESS) {
-                    for (size_t j = 0; j < term_rules_count; j++) {
+                    for (GrB_Index j = 0; j < term_rules_count; j++) {
                         LAGraph_rule_WCNF term_rule = rules[term_rules[j]];
                         if ((GrB_Index) term_rule.nonterm == nonterm &&
                             (GrB_Index) term_rule.prod_A == i) {
@@ -137,7 +137,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
         }
         // Rules of the form Nonterm -> Nonterm * Nonterm are traversed recursively and
         // merged
-        for (size_t i = 0; i < bin_rules_count; i++) {
+        for (GrB_Index i = 0; i < bin_rules_count; i++) {
             LAGraph_rule_WCNF bin_rule = rules[bin_rules[i]];
             if ((GrB_Index) bin_rule.nonterm != nonterm) {
                 continue;

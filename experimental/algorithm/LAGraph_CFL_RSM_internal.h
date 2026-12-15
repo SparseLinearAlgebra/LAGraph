@@ -40,7 +40,7 @@ static GrB_Info cfl_rsm_extract_reachable(GrB_Vector *reachable, GrB_Matrix summ
     TRY_INNER(GrB_Matrix_nrows(&V, summary));
     TRY_INNER(GrB_Vector_new(&mask, GrB_BOOL, V));
     TRY_INNER(LAGraph_Malloc((void **)&vals, num_sources, sizeof(bool), msg));
-    for (size_t i = 0; i < num_sources; ++i)
+    for (GrB_Index i = 0; i < num_sources; ++i)
         vals[i] = true;
     TRY_INNER(GrB_Vector_build_BOOL(mask, sources, vals, num_sources, GrB_LOR));
     TRY_INNER(GrB_mxv(*reachable, NULL, NULL, GrB_LOR_LAND_SEMIRING_BOOL, summary, mask,

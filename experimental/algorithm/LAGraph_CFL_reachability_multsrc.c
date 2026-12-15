@@ -44,7 +44,7 @@
     {                                                                                    \
         if (reach_matrices != NULL)                                                                   \
         {                                                                                \
-            for (size_t i = 0; i < (size_t)nonterms_count; i++) {                        \
+            for (GrB_Index i = 0; i < (GrB_Index)nonterms_count; i++) {                        \
                 if (reach_matrices != NULL) GrB_free(&reach_matrices[i]);                                          \
                 if (src_reach_matrices != NULL) GrB_free(&src_reach_matrices[i]);                                    \
             }                                                                            \
@@ -222,7 +222,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     bool changed = true;
     while (changed) {
         changed = false;
-        for (size_t i = 0; i < bin_rules_count; i++) {
+        for (GrB_Index i = 0; i < bin_rules_count; i++) {
             LAGraph_rule_WCNF bin_rule = rules[bin_rules[i]];
 
             GRB_TRY(GrB_mxm(M, GrB_NULL, GrB_NULL, GxB_ANY_PAIR_BOOL,

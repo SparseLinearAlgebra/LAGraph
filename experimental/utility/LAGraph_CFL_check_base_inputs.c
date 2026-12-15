@@ -156,29 +156,29 @@ LAGraph_CFL_check_grammar_input_ewcnf(GrB_Index symbols_amount, // Total number 
                   "The number of rules must be greater than zero.");
     LG_ASSERT_MSG(rules != NULL, GrB_NULL_POINTER, "The rules array cannot be null.");
 
-    for (size_t i = 0; i < rules_count; i++) {
+    for (GrB_Index i = 0; i < rules_count; i++) {
         LAGraph_rule_EWCNF rule = rules[i];
         LG_ASSERT_MSGF(rule.prod_A != -1 || rule.prod_B == -1, GrB_INVALID_VALUE,
-                       "Rule with index %zu has an invalid [Variable -> _ B] form.", i);
+                       "Rule with index %" PRIu64 " has an invalid [Variable -> _ B] form.", i);
 
         int32_t prods[3] = {rule.nonterm, rule.prod_A, rule.prod_B};
         int bitmasks[3] = {LAGraph_EWNCF_INDEX_NONTERM, LAGraph_EWNCF_INDEX_PROD_A,
                            LAGraph_EWNCF_INDEX_PROD_B};
 
-        for (size_t j = 0; j < 3; j++) {
+        for (GrB_Index j = 0; j < 3; j++) {
             if (j != 0 && prods[j] == -1) {
                 continue;
             }
 
-            LG_ASSERT_MSGF(prods[j] >= 0 && (size_t)prods[j] < symbols_amount,
+            LG_ASSERT_MSGF(prods[j] >= 0 && (GrB_Index)prods[j] < symbols_amount,
                            GrB_INVALID_VALUE,
-                           "Rule with index %zu has an invalid symbol index %d.",
+                           "Rule with index %" PRIu64 " has an invalid symbol index %d.",
                            i, prods[j]);
 
             if (rule.indexed & bitmasks[j]) {
-                LG_ASSERT_MSGF(rule.indexed_count <= symbols_amount - (size_t)prods[j],
+                LG_ASSERT_MSGF(rule.indexed_count <= symbols_amount - (GrB_Index)prods[j],
                                GrB_INVALID_VALUE,
-                               "Rule with index %zu has an indexed group outside the "
+                               "Rule with index %" PRIu64 " has an indexed group outside the "
                                "symbol range.", i);
             }
         }
@@ -357,7 +357,7 @@ GrB_Info LAGraph_CFL_check_rsm_sources(
     LG_ASSERT(num_sources <= V, GrB_INVALID_VALUE);
     LG_ASSERT_MSG(product_fits(V, V) && product_fits(Q, V), GrB_INVALID_VALUE,
                   "flattened matrix dimension exceeds the GraphBLAS limit");
-    for (size_t i = 0; i < num_sources; ++i)
+    for (GrB_Index i = 0; i < num_sources; ++i)
         LG_ASSERT_MSG(sources[i] < V, GrB_INVALID_INDEX, "source vertex out of range");
     return GrB_SUCCESS;
 }
