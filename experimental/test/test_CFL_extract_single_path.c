@@ -154,7 +154,7 @@ void test_CFL_extract_single_path_two_cycle_fixed(void)
         {
             GrB_Index idx = st * 4 + en;
 
-            GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices,
+            GrB_Info info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices,
                                                             outputs, grammar->terms_count,
                                                             grammar->nonterms_count,
                                                             grammar->rules,
@@ -212,7 +212,7 @@ void test_CFL_extract_single_path_cycle_fixed(void)
         {
             GrB_Index idx = st * 3 + en;
 
-            GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices,
+            GrB_Info info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices,
                                                             outputs, grammar->terms_count,
                                                             grammar->nonterms_count,
                                                             grammar->rules,
@@ -273,7 +273,7 @@ void test_CFL_extract_single_path_labels_more_than_nonterms_fixed(void)
         {
             GrB_Index idx = st * 3 + en;
 
-            GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices,
+            GrB_Info info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices,
                                                             outputs, grammar->terms_count,
                                                             grammar->nonterms_count,
                                                             grammar->rules,
@@ -346,7 +346,7 @@ void test_CFL_extract_single_path_complex_grammar_fixed(void)
         {
             GrB_Index idx = st * 8 + en;
 
-            GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices,
+            GrB_Info info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices,
                                                             outputs, grammar->terms_count,
                                                             grammar->nonterms_count,
                                                             grammar->rules,
@@ -402,7 +402,7 @@ void test_CFL_extract_single_path_inappropriate_grammar(void)
                                msg));
 
     GrB_Index st = 0, en = 0;
-    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices, outputs,
                                                     other_grammar->terms_count,
                                                     other_grammar->nonterms_count,
                                                     other_grammar->rules,
@@ -443,7 +443,7 @@ void test_CFL_extract_single_path_inappropriate_graph(void)
     GrB_Index st = 0, en = 0;
     GrB_Matrix *other_adj_matrices = NULL;
     OK(LG_CFL_build_adj_matrices (other_graph, &other_adj_matrices, msg));
-    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, other_adj_matrices,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, other_adj_matrices,
                                                     outputs, grammar->terms_count,
                                                     grammar->nonterms_count, grammar->rules,
                                                     grammar->rules_count, msg);
@@ -486,7 +486,7 @@ void test_CFL_extract_single_path_tree_all(void)
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
-    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, NULL, NULL, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, GrB_INVALID_INDEX, GrB_INVALID_INDEX, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
@@ -535,7 +535,7 @@ void test_CFL_extract_single_path_line_all(void)
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
-    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, NULL, NULL, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, GrB_INVALID_INDEX, GrB_INVALID_INDEX, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
@@ -584,9 +584,9 @@ void test_CFL_extract_single_path_two_nodes_cycle_all_starts(void)
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
-    // End is fixed at vertex 0 and start = NULL
+    // End is fixed at vertex 0 and start = GrB_INVALID_INDEX
     GrB_Index ed = 0;
-    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, NULL, &ed, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, GrB_INVALID_INDEX, ed, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
@@ -635,7 +635,7 @@ void test_CFL_extract_single_path_with_empty_adj_matrix_all(void)
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
-    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, NULL, NULL, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, GrB_INVALID_INDEX, GrB_INVALID_INDEX, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
@@ -696,7 +696,7 @@ void test_CFL_extract_single_path_invalid_rules(void)
 
     // Rule [Variable -> _ B]
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = -1, .prod_B = 1, .index = 0};
-    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -706,7 +706,7 @@ void test_CFL_extract_single_path_invalid_rules(void)
 
     // Rule [_ -> A B]
     rules[0] = (LAGraph_rule_WCNF){.nonterm = -1, .prod_A = 1, .prod_B = 2, .index = 0};
-    info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
+    info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices, outputs,
                                            grammar->terms_count, grammar->nonterms_count, rules,
                                            grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -716,7 +716,7 @@ void test_CFL_extract_single_path_invalid_rules(void)
 
     // Rule [C -> A B], where C >= nonterms_count
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 10, .prod_A = 1, .prod_B = 2, .index = 0};
-    info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
+    info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices, outputs,
                                            grammar->terms_count, grammar->nonterms_count, rules,
                                            grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -726,7 +726,7 @@ void test_CFL_extract_single_path_invalid_rules(void)
 
     // Rule [S -> A B], where A >= nonterms_count
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = 10, .prod_B = 2, .index = 0};
-    info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
+    info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices, outputs,
                                            grammar->terms_count, grammar->nonterms_count, rules,
                                            grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -736,7 +736,7 @@ void test_CFL_extract_single_path_invalid_rules(void)
 
     // Rule [C -> t], where t >= terms_count
     rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = 10, .prod_B = -1, .index = 0};
-    info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
+    info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices, outputs,
                                            grammar->terms_count, grammar->nonterms_count, rules,
                                            grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -777,7 +777,7 @@ void test_CFL_extract_single_path_null_pointers(void)
 
         GrB_free (&adj_matrices[0]);
         GrB_free (&adj_matrices[1]);
-        info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
+        info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices, outputs,
                                                grammar->terms_count, grammar->nonterms_count,
                                                grammar->rules, grammar->rules_count, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
@@ -796,7 +796,7 @@ void test_CFL_extract_single_path_null_pointers(void)
         OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
         PathArray paths = {0};
 
-        info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, NULL, outputs,
+        info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, NULL, outputs,
                                                grammar->terms_count, grammar->nonterms_count,
                                                grammar->rules, grammar->rules_count, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
@@ -813,7 +813,7 @@ void test_CFL_extract_single_path_null_pointers(void)
         OK(LG_CFL_build_adj_matrices (graph, &adj_matrices, msg));
         PathArray paths = {0};
 
-        info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, NULL,
+        info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices, NULL,
                                                grammar->terms_count, grammar->nonterms_count,
                                                grammar->rules, grammar->rules_count, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
@@ -832,7 +832,7 @@ void test_CFL_extract_single_path_null_pointers(void)
         OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
         PathArray paths = {0};
 
-        info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
+        info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices, outputs,
                                                grammar->terms_count, grammar->nonterms_count,
                                                NULL, grammar->rules_count, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
@@ -875,7 +875,7 @@ void test_CFL_extract_single_path_null_path_index(void)
     GrB_free (&outputs[0]);
     outputs[0] = NULL;
 
-    info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
+    info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices, outputs,
                                            grammar->terms_count, grammar->nonterms_count,
                                            grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_NULL_POINTER);
@@ -912,7 +912,7 @@ void test_CFL_extract_single_path_vertex_out_the_graph(void)
 
     GrB_Index st = 4; // Vertex outside the graph
     GrB_Index en = 2;
-    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_INDEX);
@@ -951,7 +951,7 @@ void test_CFL_extract_single_path_end_vertex_out_the_graph(void)
 
     GrB_Index st = 2;
     GrB_Index en = 4; // Vertex outside the graph
-    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 0, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, st, en, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_INDEX);
@@ -991,7 +991,7 @@ void test_CFL_extract_single_path_negative_nonterm(void)
                                msg));
 
     GrB_Index st = 0, en = 1;
-    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, -1, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, st, en, -1, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
@@ -1029,8 +1029,8 @@ void test_CFL_extract_single_path_empty_graph(void)
                                grammar->nonterms_count, grammar->rules, grammar->rules_count,
                                msg));
 
-    // start = end = NULL: all pairs of the (empty) vertex set.
-    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, NULL, NULL, 0, adj_matrices, outputs,
+    // start = end = GrB_INVALID_INDEX: all pairs of the (empty) vertex set.
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, GrB_INVALID_INDEX, GrB_INVALID_INDEX, 0, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_SUCCESS);
@@ -1075,7 +1075,7 @@ void test_CFL_extract_single_path_inconsistent_path_index(void)
     OK(GrB_Matrix_setElement (outputs[1], (void *)&fake, 0, 2));
 
     GrB_Index st = 0, en = 2;
-    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, &st, &en, 1, adj_matrices, outputs,
+    GrB_Info info = LAGraph_CFL_extract_single_path (&paths, st, en, 1, adj_matrices, outputs,
                                                     grammar->terms_count, grammar->nonterms_count,
                                                     grammar->rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);

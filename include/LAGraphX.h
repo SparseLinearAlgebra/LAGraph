@@ -1391,9 +1391,12 @@ GrB_Info LAGraph_CFL_single_path(
 // this function extracts a single path corresponding to a string with the minimum derivation tree height.
 //
 // The vertex parameters are optional:
-//   - Passing NULL for start extracts paths from all possible start vertices
-//   - Passing NULL for end extracts paths to all possible end vertices
-//   - Passing NULL for both extracts one path for every pair of vertices in the graph
+//   - Passing GrB_INVALID_INDEX for start extracts paths from all possible
+//     start vertices
+//   - Passing GrB_INVALID_INDEX for end extracts paths to all possible end
+//     vertices
+//   - Passing GrB_INVALID_INDEX for both extracts one path for every pair of
+//     vertices in the graph
 // In all cases, results are returned as a PathArray containing one Path per pair.
 //
 // Terminals and non-terminals are enumerated by integers starting from zero.
@@ -1428,7 +1431,7 @@ GrB_Info LAGraph_CFL_single_path(
 //    not included in the returned PathArray. The function returns GrB_SUCCESS;
 //    when no pair has a path, the PathArray is empty (count = 0).
 //
-// 4. Multiple paths (start = NULL, end = 3):
+// 4. Multiple paths (start = GrB_INVALID_INDEX, end = 3):
 //    Returns PathArray containing all paths to vertex 3:
 //    - (0, 3): 0 -a-> 1 -a-> 5 -b-> 2 -b-> 3 (word "aabb")
 //    - (1, 3): 1 -a-> 2 -b-> 3 (word "ab")
@@ -1438,17 +1441,21 @@ LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_extract_single_path(
     // Output
     PathArray *output, // Array of extracted paths.
-                       // When both start and end are fixed (non-NULL), the array contains at most one path.
-                       // When start or end is NULL (or both), the array may contain multiple paths — one for each valid pair.
+                       // When both start and end are fixed (not GrB_INVALID_INDEX),
+                       // the array contains at most one path.
+                       // When start or end is GrB_INVALID_INDEX (or both), the array
+                       // may contain multiple paths — one for each valid pair.
     // Input
-    GrB_Index *start,                      // Source vertex of a graph path, in the range [0, n),
+    GrB_Index start,                       // Source vertex of a graph path, in the range [0, n),
                                            // where n is the number of vertices of the graph
                                            // (GrB_INVALID_INDEX is returned otherwise).
-                                           // Pass NULL to get paths from all vertices of the graph.
-    GrB_Index *end,                        // Destination vertex of a graph path, in the range [0, n),
+                                           // Pass GrB_INVALID_INDEX to get paths from all
+                                           // vertices of the graph.
+    GrB_Index end,                         // Destination vertex of a graph path, in the range [0, n),
                                            // where n is the number of vertices of the graph
                                            // (GrB_INVALID_INDEX is returned otherwise).
-                                           // Pass NULL to get paths to all vertices of the graph.
+                                           // Pass GrB_INVALID_INDEX to get paths to all
+                                           // vertices of the graph.
     GrB_Index nonterm,                       // Non-terminal symbol to derive paths for.
     const GrB_Matrix *adj_matrices,        // Array of adjacency matrices representing the graph.
                                            // The length of this array is equal to the count of

@@ -336,7 +336,7 @@ static void run_random_trial(int trial)
             }
             GrB_Index start = i, end = j;
             PathArray paths = {NULL, 0, 0};
-            info = LAGraph_CFL_extract_single_path (&paths, &start, &end, 0,
+            info = LAGraph_CFL_extract_single_path (&paths, start, end, 0,
                                                    adj_matrices, outputs, terms,
                                                    nonterms, rules, rules_count,
                                                    msg);

@@ -39,19 +39,22 @@
 GrB_Info LAGraph_CFL_extract_single_path(
     // Output
     PathArray *output, // Array of extracted paths.
-                       // When both start and end are fixed (non-NULL),
-                       // the array contains at most one path.
-                       // When start or end is NULL (or both), the array may contain
-                       // multiple paths — one for each valid pair.
+                       // When both start and end are fixed (not
+                       // GrB_INVALID_INDEX), the array contains at most one path.
+                       // When start or end is GrB_INVALID_INDEX (or both), the
+                       // array may contain multiple paths — one for each valid
+                       // pair.
     // Input
-    GrB_Index *start, // Source vertex of a graph path, in the range [0, n),
-                      // where n is the number of vertices of the graph
-                      // (GrB_INVALID_INDEX is returned otherwise).
-                      // Pass NULL to get paths from all vertices of the graph.
-    GrB_Index *end,   // Destination vertex of a graph path, in the range [0, n),
-                      // where n is the number of vertices of the graph
-                      // (GrB_INVALID_INDEX is returned otherwise).
-                      // Pass NULL to get paths to all vertices of the graph.
+    GrB_Index start,   // Source vertex of a graph path, in the range [0, n),
+                       // where n is the number of vertices of the graph
+                       // (GrB_INVALID_INDEX is returned otherwise).
+                       // Pass GrB_INVALID_INDEX to get paths from all vertices
+                       // of the graph.
+    GrB_Index end,     // Destination vertex of a graph path, in the range [0, n),
+                       // where n is the number of vertices of the graph
+                       // (GrB_INVALID_INDEX is returned otherwise).
+                       // Pass GrB_INVALID_INDEX to get paths to all vertices of
+                       // the graph.
     GrB_Index nonterm,  // Non-terminal symbol to derive paths for.
     const GrB_Matrix *adj_matrices, // Array of adjacency matrices representing the graph.
                                     // The length of this array is equal to the count of
@@ -129,15 +132,15 @@ GrB_Info LAGraph_CFL_extract_single_path(
     // otherwise only fail inside the helper via extractElement - without a
     // message - or, if path_index_matrices is larger than the graph, go
     // unnoticed.)
-    if (start != NULL) {
-        LG_ASSERT_MSGF (*start < n, GrB_INVALID_INDEX,
+    if (start != (GrB_Index) GrB_INVALID_INDEX) {
+        LG_ASSERT_MSGF (start < n, GrB_INVALID_INDEX,
                        "The start vertex %" PRIu64 " is out of range [0, %" PRIu64 ").",
-                       *start, n);
+                       start, n);
     }
-    if (end != NULL) {
-        LG_ASSERT_MSGF (*end < n, GrB_INVALID_INDEX,
+    if (end != (GrB_Index) GrB_INVALID_INDEX) {
+        LG_ASSERT_MSGF (end < n, GrB_INVALID_INDEX,
                        "The end vertex %" PRIu64 " is out of range [0, %" PRIu64 ").",
-                       *end, n);
+                       end, n);
     }
 
     // Classify the rules once for the whole extraction: the recursive helper
@@ -148,10 +151,10 @@ GrB_Info LAGraph_CFL_extract_single_path(
     LAGraph_CFL_classify_rules (eps_rules, &eps_rules_count, term_rules, &term_rules_count,
                                bin_rules, &bin_rules_count, rules, rules_count);
 
-    GrB_Index start_begin = (start == NULL) ? 0 : *start;
-    GrB_Index start_end = (start == NULL) ? n - 1 : *start;
-    GrB_Index end_begin = (end == NULL) ? 0 : *end;
-    GrB_Index end_end = (end == NULL) ? n - 1 : *end;
+    GrB_Index start_begin = (start == (GrB_Index) GrB_INVALID_INDEX) ? 0 : start;
+    GrB_Index start_end = (start == (GrB_Index) GrB_INVALID_INDEX) ? n - 1 : start;
+    GrB_Index end_begin = (end == (GrB_Index) GrB_INVALID_INDEX) ? 0 : end;
+    GrB_Index end_end = (end == (GrB_Index) GrB_INVALID_INDEX) ? n - 1 : end;
 
     LG_TRY (LAGraph_Calloc ((void **)&output->paths, output->capacity, sizeof (Path), msg));
 
