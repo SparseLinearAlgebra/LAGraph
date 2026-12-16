@@ -42,7 +42,7 @@ void teardown(void) { LAGraph_Finalize(msg); }
 // The two Kronecker variants share one signature; index 0 is the multi-source
 // BFS variant, index 1 the incremental-closure variant.
 static GrB_Info (*kron_variants[2])(GrB_Matrix *, GrB_Matrix *, const GrB_Matrix *,
-                                    GrB_Index, const RSM *, char *) = {
+                                    const RSM *, char *) = {
     LAGraph_CFL_AllPaths_Kronecker,
     LAGraph_CFL_AllPaths_Kronecker_incr,
 };
@@ -72,7 +72,7 @@ void test_CFL_Kron_ground_truth(void)
         GrB_Matrix M_intersect = NULL;
 
         GrB_Info info = kron_variants[variant](&M_intersect, outputs, adj,
-                                               (int64_t)rsm->terminal_count, rsm, msg);
+                                               rsm, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         TEST_MSG("variant %d: %s", variant, msg);
         if (info == GrB_SUCCESS)
@@ -149,7 +149,7 @@ void test_CFL_Kron_differential(void)
             OK(LG_CFL_init_outputs (&outputs, (int32_t)rsm->nonterminal_count, msg));
             GrB_Matrix M_intersect = NULL;
             GrB_Info info = kron_variants[variant](&M_intersect, outputs, adj,
-                                                   (int64_t)rsm->terminal_count, rsm, msg);
+                                                   rsm, msg);
             TEST_CHECK(info == GrB_SUCCESS);
             TEST_MSG("graph %" PRIu64 " variant %d: %s", g, variant, msg);
             if (ref_info == GrB_SUCCESS && info == GrB_SUCCESS)
@@ -195,7 +195,7 @@ void test_CFL_Kron_hand_computed(void)
         GrB_Matrix M_intersect = NULL;
 
         GrB_Info info = kron_variants[variant](&M_intersect, outputs, adj,
-                                               (int64_t)rsm->terminal_count, rsm, msg);
+                                               rsm, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         if (info == GrB_SUCCESS)
         {
@@ -236,7 +236,7 @@ void test_CFL_Kron_empty_word(void)
             OK(LG_CFL_init_outputs (&outputs, (int32_t)rsm->nonterminal_count, msg));
             GrB_Matrix M_intersect = NULL;
             GrB_Info info = kron_variants[variant](&M_intersect, outputs, adj,
-                                                   (int64_t)rsm->terminal_count, rsm, msg);
+                                                   rsm, msg);
             TEST_CHECK(info == GrB_SUCCESS);
             if (info == GrB_SUCCESS)
             {
@@ -266,7 +266,7 @@ void test_CFL_Kron_empty_word(void)
             OK(LG_CFL_init_outputs (&outputs, (int32_t)rsm->nonterminal_count, msg));
             GrB_Matrix M_intersect = NULL;
             GrB_Info info = kron_variants[variant](&M_intersect, outputs, adj,
-                                                   (int64_t)rsm->terminal_count, rsm, msg);
+                                                   rsm, msg);
             TEST_CHECK(info == GrB_SUCCESS);
             if (info == GrB_SUCCESS)
             {
@@ -306,7 +306,7 @@ void test_CFL_Kron_self_loop(void)
         GrB_Matrix M_intersect = NULL;
 
         GrB_Info info = kron_variants[variant](&M_intersect, outputs, adj,
-                                               (int64_t)rsm->terminal_count, rsm, msg);
+                                               rsm, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         if (info == GrB_SUCCESS)
         {
@@ -342,7 +342,7 @@ void test_CFL_Kron_empty_graph(void)
         GrB_Matrix M_intersect = NULL;
 
         GrB_Info info = kron_variants[variant](&M_intersect, outputs, adj,
-                                               (int64_t)rsm->terminal_count, rsm, msg);
+                                               rsm, msg);
         TEST_CHECK(info == GrB_SUCCESS);
         if (info == GrB_SUCCESS)
         {
@@ -384,23 +384,22 @@ void test_CFL_Kron_null_pointers(void)
     OK(LG_CFL_init_outputs (&outputs, (int32_t)rsm->nonterminal_count, msg));
     GrB_Matrix M = NULL;
     GrB_Info info;
-    int64_t terms = (int64_t)rsm->terminal_count;
 
     for (int variant = 0; variant < 2; variant++)
     {
-        info = kron_variants[variant](NULL, outputs, adj, terms, rsm, msg);
+        info = kron_variants[variant](NULL, outputs, adj, rsm, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_MSG("variant %d M_intersect_out=NULL: %s", variant, msg);
 
-        info = kron_variants[variant](&M, NULL, adj, terms, rsm, msg);
+        info = kron_variants[variant](&M, NULL, adj, rsm, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_MSG("variant %d outputs=NULL: %s", variant, msg);
 
-        info = kron_variants[variant](&M, outputs, NULL, terms, rsm, msg);
+        info = kron_variants[variant](&M, outputs, NULL, rsm, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_MSG("variant %d adj=NULL: %s", variant, msg);
 
-        info = kron_variants[variant](&M, outputs, adj, terms, NULL, msg);
+        info = kron_variants[variant](&M, outputs, adj, NULL, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_MSG("variant %d rsm=NULL: %s", variant, msg);
     }
@@ -431,24 +430,13 @@ void test_CFL_Kron_invalid_inputs(void)
     OK(LG_CFL_init_outputs (&outputs, (int32_t)rsm->nonterminal_count, msg));
     GrB_Matrix M = NULL;
     GrB_Info info;
-    int64_t terms = (int64_t)rsm->terminal_count;
-
-    // terms_count must be > 0.
-    info = kron_variants[0](&M, outputs, adj, 0, rsm, msg);
-    TEST_CHECK(info == GrB_INVALID_VALUE);
-    TEST_MSG("terms_count=0: %s", msg);
-
-    // terms_count must equal rsm->terminal_count.
-    info = kron_variants[0](&M, outputs, adj, terms - 1, rsm, msg);
-    TEST_CHECK(info == GrB_INVALID_VALUE);
-    TEST_MSG("terms_count mismatch: %s", msg);
 
     // Every adj_matrices[t] must be non-null.
     {
         GrB_Matrix *adj2 = NULL;
         OK(LG_CFL_build_adj_matrices (graph, &adj2, msg));
         GrB_free (&adj2[0]);
-        info = kron_variants[0](&M, outputs, adj2, terms, rsm, msg);
+        info = kron_variants[0](&M, outputs, adj2, rsm, msg);
         TEST_CHECK(info == GrB_NULL_POINTER);
         TEST_MSG("adj[0]=NULL: %s", msg);
         LG_CFL_free_adj_matrices (adj2, graph->n_labels);
@@ -457,31 +445,31 @@ void test_CFL_Kron_invalid_inputs(void)
     RSM bad = *rsm;
 
     bad.nonterminal_count = 0;
-    info = kron_variants[0](&M, outputs, adj, terms, &bad, msg);
+    info = kron_variants[0](&M, outputs, adj, &bad, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("nonterminal_count=0: %s", msg);
     bad = *rsm;
 
     bad.terminal_matrices = NULL;
-    info = kron_variants[0](&M, outputs, adj, terms, &bad, msg);
+    info = kron_variants[0](&M, outputs, adj, &bad, msg);
     TEST_CHECK(info == GrB_NULL_POINTER);
     TEST_MSG("terminal_matrices=NULL: %s", msg);
     bad = *rsm;
 
     bad.nonterminal_matrices = NULL;
-    info = kron_variants[0](&M, outputs, adj, terms, &bad, msg);
+    info = kron_variants[0](&M, outputs, adj, &bad, msg);
     TEST_CHECK(info == GrB_NULL_POINTER);
     TEST_MSG("nonterminal_matrices=NULL: %s", msg);
     bad = *rsm;
 
     bad.start_states = NULL;
-    info = kron_variants[0](&M, outputs, adj, terms, &bad, msg);
+    info = kron_variants[0](&M, outputs, adj, &bad, msg);
     TEST_CHECK(info == GrB_NULL_POINTER);
     TEST_MSG("start_states=NULL: %s", msg);
     bad = *rsm;
 
     bad.final_states = NULL;
-    info = kron_variants[0](&M, outputs, adj, terms, &bad, msg);
+    info = kron_variants[0](&M, outputs, adj, &bad, msg);
     TEST_CHECK(info == GrB_NULL_POINTER);
     TEST_MSG("final_states=NULL: %s", msg);
     bad = *rsm;
@@ -492,7 +480,7 @@ void test_CFL_Kron_invalid_inputs(void)
         OK(LAGraph_Malloc ((void **)&ss, 1, sizeof (GrB_Index), msg));
         ss[0] = rsm->state_count;
         bad.start_states = ss;
-        info = kron_variants[0](&M, outputs, adj, terms, &bad, msg);
+        info = kron_variants[0](&M, outputs, adj, &bad, msg);
         TEST_CHECK(info == GrB_INVALID_INDEX);
         TEST_MSG("start_states[0] out of range: %s", msg);
         LAGraph_Free ((void **)&ss, NULL);
@@ -511,7 +499,7 @@ void test_CFL_Kron_invalid_inputs(void)
         }
         tm[0] = small;
         bad.terminal_matrices = tm;
-        info = kron_variants[0](&M, outputs, adj, terms, &bad, msg);
+        info = kron_variants[0](&M, outputs, adj, &bad, msg);
         TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
         TEST_MSG("terminal_matrices[0] not QxQ: %s", msg);
         GrB_free (&small);
@@ -531,7 +519,7 @@ void test_CFL_Kron_invalid_inputs(void)
         }
         nm[0] = small;
         bad.nonterminal_matrices = nm;
-        info = kron_variants[0](&M, outputs, adj, terms, &bad, msg);
+        info = kron_variants[0](&M, outputs, adj, &bad, msg);
         TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
         TEST_MSG("nonterminal_matrices[0] not QxQ: %s", msg);
         GrB_free (&small);
@@ -547,7 +535,7 @@ void test_CFL_Kron_invalid_inputs(void)
         OK(LAGraph_Malloc ((void **)&adj_ns, 2, sizeof (GrB_Matrix), msg));
         OK(GrB_Matrix_new (&adj_ns[0], GrB_BOOL, 2, 3));
         OK(GrB_Matrix_new (&adj_ns[1], GrB_BOOL, 2, 3));
-        info = kron_variants[0](&M, outputs, adj_ns, terms, rsm, msg);
+        info = kron_variants[0](&M, outputs, adj_ns, rsm, msg);
         TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
         TEST_MSG("adj not square: %s", msg);
         GrB_free (&adj_ns[0]);
@@ -561,7 +549,7 @@ void test_CFL_Kron_invalid_inputs(void)
         OK(LAGraph_Malloc ((void **)&adj_inc, 2, sizeof (GrB_Matrix), msg));
         OK(GrB_Matrix_new (&adj_inc[0], GrB_BOOL, 2, 2));
         OK(GrB_Matrix_new (&adj_inc[1], GrB_BOOL, 3, 3));
-        info = kron_variants[0](&M, outputs, adj_inc, terms, rsm, msg);
+        info = kron_variants[0](&M, outputs, adj_inc, rsm, msg);
         TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
         TEST_MSG("adj[1] incompatible: %s", msg);
         GrB_free (&adj_inc[0]);

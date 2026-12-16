@@ -71,7 +71,6 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
     GrB_Matrix* M_intersect_out,
     GrB_Matrix* outputs,
     const GrB_Matrix* adj_matrices,
-    GrB_Index terms_count,
     const RSM *rsm,
     char* msg
 )
@@ -98,7 +97,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
 
     LG_TRY (LAGraph_CFL_Kronecker_setup (outputs, &nt_count, &g_dim, &r_dim,
         &kronecker_dim, &identity_matrix, &adj_work, &row_block, &delta,
-        &final_column, &final_sel, adj_matrices, terms_count, rsm, msg));
+        &final_column, &final_sel, adj_matrices, rsm, msg));
 
     GRB_TRY (GrB_Matrix_new (&Closure, GrB_BOOL, kronecker_dim, kronecker_dim));
     GRB_TRY (GrB_Matrix_new (&Frontier, GrB_BOOL, kronecker_dim, kronecker_dim));

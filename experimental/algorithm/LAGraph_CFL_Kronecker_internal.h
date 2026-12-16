@@ -85,11 +85,11 @@
 // LAGraph_CFL_Kronecker_setup: shared setup for
 // LAGraph_CFL_AllPaths_Kronecker and LAGraph_CFL_AllPaths_Kronecker_incr.
 //
-// Validates the inputs (the adjacency matrices are square and conformant, the
-// RSM is complete and well-formed, and both describe the same terminal
-// alphabet), builds the g_dim x g_dim identity matrix, accumulates the
-// terminal Kronecker transitions into adj_work, and initializes outputs[nt]
-// and the per-nonterminal selection matrices final_sel[nt].
+// Validates the inputs (the adjacency matrices are square and conformant and
+// number rsm->terminal_count, the RSM is complete and well-formed), builds
+// the g_dim x g_dim identity matrix, accumulates the terminal Kronecker
+// transitions into adj_work, and initializes outputs[nt] and the
+// per-nonterminal selection matrices final_sel[nt].
 //
 // The matrix out parameters are addresses of the caller's NULL-initialized
 // GrB_Matrix variables; this function creates the matrices they point to.
@@ -123,7 +123,7 @@ GrB_Info LAGraph_CFL_Kronecker_setup
                             // kronecker_dim x g_dim; allocated here
     // In
     const GrB_Matrix *adj_matrices, // Adjacency matrices of the terminals
-    GrB_Index terms_count, // Number of terminal symbols
+                                    // (one per rsm->terminal_count)
     const RSM *rsm, // The RSM of the CFG
     char *msg // Message string for error reporting
 );

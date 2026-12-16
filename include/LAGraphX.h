@@ -1050,7 +1050,8 @@ int LAGraph_SquareClustering
 //   4. Kronecker family (RSM struct, all-pairs):
 //        LAGraph_CFL_AllPaths_Kronecker
 //        LAGraph_CFL_AllPaths_Kronecker_incr
-//      Input:  RSM + adj_matrices[t] per terminal; terms_count (GrB_Index).
+//      Input:  RSM + adj_matrices[t] per terminal (rsm->terminal_count of
+//              them).
 //      Output: outputs[nt] per nonterminal + *M_intersect_out; handle array
 //              of size rsm->nonterminal_count, allocated by the caller.
 //      Validation: shared validators (check_rsm + check_adj_matrices).
@@ -1678,16 +1679,15 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const GrB_M
 //   outputs: (output) array of rsm->nonterminal_count matrices, allocated
 //              by the caller (LAGraph_Calloc); every slot is filled. The
 //              caller frees each matrix and the array.
-//   adj_matrices: (input) array of V x V adjacency matrices, one per
-//              terminal; adj_matrices[t](i, j) is true if and only if there
-//              is an edge i -> j labeled with terminal t.
-//   terms_count: (input) number of terminal symbols.
+//   adj_matrices: (input) array of rsm->terminal_count V x V adjacency
+//              matrices, one per terminal; adj_matrices[t](i, j) is true if
+//              and only if there is an edge i -> j labeled with terminal t.
 //   rsm: (input) the recursive state machine (see the RSM struct).
 //   msg: (input/output) error message buffer of LAGRAPH_MSG_LEN bytes.
 LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_AllPaths_Kronecker(GrB_Matrix *M_intersect_out, GrB_Matrix *outputs,
                                         const GrB_Matrix *adj_matrices,
-                                        GrB_Index terms_count, const RSM *rsm, char *msg);
+                                        const RSM *rsm, char *msg);
 
 // LAGraph_CFL_AllPaths_Kronecker_incr: incremental variant of
 // LAGraph_CFL_AllPaths_Kronecker.
@@ -1698,7 +1698,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker(GrB_Matrix *M_intersect_out, GrB_Matrix 
 LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr(GrB_Matrix *M_intersect_out, GrB_Matrix *outputs,
                                              const GrB_Matrix *adj_matrices,
-                                             GrB_Index terms_count, const RSM *rsm, char *msg);
+                                             const RSM *rsm, char *msg);
 
 // LAGraph_CFL_reachability_multsrc: Multiple-Source Context-Free Language Reachability
 // Matrix-Based Algorithm

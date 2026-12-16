@@ -103,7 +103,6 @@ GrB_Info LAGraph_CFL_Kronecker_setup
     GrB_Matrix **final_sel,
     // In
     const GrB_Matrix *adj_matrices,
-    GrB_Index terms_count,
     const RSM *rsm,
     char *msg
 )
@@ -153,10 +152,7 @@ GrB_Info LAGraph_CFL_Kronecker_setup
     // Shared strong validators: the RSM struct and the adjacency matrices.
     // check_adj_matrices derives the vertex count g_dim from adj_matrices[0].
     TRY_INNER (LAGraph_CFL_check_rsm (rsm, msg));
-    // The RSM and the graph must describe the same terminal alphabet.
-    ASSERT_INNER_MSG (rsm->terminal_count == (GrB_Index)terms_count,
-        GrB_INVALID_VALUE, "terms_count must equal rsm->terminal_count.");
-    TRY_INNER (LAGraph_CFL_check_adj_matrices (adj_matrices, terms_count, g_dim, msg));
+    TRY_INNER (LAGraph_CFL_check_adj_matrices (adj_matrices, rsm->terminal_count, g_dim, msg));
 
     // The flattened Kronecker workspace (Q x V) must fit in a GraphBLAS matrix.
     ASSERT_INNER_MSG (product_fits (rsm->state_count, *g_dim), GrB_INVALID_VALUE,
@@ -181,7 +177,7 @@ GrB_Info LAGraph_CFL_Kronecker_setup
     TRY_INNER (LAGraph_Calloc ((void **) &sel, *nt_count,
         sizeof (GrB_Matrix), msg));
 
-    for (GrB_Index t = 0; t < terms_count; ++t)
+    for (GrB_Index t = 0; t < rsm->terminal_count; ++t)
     {
         TRY_INNER (GrB_kronecker (*adj_work, NULL, GxB_ANY_BOOL, GxB_PAIR_BOOL,
             rsm->terminal_matrices [t], adj_matrices [t], NULL));
@@ -300,7 +296,6 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
     GrB_Matrix *M_intersect_out,
     GrB_Matrix *outputs,
     const GrB_Matrix *adj_matrices,
-    GrB_Index terms_count,
     const RSM *rsm,
     char *msg
 )
@@ -326,7 +321,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
 
     LG_TRY (LAGraph_CFL_Kronecker_setup (outputs, &nt_count, &g_dim, &r_dim,
         &kronecker_dim, &identity_matrix, &adj_work, &row_block, &delta,
-        &final_column, &final_sel, adj_matrices, terms_count, rsm, msg));
+        &final_column, &final_sel, adj_matrices, rsm, msg));
 
     GrB_Index sources_count = (GrB_Index)nt_count * g_dim;
 
