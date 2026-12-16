@@ -28,7 +28,13 @@
 #define MAX_MASK 0b1111
 
 #define run_algorithm(optimizations)                                                                  \
-    LAGraph_CFL_reachability_multsrc_advanced (&output, adj_matrices, src, src_count,              \
+    LAGraph_CFL_reachability_multsrc_advanced (&output, adj_matrices, src, src_count, 0,              \
+        grammar.terms_count + grammar.nonterms_count, grammar.rules, grammar.rules_count, \
+        optimizations, msg)
+
+// Variant of run_algorithm with an explicit query nonterminal.
+#define run_algorithm_nt(optimizations, nonterminal)                                                  \
+    LAGraph_CFL_reachability_multsrc_advanced (&output, adj_matrices, src, src_count, nonterminal,    \
         grammar.terms_count + grammar.nonterms_count, grammar.rules, grammar.rules_count, \
         optimizations, msg)
 
@@ -976,7 +982,7 @@ void test_CFL_reachability_null_params(void) {
 
     #undef run_algorithm
     #define run_algorithm(optimizations)                                                                  \
-    LAGraph_CFL_reachability_multsrc_advanced (NULL, adj_matrices, src, src_count,              \
+    LAGraph_CFL_reachability_multsrc_advanced (NULL, adj_matrices, src, src_count, 0,              \
         grammar.terms_count + grammar.nonterms_count, grammar.rules, grammar.rules_count, \
         optimizations, msg)
     check_error(0, GrB_NULL_POINTER);
@@ -987,7 +993,7 @@ void test_CFL_reachability_null_params(void) {
 
 #undef run_algorithm
 #define run_algorithm(optimizations)                                                                  \
-    LAGraph_CFL_reachability_multsrc_advanced (&output, adj_matrices, src, src_count,              \
+    LAGraph_CFL_reachability_multsrc_advanced (&output, adj_matrices, src, src_count, 0,              \
         grammar.terms_count + grammar.nonterms_count, grammar.rules, grammar.rules_count, \
         optimizations, msg)
 
@@ -1017,6 +1023,62 @@ void test_CFL_reachability_null_adj_entry(void) {
     teardown();
 }
 
+//------------------------------------------------------------------------------
+// Explicit query nonterminal: the aSb grammar (nonterminals S=0, A=1, B=2,
+// C=3; terminals a=4, b=5) on graph_2 (0 -a-> 0, 0 -b-> 1, 1 -c-> 2; c is
+// unused by the grammar). A derives exactly "a" and B derives exactly "b",
+// so:
+//   nonterminal = A (1), sources = {0} -> { (0, 0) }
+//   nonterminal = B (2), sources = {0} -> { (0, 1) }
+//   nonterminal = B (2), sources = {1} -> { }
+// A terminal symbol (a = 4) and an out-of-range symbol (6) are rejected
+// with GrB_INVALID_VALUE.
+//------------------------------------------------------------------------------
+void test_CFL_reachability_multsrc_nonterminal_param(void) {
+    setup();
+    GrB_Info retval;
+    GrB_Index src[] = { 0 };
+    int32_t src_count = sizeof (src) / sizeof (GrB_Index);
+    init_grammar_aSb();
+    init_graph_2();
+
+    // A (nonterminal 1) derives "a": the only a-edge is 0 -> 0.
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+        OK(run_algorithm_nt(mask, 1));
+        check_result("(0, 0)");
+    }
+
+    // B (nonterminal 2) derives "b": the only b-edge is 0 -> 1.
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+        OK(run_algorithm_nt(mask, 2));
+        check_result("(0, 1)");
+    }
+
+    // The same query from source 1: no b-edge starts at 1.
+    src[0] = 1;
+    for (GrB_Index mask = MIN_MASK; mask <= MAX_MASK; mask++) {
+        OK(run_algorithm_nt(mask, 2));
+        check_result("");
+    }
+
+    // A terminal symbol is not a valid query nonterminal.
+    retval = run_algorithm_nt(0, 4);
+    TEST_CHECK(retval == GrB_INVALID_VALUE);
+    TEST_MSG("terminal symbol: expected GrB_INVALID_VALUE, got %d: %s",
+             retval, msg);
+    TEST_CHECK(output == NULL);
+
+    // An out-of-range symbol is rejected.
+    retval = run_algorithm_nt(0, grammar.terms_count + grammar.nonterms_count);
+    TEST_CHECK(retval == GrB_INVALID_VALUE);
+    TEST_MSG("out-of-range: expected GrB_INVALID_VALUE, got %d: %s",
+             retval, msg);
+    TEST_CHECK(output == NULL);
+
+    free_workspace();
+    teardown();
+}
+
 
 TEST_LIST = {
              // Tests from LAGraph_CFL_reachability as special cases
@@ -1036,6 +1098,9 @@ TEST_LIST = {
              {"CFL_reachability_allout_1", test_CFL_reachability_allout_1},
              {"CFL_reachability_unit_rule_msrc", test_CFL_reachability_unit_rule_msrc},
              {"CFL_reachability_indexed_msrc", test_CFL_reachability_indexed_msrc},
+             //  Explicit query nonterminal
+             {"CFL_reachability_multsrc_nonterminal_param",
+              test_CFL_reachability_multsrc_nonterminal_param},
             //  Tests with invalid parameters
              {"CFL_reachability_invalid_rules", test_CFL_reachability_invalid_rules},
              {"CFL_reachability_invalid_params", test_CFL_reachability_invalid_params},

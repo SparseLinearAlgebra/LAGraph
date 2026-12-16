@@ -117,6 +117,10 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
                                     // in the range [0, symbols_amount - 1]).
     const GrB_Index *sources,           // Array of source vertices
     GrB_Index num_sources,                // The total number of source vertices
+    GrB_Index nonterminal,      // The nonterminal whose language defines the query:
+                                // output contains the pairs (u, v) with u in sources
+                                // and a u -> v path deriving nonterminal. Must be a
+                                // symbol on the left side of at least one rule.
     GrB_Index symbols_amount,           // The total number of terminals and nonterminals
     const LAGraph_rule_EWCNF *rules, // The rules of the CFG.
     GrB_Index rules_count,              // The total number of rules in the CFG.
@@ -169,6 +173,8 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
             "output must not be NULL.");
     LG_ASSERT_MSG (sources != NULL, GrB_NULL_POINTER,
             "sources must not be NULL.");
+    LG_ASSERT_MSG (nonterminal < symbols_amount, GrB_INVALID_VALUE,
+            "nonterminal must be in the range [0, symbols_amount).");
 
     // Validate the graph and the EWCNF grammar through the shared strong
     // validators. check_adj_matrices also derives the vertex count n.
@@ -190,7 +196,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
     GRB_TRY (LAGraph_CFL_EWCNF_get_new_rules (rules, rules_count, to_new_symbols_map, new_symbols_amount,
                       &new_rules, &new_rules_count, msg, optimizations));
 
-    GrB_Index new_S = to_new_symbols_map[0].base_index;
+    GrB_Index new_S = to_new_symbols_map[nonterminal].base_index;
 
     GRB_TRY (LAGraph_Calloc ((void **)&eps_rules, new_rules_count, sizeof (GrB_Index), msg));
     GRB_TRY (LAGraph_Calloc ((void **)&term_rules, new_rules_count, sizeof (GrB_Index), msg));
@@ -207,6 +213,11 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
     for (GrB_Index i = 0; i < new_rules_count; i++) {
         is_nonterm[new_rules[i].nonterm] = true;
     }
+    // The query symbol must be a nonterminal (on the left side of at least one
+    // rule); the exploded rules cover the instances of indexed families.
+    LG_ASSERT_MSGF (is_nonterm[to_new_symbols_map[nonterminal].base_index], GrB_INVALID_VALUE,
+            "Symbol %" PRIu64 " is not a nonterminal (not on the left side of any rule).",
+            nonterminal);
     for (GrB_Index i = 0; i < term_rules_count; i++) {
         if (is_nonterm[new_rules[term_rules[i]].prod_A]) {
             unit_rules[unit_rules_count++] = term_rules[i];

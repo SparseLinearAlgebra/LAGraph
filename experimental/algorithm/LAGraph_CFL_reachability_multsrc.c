@@ -77,6 +77,10 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
                                     // in the range [0, terms_count - 1]).
     const GrB_Index *sources,          // Array of source vertices
     GrB_Index num_sources,      // The total number of source vertices
+    GrB_Index nonterminal,      // The nonterminal whose language defines the query:
+                                // output contains the pairs (u, v) with u in sources
+                                // and a u -> v path deriving nonterminal. Must be in
+                                // the range [0, nonterms_count).
     GrB_Index terms_count,    // The total number of terminal symbols in the CFG.
     GrB_Index nonterms_count, // The total number of non-terminal symbols in the CFG.
     const LAGraph_rule_WCNF *rules, // The rules of the CFG.
@@ -117,6 +121,8 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
                   "The source vertices array cannot be null.");
     LG_ASSERT_MSG (num_sources > 0, GrB_INVALID_VALUE,
                   "The number of source vertices must be greater than zero.");
+    LG_ASSERT_MSG (nonterminal < nonterms_count, GrB_INVALID_VALUE,
+                   "The query nonterminal is out of range [0, nonterms_count).");
 
     // Shared grammar/graph validation (counts, null matrices, rule well-formedness)
     LG_TRY (LAGraph_CFL_check_base_inputs (adj_matrices, terms_count, nonterms_count,
@@ -160,10 +166,10 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     }
 
     for (GrB_Index i = 0; i < num_sources; i++) {
-        GRB_TRY (GrB_Matrix_setElement (src_reach_matrices[0], true, sources[i], sources[i]));
+        GRB_TRY (GrB_Matrix_setElement (src_reach_matrices[nonterminal], true, sources[i], sources[i]));
     }
 
-    GRB_TRY (GrB_Matrix_dup (&MSrc, src_reach_matrices[0]));
+    GRB_TRY (GrB_Matrix_dup (&MSrc, src_reach_matrices[nonterminal]));
     GRB_TRY (GrB_Matrix_new (&A, GrB_BOOL, n, n));
     GRB_TRY (GrB_Matrix_new (&B, GrB_BOOL, n, n));
     GRB_TRY (GrB_Vector_new (&a, GrB_BOOL, n));
@@ -240,7 +246,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
         }
     }
 
-    GRB_TRY (GrB_mxm (MSrc, GrB_NULL, GrB_NULL, GxB_ANY_PAIR_BOOL, MSrc, reach_matrices[0], GrB_NULL));
+    GRB_TRY (GrB_mxm (MSrc, GrB_NULL, GrB_NULL, GxB_ANY_PAIR_BOOL, MSrc, reach_matrices[nonterminal], GrB_NULL));
 
     GRB_TRY (GrB_Matrix_dup (output, MSrc));
 
