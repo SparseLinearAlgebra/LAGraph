@@ -95,8 +95,8 @@
 // GrB_Matrix variables; this function creates the matrices they point to.
 // final_sel is allocated by this function. On success, everything created is
 // owned by the caller. On error, everything created is freed and the out
-// parameters are left NULL (outputs[nt] is set to NULL for all nt before
-// validation).
+// parameters are left NULL (outputs[nt] is set to NULL for all nt after
+// validation, before any allocation).
 GrB_Info LAGraph_CFL_Kronecker_setup
 (
     // In/out

@@ -2100,9 +2100,9 @@ GrB_Info LAGraph_CFL_reachability_adv
 //   symbols_amount: (input) count of terminals and nonterminals.
 //   rules: (input) the rules of the CFG in EWCNF.
 //   rules_count: (input) the total number of rules in the CFG.
-//   msg: (input/output) message string for error reporting.
 //   optimizations: (input) bitmask of LAGRAPH_CFL_OPT_* flags (implementation
 //              hints; 0 disables all).
+//   msg: (input/output) message string for error reporting.
 LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_AllPaths_advanced(
     GrB_Matrix *outputs,

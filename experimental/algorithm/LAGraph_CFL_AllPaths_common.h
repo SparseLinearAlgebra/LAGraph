@@ -85,10 +85,11 @@ void mult_all_paths (AllPathsElem *z, const AllPathsElem *x, GrB_Index ix,
                      GrB_Index jx, const AllPathsElem *y, GrB_Index iy,
                      GrB_Index jy, const void *theta) ;
 
-// Multiplication operator of the postprocessing/two-phase variant: one operand
-// is an AllPathsElem and the other is a BOOL reachability entry, so both
-// operand types are void* in the index-op signature. The _post suffix
-// distinguishes it from the CFPQ-core mult (AllPathsElem x AllPathsElem).
+// Multiplication operator of the postprocessing/two-phase variant: both
+// operands are BOOL reachability entries (registered with xtype = ytype =
+// GrB_BOOL), so both operand types are void* in the index-op signature and
+// their values are unused. The _post suffix distinguishes it from the
+// CFPQ-core mult (AllPathsElem x AllPathsElem).
 void mult_all_paths_post (AllPathsElem *z, const void *x, GrB_Index ix,
                           GrB_Index jx, const void *y, GrB_Index iy,
                           GrB_Index jy, const void *theta) ;
