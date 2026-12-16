@@ -33,6 +33,7 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 #include "LAGraph_CFL_msg.h"
+#include "LAGraph_CFL_single_path_internal.h"
 
 // See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_extract_single_path(

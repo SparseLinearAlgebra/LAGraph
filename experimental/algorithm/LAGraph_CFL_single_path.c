@@ -30,6 +30,7 @@
 
 #include "LG_internal.h"
 #include "LAGraph_CFL_common.h"
+#include "LAGraph_CFL_reachability_internal.h"
 #include <LAGraphX.h>
 
 void add_path_index(PathIndex *z, const PathIndex *x, const PathIndex *y) {

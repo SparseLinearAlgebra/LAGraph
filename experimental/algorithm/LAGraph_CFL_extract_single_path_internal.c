@@ -34,7 +34,7 @@
 #define PATH_MATRICES_MISMATCH_MSG \
     "Path information matrices were constructed with different grammar/graph."
 
-// See the documentation in LAGraphX.h for details.
+// See the documentation in LAGraph_CFL_single_path_internal.h for details.
 GrB_Info LAGraph_CFL_extract_single_path_internal(
     // Output
     Path *output, // A path extracted from a graph that forms a word produced by the rules

@@ -138,7 +138,7 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
 #endif
 }
 
-// See the documentation in LAGraphX.h for details.
+// See the documentation in LAGraph_CFL_reachability_internal.h for details.
 GrB_Info LAGraph_CFL_reachability_core(
     // Output
     GrB_Matrix
