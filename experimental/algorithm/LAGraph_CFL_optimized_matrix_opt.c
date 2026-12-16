@@ -1143,7 +1143,7 @@ GrB_Info matrix_mxm_block(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *sec
         TRY_INNER_NOMSG (block_matrix_hyper_rotate_i(output, swap ? VEC_HORIZ : VEC_VERT));
 
         TRY_INNER_NOMSG (CFL_matrix_create(&temp, swap ? second->nrows : first->nrows,
-                              swap ? first->ncols : first->ncols));
+                              swap ? first->ncols : second->ncols));
         TRY_INNER_NOMSG (matrix_mxm_lazy(temp, first, second, accum, swap, optimizations));
         if (!accum) {
             TRY_INNER_NOMSG (matrix_clear_empty(output, optimizations));
