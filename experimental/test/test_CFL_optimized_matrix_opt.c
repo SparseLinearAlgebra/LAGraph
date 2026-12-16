@@ -439,18 +439,23 @@ static void test_CFL_format_from_base_orientation(void) {
 #if LAGRAPH_SUITESPARSE
     setup();
 
-    // A row-major base (the GraphBLAS default) keeps format == GrB_ROWMAJOR.
+    // A row-major base (the GraphBLAS default) keeps format == GrB_ROWMAJOR
+    // and records the base in base_row.
     {
         GrB_Matrix base;
         OK(GrB_Matrix_new (&base, GrB_BOOL, 5, 5));
         Matrix *A;
         OK(CFL_matrix_from_base(&A, base));
         TEST_CHECK(A->format == GrB_ROWMAJOR);
+        TEST_CHECK(A->base_row == base);
+        TEST_CHECK(A->base_col == NULL);
+        TEST_CHECK(A->base == A->base_row);
         OK(CFL_matrix_free(&A));
     }
 
-    // A column-major base must yield format == GrB_COLMAJOR (pre-fix the
-    // format was hardcoded to GrB_ROWMAJOR).
+    // A column-major base must yield format == GrB_COLMAJOR with the base
+    // recorded in base_col (pre-fix the format was hardcoded to GrB_ROWMAJOR
+    // and the base was always recorded in base_row, contradicting the format).
     {
         GrB_Matrix base;
         OK(GrB_Matrix_new (&base, GrB_BOOL, 5, 5));
@@ -458,6 +463,19 @@ static void test_CFL_format_from_base_orientation(void) {
         Matrix *A;
         OK(CFL_matrix_from_base(&A, base));
         TEST_CHECK(A->format == GrB_COLMAJOR);
+        TEST_CHECK(A->base_row == NULL);
+        TEST_CHECK(A->base_col == base);
+        TEST_CHECK(A->base == A->base_col);
+
+        // The contradictory bookkeeping used to make this conversion call
+        // GrB_Matrix_new on a non-NULL handle (GrB_INVALID_VALUE). It must
+        // now succeed and produce a consistent both-formats matrix.
+        OK(matrix_to_format(A, GrB_ROWMAJOR, true));
+        TEST_CHECK(A->is_both == true);
+        TEST_CHECK(A->base_row != NULL);
+        TEST_CHECK(A->base_col != NULL);
+        TEST_CHECK(A->base == A->base_row);
+        TEST_CHECK(A->format == GrB_ROWMAJOR);
         OK(CFL_matrix_free(&A));
     }
 

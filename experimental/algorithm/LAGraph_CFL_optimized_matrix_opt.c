@@ -789,9 +789,6 @@ GrB_Info CFL_matrix_from_base(CFL_Matrix **matrix, GrB_Matrix base) {
     result->nrows = 0;
     result->ncols = 0;
 
-    // Format optimization fields
-    result->base_row = base;
-    result->base_col = NULL;
     // Read the actual storage orientation instead of assuming row-major:
     // matrix_to_format trusts `format` and skips the conversion when it
     // already matches, so a wrong assumption would corrupt the bookkeeping
@@ -799,6 +796,16 @@ GrB_Info CFL_matrix_from_base(CFL_Matrix **matrix, GrB_Matrix base) {
     int32_t orientation;
     TRY_INNER_NOMSG (GrB_get (base, &orientation, GrB_STORAGE_ORIENTATION_HINT));
     result->format = orientation;
+    // Record the base in the slot matching its actual orientation so the
+    // bookkeeping is self-consistent (matrix_to_format / matrix_drop_other_format
+    // rely on base_row/base_col matching `format`).
+    if (orientation == GrB_ROWMAJOR) {
+        result->base_row = base;
+        result->base_col = NULL;
+    } else {
+        result->base_row = NULL;
+        result->base_col = base;
+    }
     result->is_both = false;
 
     // Lazy addition optimization fields
