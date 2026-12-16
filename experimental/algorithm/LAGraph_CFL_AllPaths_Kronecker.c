@@ -57,12 +57,10 @@
 // alternative ways to reach a combined state, PAIR (AND) combines the two
 // factors of a concatenation.
 //
-// Example:
-//
-// Graph:          0 --a--> 1 --b--> 2
-// RSM for S -> aSb | ab:  q0 --a--> q1, q1 --S--> q1, q1 --b--> q2 (final).
-// Query from source 0: the combined states (q0, 0) -> (q1, 1) -> (q2, 2)
-// are reached, so outputs[S] = {(0, 2)} (the word "ab").
+// Example: for the graph and the RSM, see the example in
+// LAGraph_CFL_reachability_RSM.c; the query from source 0 reaches the
+// combined states (q0, 0) -> (q1, 1) -> (q2, 2), so outputs[S] = {(0, 2)}
+// (the word "ab").
 //
 //------------------------------------------------------------------------------
 

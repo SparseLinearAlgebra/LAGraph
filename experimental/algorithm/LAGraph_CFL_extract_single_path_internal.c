@@ -29,6 +29,11 @@
 #include <LAGraphX.h>
 #include "LAGraph_CFL_msg.h"
 
+// Error message shared by the two mismatch checks below: the
+// path_index_matrices are inconsistent with the given grammar/graph.
+#define PATH_MATRICES_MISMATCH_MSG \
+    "Path information matrices were constructed with different grammar/graph."
+
 // See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_extract_single_path_internal(
     // Output
@@ -120,8 +125,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
             // are inconsistent with the grammar/graph.
             LG_FREE_WORK;
             LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
-                "Path information matrices were constructed with "
-                "different grammar/graph.");
+                PATH_MATRICES_MISMATCH_MSG);
             return GrB_INVALID_VALUE;
         }
         // Rules of the form Nonterm -> Nonterm * Nonterm are traversed recursively and
@@ -224,7 +228,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
         // is a hard error (not "no path"): the matrices are inconsistent.
         LG_FREE_WORK;
         LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
-            "Path information matrices were constructed with different grammar/graph.");
+            PATH_MATRICES_MISMATCH_MSG);
         return GrB_INVALID_VALUE;
     }
     // Such a path doesn't exists - return an empty path and GrB_NO_VALUE
