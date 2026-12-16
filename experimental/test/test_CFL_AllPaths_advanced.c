@@ -212,7 +212,7 @@ static GrB_Info run_allpaths_adv(const LG_CFL_grammar_ewcnf *grammar,
 //                        its single middle vertex is 1
 //   A(0,1) = {INDEX_MAX}  A -> a is a terminal rule (no middle vertex)
 //   B(1,2) = {INDEX_MAX}  B -> b is a terminal rule (no middle vertex)
-//   C is empty; the terminal slots (4, 5) stay empty.
+//   C is an empty matrix; the terminal slots (4, 5) are NULL.
 //------------------------------------------------------------------------------
 void test_CFL_AllPaths_advanced_hand_computed(void)
 {
@@ -265,18 +265,25 @@ void test_CFL_AllPaths_advanced_hand_computed(void)
             TEST_MSG("hand_computed: A/B terminal-rule entries (want "
                      "INDEX_MAX): %s", msg);
         }
-        // C and the terminal slots are empty.
+        // C is an empty matrix; the terminal slots are NULL.
         for (GrB_Index s = 0; s < symbols_amount; s++)
         {
             if (s == 0 || s == 1 || s == 2)
             {
                 continue;
             }
-            GrB_Index nnz = 0;
-            OK(GrB_Matrix_nvals (&nnz, outputs[s]));
-            TEST_CHECK(nnz == 0);
-            TEST_MSG("hand_computed: symbol %" PRIu64 " should be empty",
-                     (uint64_t)s);
+            if (s < (GrB_Index)grammar->nonterms_count)
+            {
+                GrB_Index nnz = 0;
+                OK(GrB_Matrix_nvals (&nnz, outputs[s]));
+                TEST_CHECK(nnz == 0);
+            }
+            else
+            {
+                TEST_CHECK(outputs[s] == NULL);
+            }
+            TEST_MSG("hand_computed: symbol %" PRIu64
+                     " should be empty (or NULL)", (uint64_t)s);
         }
     }
 
@@ -407,6 +414,13 @@ void test_CFL_AllPaths_advanced_mask_invariance(void)
                     char name[48];
                     snprintf (name, sizeof (name), "mask %d symbol %" PRIu64,
                              (int)mask, (uint64_t)s);
+                    if (ref[s] == NULL || adv[s] == NULL)
+                    {
+                        // Non-nonterminal slots must be NULL for every mask.
+                        TEST_CHECK(ref[s] == NULL && adv[s] == NULL);
+                        TEST_MSG("%s: NULL-slot mismatch", name);
+                        continue;
+                    }
                     check_allpaths_equal(name, ref[s], adv[s]);
                 }
             }
@@ -579,10 +593,8 @@ void test_CFL_AllPaths_advanced_indexed(void)
         TEST_MSG("indexed: A_2: %s", msg);
         for (GrB_Index s = 3; s < symbols_amount; s++)
         {
-            GrB_Index nnz = 0;
-            OK(GrB_Matrix_nvals (&nnz, outputs[s]));
-            TEST_CHECK(nnz == 0);
-            TEST_MSG("indexed: symbol %" PRIu64 " should be empty",
+            TEST_CHECK(outputs[s] == NULL);
+            TEST_MSG("indexed: terminal slot %" PRIu64 " should be NULL",
                      (uint64_t)s);
         }
     }
@@ -639,18 +651,12 @@ void test_CFL_AllPaths_advanced_two_terminal_rules(void)
                                              grammar->rules_count, 0, msg);
     TEST_CHECK(info == GrB_SUCCESS);
     if (info == GrB_SUCCESS) {
-        // All slots are allocated; terminal slots stay empty (no rule has a
-        // terminal on the left-hand side).
-        TEST_CHECK(outputs[0] != NULL && outputs[1] != NULL);
+        // Terminal slots are NULL (no rule has a terminal on the
+        // left-hand side); the nonterminal slot A is filled.
+        TEST_CHECK(outputs[0] == NULL && outputs[1] == NULL);
         TEST_CHECK(outputs[2] != NULL);
-        if (outputs[0] != NULL && outputs[1] != NULL && outputs[2] != NULL) {
+        if (outputs[2] != NULL) {
             GrB_Index nnz = 0;
-            OK(GrB_Matrix_nvals (&nnz, outputs[0]));
-            TEST_CHECK(nnz == 0);
-            nnz = 0;
-            OK(GrB_Matrix_nvals (&nnz, outputs[1]));
-            TEST_CHECK(nnz == 0);
-            nnz = 0;
             OK(GrB_Matrix_nvals (&nnz, outputs[2]));
             TEST_CHECK(nnz == 2);
             if (nnz == 2) {

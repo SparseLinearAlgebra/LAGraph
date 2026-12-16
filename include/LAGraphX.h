@@ -2064,8 +2064,8 @@ GrB_Info LAGraph_CFL_reachability_adv
 // Parameters:
 //   outputs: (output) array of symbols_amount matrices, allocated by the
 //              caller (LAGraph_Calloc); the function allocates the matrices.
-//              All slots are allocated; slots for symbols that are not on
-//              the left side of any rule remain empty.
+//              Slots for symbols that are not on the left side of any rule
+//              are NULL (skip them when freeing).
 //              The caller frees them via
 //              LAGraph_CFL_AllPaths_advanced_free_outputs.
 //   all_paths_ptr_t: (output) the GrB_Type of the matrix elements

@@ -65,6 +65,7 @@
     GrB_free (&false_scalar); \
     GrB_free (&identity_matrix); \
     LAGraph_Free ((void **)&t_empty_flags, NULL); \
+    LAGraph_Free ((void **)&nonterm_symbols, NULL); \
     LAGraph_Free ((void **)&eps_rules, NULL); \
     LAGraph_Free ((void **)&term_rules, NULL); \
     LAGraph_Free ((void **)&bin_rules, NULL); \
@@ -110,6 +111,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     GrB_Matrix* outputs_reachability = NULL;
     GrB_Matrix* reachability_matrices = NULL;
     bool* t_empty_flags = NULL;
+    bool* nonterm_symbols = NULL;
     LAGraph_rule_EWCNF* new_rules = NULL;
     GrB_Index new_rules_count = 0;
     GrB_Index* eps_rules = NULL, eps_rules_count = 0;
@@ -173,6 +175,15 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
 
     LG_TRY (LAGraph_CFL_EWCNF_explode_rules (rules, rules_count, &new_rules, &new_rules_count, msg));
 
+    // Only nonterminals (symbols on the left side of at least one rule) get
+    // an output matrix; the other slots stay NULL (see the output contract
+    // in LAGraphX.h). The exploded rules cover the full LHS set, including
+    // the instances of indexed rule families.
+    LG_TRY (LAGraph_Calloc ((void**)&nonterm_symbols, symbols_amount, sizeof (bool), msg));
+    for (GrB_Index i = 0; i < new_rules_count; i++) {
+        nonterm_symbols[new_rules[i].nonterm] = true;
+    }
+
     LG_TRY (LAGraph_Calloc ((void**)&all_paths_matrices, symbols_amount, sizeof (GrB_Matrix), msg));
     GRB_TRY (GrB_Scalar_new (&false_scalar, GrB_BOOL));
     GRB_TRY (GrB_Scalar_setElement_BOOL (false_scalar, false));
@@ -190,6 +201,9 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     if (!found_n) { n = 0; }
 
     for (GrB_Index i = 0; i < symbols_amount; i++) {
+        if (!nonterm_symbols[i]) {
+            continue;
+        }
         GRB_TRY (GrB_Matrix_new (&all_paths_matrices[i], AllPaths_type, n, n));
         t_empty_flags[i] = true;
     }
@@ -267,7 +281,9 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
 
     for (GrB_Index i = 0; i < symbols_amount; i++) {
         outputs[i] = all_paths_matrices[i];
-        GrB_Matrix_wait (outputs[i], GrB_MATERIALIZE);
+        if (outputs[i] != NULL) {
+            GrB_Matrix_wait (outputs[i], GrB_MATERIALIZE);
+        }
     }
 
     LG_FREE_WORK;
