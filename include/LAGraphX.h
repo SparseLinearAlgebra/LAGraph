@@ -1204,17 +1204,27 @@ typedef struct
     GrB_Index end;
 } Edge;
 
+// A single graph path: an ordered array of `len` edges.
+//
+// The `edges` array is allocated by LAGraph_CFL_extract_single_path and is
+// owned by the caller, which must free it (see the PathArray ownership note).
 typedef struct
 {
-    Edge *edges;
-    GrB_Index len;
+    Edge *edges; // Array of `len` edges (caller-owned; free with LAGraph_Free).
+    GrB_Index len; // Number of edges in the path.
 } Path;
 
+// An array of paths, as returned by LAGraph_CFL_extract_single_path.
+//
+// Ownership: the caller owns the `paths` array and, for every i in
+// [0, count), the paths[i].edges array. To release the result, free
+// paths[i].edges for i in [0, count) and then free paths. Entries in
+// [count, capacity) are uninitialized and must not be freed.
 typedef struct
 {
-    Path *paths;
-    GrB_Index count;
-    GrB_Index capacity;
+    Path *paths; // Array of paths (caller-owned).
+    GrB_Index count; // Number of valid paths; paths[i] is valid for i in [0, count).
+    GrB_Index capacity; // Allocated length of the paths array (>= count).
 } PathArray;
 
 // Structure for storing single path information (element type of the
@@ -1445,6 +1455,9 @@ GrB_Info LAGraph_CFL_extract_single_path(
                        // the array contains at most one path.
                        // When start or end is GrB_INVALID_INDEX (or both), the array
                        // may contain multiple paths — one for each valid pair.
+                       // The caller owns the result and must free it: free
+                       // output->paths[i].edges for i in [0, output->count) and
+                       // then free output->paths (see the PathArray struct).
     // Input
     GrB_Index start,                       // Source vertex of a graph path, in the range [0, n),
                                            // where n is the number of vertices of the graph
