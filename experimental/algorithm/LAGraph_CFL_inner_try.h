@@ -37,12 +37,29 @@
 //   - does the helper have a `msg` in scope?  -> TRY_INNER vs TRY_INNER_NOMSG
 //   - does the helper own workspace to free?  -> define FREE_INNER() or not
 //
-// FREE_INNER() defaults to a no-op. A helper that allocates local resources
-// #defines FREE_INNER() (after its local declarations) to free them, and
-// #undefs it before the next function, e.g.:
+// FREE_INNER() defaults to a no-op. A helper that uses the macros below must
+// bind FREE_INNER() to its own scope: a helper that allocates local resources
+// #defines FREE_INNER() { ... } to free them (placed right before the first
+// allocation that needs cleanup); a helper that allocates nothing uses the
+// no-op. Two equivalent styles are in use:
 //
+//   - Self-contained (most files): each helper opens with a leading
+//     "#undef FREE_INNER" + "#define FREE_INNER() { ... }" (or an empty
+//     "#define FREE_INNER()") and does not reset it; the next helper redefines
+//     it. This mirrors the house LG_FREE_WORK / LG_FREE_ALL convention (see
+//     LAGraph_Hdip_Fiedler.c, LAGraph_Coarsen_Matching.c,
+//     LAGr_MaximumMatching.c).
+//   - Reset (LAGraph_CFL_optimized_matrix_opt.c): an allocating helper also
+//     resets FREE_INNER() to the no-op at the end ("#undef FREE_INNER" + empty
+//     "#define"), so a following no-alloc helper inherits the no-op.
+//
+// e.g.:
 //     #undef FREE_INNER
 //     #define FREE_INNER() { LAGraph_Free((void **)&a, NULL); GrB_free(&M); }
+//
+// The free primitives are null-safe and the body names the helper's own locals,
+// so a helper whose FREE_INNER() is mis-bound inherits a body referencing locals
+// absent from its scope: a compile error, not silent corruption.
 //
 // All variants test `info < GrB_SUCCESS`, so GrB_NO_VALUE (1) is treated as
 // success, matching GRB_TRY.

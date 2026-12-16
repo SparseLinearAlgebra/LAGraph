@@ -18,10 +18,6 @@
 #include <LAGraphX.h>
 #include "LAGraph_CFL_inner_try.h"
 
-#ifndef FREE_INNER
-#define FREE_INNER()
-#endif
-
 GrB_Info LAGraph_CFL_EWCNF_find_mixed_symbol(const LAGraph_rule_EWCNF *rules,
                                              GrB_Index rules_count, GrB_Index symbols_amount,
                                              int64_t *mixed, char *msg) {
@@ -139,9 +135,6 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_symbols(const LAGraph_rule_EWCNF *rules,
 
     LAGraph_Free ((void **)&checked, NULL);
 
-#undef FREE_INNER
-#define FREE_INNER()
-
     return GrB_SUCCESS;
 }
 
@@ -195,9 +188,6 @@ GrB_Info LAGraph_CFL_EWCNF_explode_rules(const LAGraph_rule_EWCNF *rules,
     }
 
     *new_rules_count = new_rules_size;
-
-#undef FREE_INNER
-#define FREE_INNER()
 
     return GrB_SUCCESS;
 }
@@ -259,9 +249,6 @@ GrB_Info LAGraph_CFL_EWCNF_split_CFL_matrix(GrB_Matrix *outputs, CFL_Matrix *mat
     TRY_INNER (LAGraph_Free ((void **)&ncols, NULL));
     TRY_INNER (GrB_free (&base));
 
-#undef FREE_INNER
-#define FREE_INNER()
-
     return GrB_SUCCESS;
 #else
     return (GrB_NOT_IMPLEMENTED);
@@ -292,9 +279,6 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_symbols_map(const LAGraph_rule_EWCNF *rules,
             sym->count = 0;
         }
     }
-
-#undef FREE_INNER
-#define FREE_INNER()
 
     return GrB_SUCCESS;
 }
@@ -349,9 +333,6 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_adj_matrices(const GrB_Matrix *adj_matrices,
         TRY_INNER (GxB_Matrix_concat (new_col_matrix, Tiles, sym.count, 1, GrB_NULL));
     }
 
-#undef FREE_INNER
-#define FREE_INNER()
-
     return GrB_SUCCESS;
 #else
     return (GrB_NOT_IMPLEMENTED);
@@ -400,9 +381,6 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_rules(const LAGraph_rule_EWCNF *rules,
 
         (*new_rules)[(*new_rules_count)++] = new_rule;
     }
-
-#undef FREE_INNER
-#define FREE_INNER()
 
     return GrB_SUCCESS;
 }

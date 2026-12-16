@@ -131,7 +131,6 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
     }
 
     FREE_INNER();
-#undef FREE_INNER
     return GrB_SUCCESS;
 #else
     return (GrB_NOT_IMPLEMENTED);

@@ -42,7 +42,5 @@ GrB_Info cfl_rsm_extract_reachable(GrB_Vector *reachable, GrB_Matrix summary,
     // Success: release the temporary source indicator (FREE_INNER covers errors).
     LAGraph_Free ((void **)&vals, NULL);
     GrB_free (&mask);
-    #undef FREE_INNER
-    #define FREE_INNER()   // restore the default no-op from LAGraph_CFL_inner_try.h
     return GrB_SUCCESS;
 }

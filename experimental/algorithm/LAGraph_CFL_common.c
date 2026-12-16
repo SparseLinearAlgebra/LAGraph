@@ -31,8 +31,6 @@ GrB_Info LAGraph_CFL_identity_matrix (GrB_Matrix *I, GrB_Index n)
     TRY_INNER_NOMSG (GrB_Vector_assign_BOOL (v, GrB_NULL, GrB_NULL, true, GrB_ALL, n, GrB_NULL));
     TRY_INNER_NOMSG (GrB_Matrix_diag (I, v, 0));
     GrB_free (&v);
-    #undef FREE_INNER
-    #define FREE_INNER()
     return GrB_SUCCESS;
 }
 

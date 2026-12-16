@@ -230,8 +230,6 @@ GrB_Info LAGraph_CFL_Kronecker_setup
 
     *final_sel = sel;
 
-#undef FREE_INNER
-
     return (GrB_SUCCESS);
 #else
     return (GrB_NOT_IMPLEMENTED);
@@ -259,8 +257,8 @@ GrB_Info LAGraph_CFL_Kronecker_extract_pairs
 {
 #if LAGRAPH_SUITESPARSE
 
-    // No local allocations: FREE_INNER is the no-op. (setup #undefs its own
-    // hook, so re-establish the default here.)
+    // No local allocations: redefine the hook as the no-op (the previous
+    // helper's FREE_INNER frees its own locals, which do not exist here).
     #undef FREE_INNER
     #define FREE_INNER()
 
@@ -290,7 +288,6 @@ GrB_Info LAGraph_CFL_Kronecker_extract_pairs
         }
     }
 
-    #undef FREE_INNER
     return (GrB_SUCCESS);
 #else
     return (GrB_NOT_IMPLEMENTED);
