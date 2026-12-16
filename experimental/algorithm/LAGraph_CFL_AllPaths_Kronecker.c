@@ -12,10 +12,11 @@
 
 //------------------------------------------------------------------------------
 
-// Code is based on the matrix-based CFPQ algorithm described in the
-// following dissertation: * Rustam Azimov, "Context-Free Path Querying
-// Using Linear Algebra", Saint Petersburg State University, 2022, URL:
-// https://disser.spbu.ru/files/2022/disser_azimov.pdf
+// Code is based on the Kronecker-product CFPQ algorithm described in:
+// Egor Orachev, Ilya Epelbaum, Rustam Azimov, Semyon Grigorev,
+// "Context-Free Path Querying by Kronecker Product", Advances in Databases
+// and Information Systems (ADBIS 2020), Lecture Notes in Computer Science,
+// Springer, 2020, DOI: 10.1007/978-3-030-54832-2_6.
 
 //------------------------------------------------------------------------------
 // Algorithm overview

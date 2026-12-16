@@ -9,13 +9,6 @@
 // Semyon Grigorev, St. Petersburg State University.
 
 //------------------------------------------------------------------------------
-
-// Extends the linear-algebra approach to path querying presented in:
-// Georgiy Belyanin, Semyon Grigorev, Rodion Suvorov, "Single-Source Regular
-// Path Querying in Terms of Linear Algebra", arXiv:2412.10287,
-// URL: https://arxiv.org/abs/2412.10287.
-
-//------------------------------------------------------------------------------
 // Algorithm overview
 //
 // The CFG is first converted to a recursive state machine (RSM): a finite
