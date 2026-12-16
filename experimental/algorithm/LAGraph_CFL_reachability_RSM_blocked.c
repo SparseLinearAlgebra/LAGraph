@@ -224,8 +224,8 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
     }
 
 // See the documentation in LAGraphX.h for details.
-GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
-                                  const GrB_Matrix *adj_matrices, const GrB_Index *sources,
+GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const GrB_Matrix *adj_matrices,
+                                  const RSM *rsm, const GrB_Index *sources,
                                   GrB_Index num_sources, char *msg)
 {
 #if LAGRAPH_SUITESPARSE

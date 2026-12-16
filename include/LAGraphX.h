@@ -1634,19 +1634,19 @@ GrB_Info LAGraph_CFL_check_rsm_sources(
 //              if v is reachable as described above. Allocated by this
 //              function; the caller frees it with GrB_free. On error return
 //              *reachable is NULL.
-//   rsm: (input) the recursive state machine (see the RSM struct).
 //   adj_matrices: (input) array of V x V adjacency matrices, one per terminal;
 //              adj_matrices[t](i, j) is true if and only if there is an edge
 //              i -> j labeled with terminal t. The array and adj_matrices[0]
 //              must be non-NULL; the vertex count V is read from
 //              adj_matrices[0]'s dimensions.
+//   rsm: (input) the recursive state machine (see the RSM struct).
 //   sources: (input) array of source vertices.
 //   num_sources: (input) number of source vertices (must be > 0).
 //   batch_terminal_transitions: (input) implementation hint; when true,
 //              terminal transitions are applied in batches.
 //   msg: (input/output) error message buffer of LAGRAPH_MSG_LEN bytes.
 LAGRAPHX_PUBLIC
-GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *adj_matrices,
+GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const GrB_Matrix *adj_matrices, const RSM *rsm,
                           const GrB_Index *sources, GrB_Index num_sources,
                           bool batch_terminal_transitions, char *msg);
 
@@ -1658,8 +1658,8 @@ GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const RSM *rsm, con
 // and the output contract are identical to LAGraph_CFL_reachability_RSM, except that
 // there is no batch_terminal_transitions hint.
 LAGRAPHX_PUBLIC
-GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const RSM *rsm,
-                                  const GrB_Matrix *adj_matrices, const GrB_Index *sources,
+GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const GrB_Matrix *adj_matrices,
+                                  const RSM *rsm, const GrB_Index *sources,
                                   GrB_Index num_sources, char *msg);
 
 // LAGraph_CFL_AllPaths_Kronecker: All-Pairs CFL Reachability via the

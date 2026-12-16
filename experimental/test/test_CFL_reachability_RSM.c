@@ -106,9 +106,9 @@ static void check_all_impls(const char *name, RSM *rsm, GrB_Matrix *graph_term,
     {
         GrB_Vector result = GrB_NULL;
         GrB_Info info = (impl == 2)
-            ? LAGraph_CFL_reachability_RSM_blocked (&result, rsm, graph_term, sources, n_sources,
+            ? LAGraph_CFL_reachability_RSM_blocked (&result, graph_term, rsm, sources, n_sources,
                                        msg)
-            : LAGraph_CFL_reachability_RSM (&result, rsm, graph_term, sources, n_sources,
+            : LAGraph_CFL_reachability_RSM (&result, graph_term, rsm, sources, n_sources,
                                impl == 1, msg);
         char tname[32];
         snprintf (tname, sizeof (tname), "%s/impl%d", name, impl);
@@ -364,7 +364,7 @@ void test_TC10_c_alias_overflow(void)
     GrB_Vector result = GrB_NULL;
 
     GrB_Index sources[] = {0};
-    GrB_Info info = LAGraph_CFL_reachability_RSM (&result, rsm, graph_term, sources, /*num_sources=*/1,
+    GrB_Info info = LAGraph_CFL_reachability_RSM (&result, graph_term, rsm, sources, /*num_sources=*/1,
                                      false, msg);
     if (info == GrB_SUCCESS)
     {
@@ -402,14 +402,14 @@ void test_TC12_zero_sources(void)
     GrB_Index sources[] = {0};
 
     // LAGraph_CFL_reachability_RSM: num_sources = 0 -> GrB_INVALID_VALUE
-    GrB_Info info = LAGraph_CFL_reachability_RSM (&result, rsm, graph_term, sources, 0, false,
+    GrB_Info info = LAGraph_CFL_reachability_RSM (&result, graph_term, rsm, sources, 0, false,
                                      msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("LAGraph_CFL_reachability_RSM: expected GrB_INVALID_VALUE for 0 sources, got %d (%s)",
              (int)info, msg);
 
     // LAGraph_CFL_reachability_RSM_blocked: num_sources = 0 -> GrB_INVALID_VALUE
-    info = LAGraph_CFL_reachability_RSM_blocked (&result, rsm, graph_term, sources, 0, msg);
+    info = LAGraph_CFL_reachability_RSM_blocked (&result, graph_term, rsm, sources, 0, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("LAGraph_CFL_reachability_RSM_blocked: expected GrB_INVALID_VALUE for 0 sources, got %d (%s)",
              (int)info, msg);
@@ -735,14 +735,14 @@ void test_TC24_dim_mismatch(void)
     GrB_Index sources[] = {0};
     GrB_Vector result = GrB_NULL;
 
-    GrB_Info info = LAGraph_CFL_reachability_RSM (&result, rsm, graph_term, sources, 1, false,
+    GrB_Info info = LAGraph_CFL_reachability_RSM (&result, graph_term, rsm, sources, 1, false,
                                      msg);
     TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
     TEST_MSG("TC24: LAGraph_CFL_reachability_RSM: expected GrB_DIMENSION_MISMATCH, got %d (%s)", (int)info,
              msg);
     GrB_free (&result);
 
-    info = LAGraph_CFL_reachability_RSM_blocked (&result, rsm, graph_term, sources, 1, msg);
+    info = LAGraph_CFL_reachability_RSM_blocked (&result, graph_term, rsm, sources, 1, msg);
     TEST_CHECK(info == GrB_DIMENSION_MISMATCH);
     TEST_MSG("TC24: LAGraph_CFL_reachability_RSM_blocked: expected GrB_DIMENSION_MISMATCH, got %d (%s)",
              (int)info, msg);
@@ -795,14 +795,14 @@ static void check_both_impls_error(RSM *rsm, GrB_Matrix *graph_term,
                                    GrB_Info expected, const char *what)
 {
     GrB_Vector result = GrB_NULL;
-    GrB_Info info = LAGraph_CFL_reachability_RSM (&result, rsm, graph_term, sources, n_sources,
+    GrB_Info info = LAGraph_CFL_reachability_RSM (&result, graph_term, rsm, sources, n_sources,
                                                  false, msg);
     TEST_CHECK(info == expected);
     TEST_MSG("%s: LAGraph_CFL_reachability_RSM expected %d, got %d (%s)", what, (int)expected,
              (int)info, msg);
     GrB_free (&result);
 
-    info = LAGraph_CFL_reachability_RSM_blocked (&result, rsm, graph_term, sources, n_sources, msg);
+    info = LAGraph_CFL_reachability_RSM_blocked (&result, graph_term, rsm, sources, n_sources, msg);
     TEST_CHECK(info == expected);
     TEST_MSG("%s: LAGraph_CFL_reachability_RSM_blocked expected %d, got %d (%s)", what,
              (int)expected, (int)info, msg);

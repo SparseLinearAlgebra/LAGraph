@@ -1012,7 +1012,7 @@ static GrB_Info run_query(Query *q, GrB_Vector *reachable, char *msg)
 #endif
 
 // See the documentation in LAGraphX.h for details.
-GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const RSM *rsm, const GrB_Matrix *adj_matrices,
+GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const GrB_Matrix *adj_matrices, const RSM *rsm,
                           const GrB_Index *sources, GrB_Index num_sources,
                           bool batch_terminal_transitions, char *msg)
 {
