@@ -83,7 +83,6 @@
 #include "LG_internal.h"
 #include "LAGraph_CFL_common.h"
 #include <LAGraphX.h>
-#include "LAGraph_CFL_rule_classify.h"
 #include "LAGraph_CFL_EWCNF_expand.h"
 
 // The AllPathsElem element algebra (merge/insert/add/mult/set and the
@@ -199,8 +198,8 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     LG_TRY (LAGraph_Calloc ((void**)&term_rules, new_rules_count, sizeof (GrB_Index), msg));
     LG_TRY (LAGraph_Calloc ((void**)&bin_rules, new_rules_count, sizeof (GrB_Index), msg));
 
-    CFL_CLASSIFY_RULES(new_rules, new_rules_count, eps_rules, eps_rules_count,
-                       term_rules, term_rules_count, bin_rules, bin_rules_count);
+    LAGraph_CFL_classify_rules_ewcnf (eps_rules, &eps_rules_count, term_rules, &term_rules_count,
+                                      bin_rules, &bin_rules_count, new_rules, new_rules_count);
 
     for (GrB_Index i = 0; i < term_rules_count; i++) {
         LAGraph_rule_EWCNF term_rule = new_rules[term_rules[i]];

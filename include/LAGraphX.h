@@ -1931,6 +1931,41 @@ enum {
     uint8_t indexed;        // Bitmask of indexed symbols
 } LAGraph_rule_EWCNF;
 
+// LAGraph_CFL_classify_rules_ewcnf: groups the rules of an Extended Weak
+// Chomsky Normal Form grammar (represented by LAGraph_rule_EWCNF structures)
+// by their type:
+//   - epsilon rules (prod_A == -1 && prod_B == -1)
+//   - terminal rules (prod_A != -1 && prod_B == -1)
+//   - binary rules   (prod_A != -1 && prod_B != -1)
+//
+// It also counts the number of rules of each type.
+//
+// This is the EWCNF counterpart of LAGraph_CFL_classify_rules. The two rule
+// structs are not interchangeable: although they share the first three
+// fields, LAGraph_rule_WCNF elements are 24 bytes while LAGraph_rule_EWCNF
+// elements are 32, so an EWCNF array must not be cast to
+// const LAGraph_rule_WCNF * (array indexing would use the wrong stride).
+//
+// Important: This function does not validate the rules.
+// It assumes prior validation (e.g., by LAGraph_CFL_check_grammar_input_ewcnf).
+// The caller must allocate the three index arrays with at least rules_count
+// elements each; on return, the count outputs hold the number of rules of
+// each type, and their sum equals rules_count.
+
+LAGRAPHX_PUBLIC
+void LAGraph_CFL_classify_rules_ewcnf(
+    // Output
+    GrB_Index *eps_rules,  // Array of eps-rules
+    GrB_Index *eps_count,  // Number of epsilon rules
+    GrB_Index *term_rules, // Array of term-rules
+    GrB_Index *term_count, // Number of terminal rules
+    GrB_Index *bin_rules,  // Array of bin-rules
+    GrB_Index *bin_count,  // Number of binary rules
+    // Input
+    const LAGraph_rule_EWCNF *rules, // Array of all rules
+    GrB_Index rules_count             // Number of rules
+);
+
 // LAGraph_CFL_check_grammar_input_ewcnf: Checks an EWCNF grammar
 //
 // Checks:
