@@ -283,15 +283,21 @@ GrB_Info LAGraph_CFL_AllPaths(
                 GrB_NULL));
         }
 
+        // Materialize before handing the matrices to the caller: the
+        // fixpoint loop leaves them with possibly-deferred operations
+        // pending, and each AllPathsElem owns a dynamically allocated
+        // array that the caller will read by iterating the matrix. Waiting
+        // to MATERIALIZE guarantees every element is in its final state.
+        // All waits precede all transfers, so a wait failure frees the
+        // matrices while they are still function-owned (LG_FREE_ALL) and
+        // leaves outputs untouched.
+        for (GrB_Index i = 0; i < nonterms_count; i++)
+        {
+            GRB_TRY (GrB_Matrix_wait (nonterm_matrices[i], GrB_MATERIALIZE));
+        }
         for (GrB_Index i = 0; i < nonterms_count; i++)
         {
             outputs[i] = nonterm_matrices[i];
-            // Materialize before handing the matrices to the caller: the
-            // fixpoint loop leaves them with possibly-deferred operations
-            // pending, and each AllPathsElem owns a dynamically allocated
-            // array that the caller will read by iterating the matrix. Waiting
-            // to MATERIALIZE guarantees every element is in its final state.
-            GrB_Matrix_wait (outputs[i], GrB_MATERIALIZE);
         }
     } // End of postprocessing mode
     LG_FREE_WORK;

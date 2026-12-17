@@ -271,11 +271,15 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
         ));
     }
 
+    // All waits precede all transfers, so a wait failure does not leave the
+    // outputs array partially populated.
+    for (GrB_Index i = 0; i < symbols_amount; i++) {
+        if (all_paths_matrices[i] != NULL) {
+            GRB_TRY (GrB_Matrix_wait (all_paths_matrices[i], GrB_MATERIALIZE));
+        }
+    }
     for (GrB_Index i = 0; i < symbols_amount; i++) {
         outputs[i] = all_paths_matrices[i];
-        if (outputs[i] != NULL) {
-            GrB_Matrix_wait (outputs[i], GrB_MATERIALIZE);
-        }
     }
 
     LG_FREE_WORK;
