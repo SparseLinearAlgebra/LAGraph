@@ -18,49 +18,85 @@
 #include <LAGraphX.h>
 
 //------------------------------------------------------------------------------
+// KroneckerWorkspace: the workspace built by LAGraph_CFL_Kronecker_setup and
+// shared by the LAGraph_CFL_AllPaths_Kronecker variants
+//------------------------------------------------------------------------------
+//
+// Zero-initialize before calling setup; on success the fields are owned by the
+// caller and released by LAGraph_CFL_Kronecker_free_workspace. The per-sweep
+// matrices (DeltaM, Frontier, NextFrontier) and the pattern-union scalar are
+// allocated by the variant, not setup, and stay variant locals.
+typedef struct
+{
+    GrB_Index nt_count;         // Number of nonterminals (rsm->nonterminal_count)
+    GrB_Index g_dim;            // Number of vertices of the graph
+    GrB_Index r_dim;            // Number of RSM states (rsm->state_count)
+    GrB_Index kronecker_dim;    // r_dim * g_dim
+    GrB_Matrix identity_matrix; // g_dim x g_dim identity matrix
+    GrB_Matrix adj_work;        // kronecker_dim x kronecker_dim accumulated
+                                // Kronecker transitions of the product automaton
+    GrB_Matrix row_block;       // g_dim x kronecker_dim workspace for the row
+                                // block of the frontier/closure of one nonterminal
+    GrB_Matrix delta;           // g_dim x g_dim workspace for the new (v -> v')
+                                // pairs of one nonterminal in a single sweep
+    GrB_Matrix final_column;    // r_dim x 1 final-state column of one nonterminal
+    GrB_Matrix *final_sel;      // final_sel[nt] = kron(final_states[nt], I_g),
+                                // kronecker_dim x g_dim; allocated by setup
+} KroneckerWorkspace;
+
+// LAGraph_CFL_Kronecker_free_workspace: release the workspace built by
+// LAGraph_CFL_Kronecker_setup. Null-safe and idempotent, so a partially built
+// workspace is safe to pass.
+static inline void LAGraph_CFL_Kronecker_free_workspace (KroneckerWorkspace *ws)
+{
+    GrB_free (&ws->identity_matrix);
+    GrB_free (&ws->adj_work);
+    GrB_free (&ws->row_block);
+    GrB_free (&ws->delta);
+    GrB_free (&ws->final_column);
+    if (ws->final_sel != NULL)
+    {
+        for (GrB_Index k = 0; k < ws->nt_count; ++k)
+        {
+            GrB_free (&ws->final_sel [k]);
+        }
+        LAGraph_Free ((void **) &ws->final_sel, NULL);
+    }
+}
+
+//------------------------------------------------------------------------------
 // Shared cleanup macros for the LAGraph_CFL_AllPaths_Kronecker variants
 //------------------------------------------------------------------------------
 //
-// LG_FREE_KRONECKER_WORK releases the workspace common to both variants. It is
-// expanded inside each entry function, where the referenced locals (the
-// NULL-initialized GrB_Matrix / GrB_Scalar workspaces, the final_sel array,
-// and nt_count) are in scope. GrB_free / LAGraph_Free are null-safe, so
-// listing every resource is correct even when an early allocation failed. Each
-// variant defines its own LG_FREE_WORK as its variant-specific frees followed
-// by LG_FREE_KRONECKER_WORK.
+// LG_FREE_KRONECKER_WORK releases the workspace common to both variants: the
+// per-sweep matrices (DeltaM, Frontier, NextFrontier) and the pattern-union
+// scalar (false_scalar), followed by the setup-built KroneckerWorkspace (ws),
+// via LAGraph_CFL_Kronecker_free_workspace. It is expanded inside each entry
+// function, where those locals and ws are in scope. GrB_free / LAGraph_Free
+// are null-safe, so listing every resource is correct even when an early
+// allocation failed. Each variant defines its own LG_FREE_WORK as its
+// variant-specific frees followed by LG_FREE_KRONECKER_WORK.
 #define LG_FREE_KRONECKER_WORK                                               \
 {                                                                            \
-    GrB_free (&identity_matrix);                                             \
-    GrB_free (&final_column);                                                \
-    GrB_free (&row_block);                                                   \
-    GrB_free (&delta);                                                       \
     GrB_free (&DeltaM);                                                      \
-    GrB_free (&adj_work);                                                    \
     GrB_free (&false_scalar);                                                \
     GrB_free (&Frontier);                                                    \
     GrB_free (&NextFrontier);                                                \
-    if (final_sel != NULL)                                                   \
-    {                                                                        \
-        for (GrB_Index k = 0; k < nt_count; ++k)                               \
-        {                                                                    \
-            GrB_free (&final_sel [k]);                                       \
-        }                                                                    \
-    }                                                                        \
-    LAGraph_Free ((void **) &final_sel, NULL);                               \
+    LAGraph_CFL_Kronecker_free_workspace (&ws);                              \
 }
 
 // LG_FREE_ALL releases the workspace plus the output arguments. It is
 // identical for both variants, so it lives here. It references the per-file
 // LG_FREE_WORK (defined before this header in each variant file) and the
-// entry function's outputs, nt_count, and M_transitions_out locals.
+// entry function's outputs, ws, and M_transitions_out locals.
 #define LG_FREE_ALL                                                          \
 {                                                                            \
     LG_FREE_WORK;                                                            \
-    for (GrB_Index k = 0; outputs != NULL && k < nt_count; ++k)                \
+    for (GrB_Index k = 0; outputs != NULL && k < ws.nt_count; ++k)           \
     {                                                                        \
         GrB_free (&outputs [k]);                                             \
     }                                                                        \
-    if (M_transitions_out != NULL) GrB_free (M_transitions_out);                 \
+    if (M_transitions_out != NULL) GrB_free (M_transitions_out);             \
 }
 
 //------------------------------------------------------------------------------
@@ -108,36 +144,18 @@ static inline GrB_Info LAGraph_CFL_Kronecker_pattern_union (GrB_Matrix X,
 // transitions into adj_work, and initializes outputs[nt] and the
 // per-nonterminal selection matrices final_sel[nt].
 //
-// The matrix out parameters are addresses of the caller's NULL-initialized
-// GrB_Matrix variables; this function creates the matrices they point to.
-// final_sel is allocated by this function. On success, everything created is
-// owned by the caller. On error, everything created is freed and the out
-// parameters are left NULL (outputs[nt] is set to NULL for all nt after
-// validation, before any allocation).
+// The workspace out parameter is the address of the caller's
+// zero-initialized KroneckerWorkspace; this function fills its fields and
+// creates the matrices they hold. final_sel is allocated by this function.
+// On success, everything created is owned by the caller. On error, everything
+// created is freed and the workspace fields are left NULL (outputs[nt] is set
+// to NULL for all nt after validation, before any allocation).
 GrB_Info LAGraph_CFL_Kronecker_setup
 (
     // In/out
     GrB_Matrix *outputs, // outputs[nt] is initialized for nt in [0, nt_count)
     // Out
-    GrB_Index *nt_count, // Number of nonterminals (rsm->nonterminal_count)
-    GrB_Index *g_dim, // Number of vertices of the graph
-    GrB_Index *r_dim, // Number of RSM states (rsm->state_count)
-    GrB_Index *kronecker_dim, // r_dim * g_dim
-    GrB_Matrix *identity_matrix, // address of a GrB_Matrix: g_dim x g_dim
-                                 // identity matrix
-    GrB_Matrix *adj_work, // address of a GrB_Matrix: kronecker_dim x
-                          // kronecker_dim, accumulated Kronecker transitions
-                          // of the product automaton
-    GrB_Matrix *row_block, // address of a GrB_Matrix: g_dim x kronecker_dim,
-                           // workspace for the row block of the
-                           // frontier/closure of one nonterminal
-    GrB_Matrix *delta, // address of a GrB_Matrix: g_dim x g_dim, workspace
-                       // for the new (v -> v') pairs of one nonterminal in a
-                       // single sweep
-    GrB_Matrix *final_column, // address of a GrB_Matrix: r_dim x 1,
-                              // final-state column of one nonterminal
-    GrB_Matrix **final_sel, // final_sel[nt] = kron(final_states[nt], I_g),
-                            // kronecker_dim x g_dim; allocated here
+    KroneckerWorkspace *ws, // setup-built workspace (see KroneckerWorkspace)
     // In
     const GrB_Matrix *adj_matrices, // Adjacency matrices of the terminals
                                     // (one per rsm->terminal_count)

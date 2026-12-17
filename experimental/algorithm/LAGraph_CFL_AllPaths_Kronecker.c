@@ -94,16 +94,11 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
 {
 #if LAGRAPH_SUITESPARSE
 
-    GrB_Matrix identity_matrix = NULL, start_matrix = NULL, final_column = NULL;
-    GrB_Matrix adj_work = NULL, DeltaM = NULL; // DeltaM: new Kronecker
-                                               // transitions of the current sweep
-    GrB_Matrix Reach = NULL;
+    KroneckerWorkspace ws = { 0 };
+    GrB_Matrix start_matrix = NULL, Reach = NULL;
+    GrB_Matrix DeltaM = NULL; // DeltaM: new Kronecker transitions of the
+                              // current sweep
     GrB_Matrix Frontier = NULL, NextFrontier = NULL;
-    GrB_Matrix row_block = NULL, delta = NULL; // delta: new (v -> v') pairs of
-                                               // one nonterminal in a sweep
-    GrB_Matrix *final_sel = NULL;
-    GrB_Index nt_count = 0;
-    GrB_Index g_dim = 0, r_dim = 0, kronecker_dim = 0;
     KRONECKER_FALSE_SCALAR (false_scalar);
     LG_CLEAR_MSG;
 
@@ -111,32 +106,30 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
         "The output matrix pointer cannot be null.");
     *M_transitions_out = NULL;
 
-    LG_TRY (LAGraph_CFL_Kronecker_setup (outputs, &nt_count, &g_dim, &r_dim,
-        &kronecker_dim, &identity_matrix, &adj_work, &row_block, &delta,
-        &final_column, &final_sel, adj_matrices, rsm, msg));
+    LG_TRY (LAGraph_CFL_Kronecker_setup (outputs, &ws, adj_matrices, rsm, msg));
 
     // The multi-source BFS frontier/reached matrices have one row per
-    // (nonterminal, source vertex) pair, i.e. nt_count * g_dim rows; that
-    // product must fit a GraphBLAS matrix dimension.
-    LG_ASSERT_MSG (product_fits (nt_count, g_dim), GrB_INVALID_VALUE,
-        "The BFS frontier row count (nt_count * g_dim) exceeds the GraphBLAS limit.");
-    GrB_Index sources_count = (GrB_Index)nt_count * g_dim;
+    // (nonterminal, source vertex) pair; that row count must fit a GraphBLAS
+    // matrix dimension.
+    LG_ASSERT_MSG (product_fits (ws.nt_count, ws.g_dim), GrB_INVALID_VALUE,
+        "The BFS frontier row count exceeds the GraphBLAS limit.");
+    GrB_Index sources_count = (GrB_Index)ws.nt_count * ws.g_dim;
 
-    GRB_TRY (GrB_Matrix_new (&start_matrix, GrB_BOOL, nt_count, r_dim));
-    for (GrB_Index nt = 0; nt < nt_count; ++nt)
+    GRB_TRY (GrB_Matrix_new (&start_matrix, GrB_BOOL, ws.nt_count, ws.r_dim));
+    for (GrB_Index nt = 0; nt < ws.nt_count; ++nt)
     {
         GRB_TRY (GrB_Matrix_setElement_BOOL (start_matrix, true, nt,
             rsm->start_states [nt]));
     }
-    GRB_TRY (GrB_Matrix_new (&DeltaM, GrB_BOOL, kronecker_dim, kronecker_dim));
+    GRB_TRY (GrB_Matrix_new (&DeltaM, GrB_BOOL, ws.kronecker_dim, ws.kronecker_dim));
     GRB_TRY (GrB_Matrix_new (&Frontier, GrB_BOOL, sources_count,
-        kronecker_dim));
+        ws.kronecker_dim));
     GRB_TRY (GrB_Matrix_new (&NextFrontier, GrB_BOOL, sources_count,
-        kronecker_dim));
-    GRB_TRY (GrB_Matrix_new (&Reach, GrB_BOOL, sources_count, kronecker_dim));
+        ws.kronecker_dim));
+    GRB_TRY (GrB_Matrix_new (&Reach, GrB_BOOL, sources_count, ws.kronecker_dim));
 
     GRB_TRY (GrB_kronecker (Frontier, NULL, NULL, GxB_PAIR_BOOL, start_matrix,
-        identity_matrix, NULL));
+        ws.identity_matrix, NULL));
     GRB_TRY (GrB_Matrix_dup (&Reach, Frontier));
 
     GrB_Index frontier_nvals;
@@ -147,14 +140,14 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
         // this sweep, and turn them into macro-transitions.
         GRB_TRY (GrB_Matrix_clear (DeltaM));
         LG_TRY (LAGraph_CFL_Kronecker_extract_pairs (DeltaM, outputs, Frontier,
-            row_block, delta, final_sel, false_scalar, NULL, rsm, nt_count,
-            g_dim, kronecker_dim, msg));
+            ws.row_block, ws.delta, ws.final_sel, false_scalar, NULL, rsm, ws.nt_count,
+            ws.g_dim, ws.kronecker_dim, msg));
 
         // Step 2: advance the frontier along the known transitions, keeping
         // only combined states not in Reach (RSC = replace + structure of
         // the mask + complement of the mask).
         GRB_TRY (GrB_mxm (NextFrontier, Reach, NULL, GxB_ANY_PAIR_BOOL,
-            Frontier, adj_work, GrB_DESC_RSC));
+            Frontier, ws.adj_work, GrB_DESC_RSC));
 
         GrB_Index new_edges;
         GRB_TRY (GrB_Matrix_nvals (&new_edges, DeltaM));
@@ -162,11 +155,11 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
         {
             // Also advance along the new macro-transitions, from any reached
             // state (SC = structure of the mask + complement of the mask,
-            // accumulating into NextFrontier). Merge them into adj_work so
+            // accumulating into NextFrontier). Merge them into ws.adj_work so
             // later sweeps can traverse them as ordinary transitions.
             GRB_TRY (GrB_mxm (NextFrontier, Reach, GxB_ANY_BOOL,
                 GxB_ANY_PAIR_BOOL, Reach, DeltaM, GrB_DESC_SC));
-            GRB_TRY (LAGraph_CFL_Kronecker_pattern_union (adj_work, false_scalar, DeltaM));
+            GRB_TRY (LAGraph_CFL_Kronecker_pattern_union (ws.adj_work, false_scalar, DeltaM));
         }
 
         // Step 3: mark the new states as reached and make them the frontier.
@@ -178,8 +171,8 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
         GRB_TRY (GrB_Matrix_nvals (&frontier_nvals, Frontier));
     }
 
-    *M_transitions_out = adj_work;
-    adj_work = NULL;
+    *M_transitions_out = ws.adj_work;
+    ws.adj_work = NULL;
     LG_FREE_WORK;
     return (GrB_SUCCESS);
 #else

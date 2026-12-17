@@ -78,17 +78,10 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
 {
 #if LAGRAPH_SUITESPARSE
 
-    GrB_Matrix identity_matrix = NULL, final_column = NULL;
-    GrB_Matrix adj_work = NULL, DeltaM = NULL, Closure = NULL; // DeltaM: new
-                                                               // Kronecker
-                                                               // transitions of
-                                                               // the current sweep
+    KroneckerWorkspace ws = { 0 };
+    GrB_Matrix DeltaM = NULL, Closure = NULL; // DeltaM: new Kronecker
+                                              // transitions of the current sweep
     GrB_Matrix Frontier = NULL, NextFrontier = NULL;
-    GrB_Matrix row_block = NULL, delta = NULL; // delta: new (v -> v') pairs of
-                                               // one nonterminal in a sweep
-    GrB_Matrix *final_sel = NULL;
-    GrB_Index nt_count = 0;
-    GrB_Index g_dim = 0, r_dim = 0, kronecker_dim = 0;
     KRONECKER_FALSE_SCALAR(false_scalar);
     LG_CLEAR_MSG;
 
@@ -96,15 +89,13 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
         "The output matrix pointer cannot be null.");
     *M_transitions_out = NULL;
 
-    LG_TRY (LAGraph_CFL_Kronecker_setup (outputs, &nt_count, &g_dim, &r_dim,
-        &kronecker_dim, &identity_matrix, &adj_work, &row_block, &delta,
-        &final_column, &final_sel, adj_matrices, rsm, msg));
+    LG_TRY (LAGraph_CFL_Kronecker_setup (outputs, &ws, adj_matrices, rsm, msg));
 
-    GRB_TRY (GrB_Matrix_new (&Closure, GrB_BOOL, kronecker_dim, kronecker_dim));
-    GRB_TRY (GrB_Matrix_new (&Frontier, GrB_BOOL, kronecker_dim, kronecker_dim));
-    GRB_TRY (GrB_Matrix_new (&NextFrontier, GrB_BOOL, kronecker_dim,
-        kronecker_dim));
-    GRB_TRY (GrB_Matrix_dup (&DeltaM, adj_work));
+    GRB_TRY (GrB_Matrix_new (&Closure, GrB_BOOL, ws.kronecker_dim, ws.kronecker_dim));
+    GRB_TRY (GrB_Matrix_new (&Frontier, GrB_BOOL, ws.kronecker_dim, ws.kronecker_dim));
+    GRB_TRY (GrB_Matrix_new (&NextFrontier, GrB_BOOL, ws.kronecker_dim,
+        ws.kronecker_dim));
+    GRB_TRY (GrB_Matrix_dup (&DeltaM, ws.adj_work));
 
     while (true)
     {
@@ -114,7 +105,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
         // not yet in Closure (SC = structure of the mask + complement of the
         // mask, accumulating into Frontier).
         GRB_TRY (GrB_assign (Frontier, Closure, NULL, DeltaM, GrB_ALL,
-            kronecker_dim, GrB_ALL, kronecker_dim, GrB_DESC_RSC));
+            ws.kronecker_dim, GrB_ALL, ws.kronecker_dim, GrB_DESC_RSC));
         GRB_TRY (GrB_mxm (Frontier, Closure, GxB_ANY_BOOL, GxB_ANY_PAIR_BOOL,
             Closure, DeltaM, GrB_DESC_SC));
         GRB_TRY (LAGraph_CFL_Kronecker_pattern_union (Closure, false_scalar, Frontier));
@@ -140,20 +131,20 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
         // this iteration, and turn them into new macro-transitions.
         GRB_TRY (GrB_Matrix_clear (DeltaM));
         LG_TRY (LAGraph_CFL_Kronecker_extract_pairs (DeltaM, outputs, Closure,
-            row_block, delta, final_sel, false_scalar, rsm->start_states, rsm,
-            nt_count, g_dim, kronecker_dim, msg));
+            ws.row_block, ws.delta, ws.final_sel, false_scalar, rsm->start_states, rsm,
+            ws.nt_count, ws.g_dim, ws.kronecker_dim, msg));
 
         // Step 3: stop when no new macro-transitions appeared; otherwise
-        // merge them into adj_work and repeat.
+        // merge them into ws.adj_work and repeat.
         GrB_Index new_edges;
         GRB_TRY (GrB_Matrix_nvals (&new_edges, DeltaM));
         if (new_edges == 0) break;
 
-        GRB_TRY (LAGraph_CFL_Kronecker_pattern_union (adj_work, false_scalar, DeltaM));
+        GRB_TRY (LAGraph_CFL_Kronecker_pattern_union (ws.adj_work, false_scalar, DeltaM));
     }
 
-    *M_transitions_out = adj_work;
-    adj_work = NULL;
+    *M_transitions_out = ws.adj_work;
+    ws.adj_work = NULL;
     LG_FREE_WORK;
     return (GrB_SUCCESS);
 #else
