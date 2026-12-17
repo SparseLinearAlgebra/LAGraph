@@ -152,8 +152,6 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
         &AllPaths_set, &Theta, &bottom_scalar));
     AllPaths_type = *all_paths_ptr_t;
 
-    LG_CLEAR_MSG;
-
     LG_TRY (LAGraph_Calloc ((void **)&outputs_reachability, symbols_amount, sizeof (GrB_Matrix), msg));
     LG_TRY (LAGraph_CFL_reachability_adv (outputs_reachability, adj_matrices, symbols_amount, rules, rules_count, optimizations, msg));
 

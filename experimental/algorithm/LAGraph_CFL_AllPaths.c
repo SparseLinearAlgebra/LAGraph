@@ -237,9 +237,6 @@ GrB_Info LAGraph_CFL_AllPaths(
     }
     // postprocessing mode
     else if (mode == LAGRAPH_CFL_ALLPATHS_MODE_POSTPROCESSING) {
-        LG_CLEAR_MSG;
-        msg_len = 0;
-
         LG_TRY (LAGraph_Calloc ((void **)&outputs_reachability, nonterms_count, sizeof (GrB_Matrix), msg));
         LG_TRY (LAGraph_CFL_reachability (outputs_reachability, adj_matrices, terms_count, \
           nonterms_count, rules, rules_count, \

@@ -189,10 +189,10 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
                      eps_rules_count, term_rules, term_rules_count, bin_rules,
                      bin_rules_count, msg)) != GrB_SUCCESS) {
                 if (info == GrB_NO_VALUE) {
-                    LG_TRY (LAGraph_Free ((void **)&left.edges, NULL));
+                    LAGraph_Free ((void **)&left.edges, NULL);
                     continue;
                 }
-                LG_TRY (LAGraph_Free ((void **)&left.edges, NULL));
+                LAGraph_Free ((void **)&left.edges, NULL);
                 LG_FREE_WORK;
                 return info;
             }
