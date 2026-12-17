@@ -59,6 +59,14 @@
 // The Support hash table is resized once its load reaches 3/4 of capacity.
 #define SUPPORT_MAX_LOAD_DENOM 4
 
+// Error handling: every helper checks its calls with TRY_INNER and binds
+// FREE_INNER() to a no-op, because all allocations land in struct fields
+// (Query, Setup, TerminalPlan, Tuples, Support) and cleanup is centralized in
+// free_query / free_setup, which the owner calls unconditionally on every
+// path (the entry point sweeps free_query in its tail; init_query sweeps
+// free_setup right after build_plan). Realloc-based growth keeps the old
+// arrays intact on failure, so no partial state escapes the sweep.
+
 // Dynamic array of (row, col, value) tuples: shuttles entries between
 // GraphBLAS matrices and flat buffers (read_tuples / build_from_tuples).
 typedef struct
@@ -79,6 +87,10 @@ static void free_tuples(Tuples *tup)
 // including any that have already grown.
 static int reserve_more(Tuples *tup, GrB_Index extra, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     const size_t limit = SIZE_MAX / sizeof *tup->row;
     if (extra > limit - tup->count)
         return GrB_OUT_OF_MEMORY;
@@ -90,9 +102,9 @@ static int reserve_more(Tuples *tup, GrB_Index extra, char *msg)
     while (capacity < needed)
         capacity = capacity <= limit / TUPLES_GROW_FACTOR ? TUPLES_GROW_FACTOR * capacity : needed;
 
-    LG_TRY (LAGraph_Realloc ((void **)&tup->row, capacity, tup->capacity, sizeof *tup->row, msg));
-    LG_TRY (LAGraph_Realloc ((void **)&tup->col, capacity, tup->capacity, sizeof *tup->col, msg));
-    LG_TRY (LAGraph_Realloc ((void **)&tup->value, capacity, tup->capacity, sizeof *tup->value, msg));
+    TRY_INNER (LAGraph_Realloc ((void **)&tup->row, capacity, tup->capacity, sizeof *tup->row, msg));
+    TRY_INNER (LAGraph_Realloc ((void **)&tup->col, capacity, tup->capacity, sizeof *tup->col, msg));
+    TRY_INNER (LAGraph_Realloc ((void **)&tup->value, capacity, tup->capacity, sizeof *tup->value, msg));
     tup->capacity = capacity;
     return GrB_SUCCESS;
 }
@@ -107,18 +119,26 @@ static void append_tuple(Tuples *tup, GrB_Index row, GrB_Index col)
 
 static int read_tuples(Tuples *tup, GrB_Matrix matrix, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     GrB_Index count;
-    GRB_TRY (GrB_Matrix_nvals (&count, matrix));
+    TRY_INNER (GrB_Matrix_nvals (&count, matrix));
     tup->count = 0;
-    LG_TRY (reserve_more(tup, count, msg));
-    GRB_TRY (GrB_Matrix_extractTuples_BOOL (tup->row, tup->col, tup->value, &count, matrix));
+    TRY_INNER (reserve_more(tup, count, msg));
+    TRY_INNER (GrB_Matrix_extractTuples_BOOL (tup->row, tup->col, tup->value, &count, matrix));
     tup->count = count;
     return GrB_SUCCESS;
 }
 
 static int build_from_tuples(GrB_Matrix matrix, const Tuples *tup, char *msg)
 {
-    GRB_TRY (GrB_Matrix_build_BOOL (matrix, tup->row, tup->col, tup->value, tup->count, GrB_LOR));
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
+    TRY_INNER (GrB_Matrix_build_BOOL (matrix, tup->row, tup->col, tup->value, tup->count, GrB_LOR));
     return GrB_SUCCESS;
 }
 
@@ -146,6 +166,10 @@ static GrB_Index support_slot(const Support *s, GrB_Index key)
 
 static int add_support(Support *s, GrB_Index key, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     if (s->count >= s->capacity - s->capacity / SUPPORT_MAX_LOAD_DENOM)
     {
         if (s->capacity > UINT64_MAX / TUPLES_GROW_FACTOR)
@@ -153,7 +177,7 @@ static int add_support(Support *s, GrB_Index key, char *msg)
         Support grown = {.count = s->count,
                          .capacity = s->capacity ? TUPLES_GROW_FACTOR * s->capacity
                                                  : TUPLES_INIT_CAP};
-        LG_TRY (ALLOC (grown.keys, grown.capacity));
+        TRY_INNER (ALLOC (grown.keys, grown.capacity));
         memset (grown.keys, 0xff, grown.capacity * sizeof *grown.keys);
         for (GrB_Index i = 0; i < s->capacity; ++i)
         {
@@ -297,17 +321,21 @@ static void free_setup(Setup *s)
 
 static int collect_transitions(Setup *s, const RSM *rsm, const GrB_Matrix *graph, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     GrB_Index labels = rsm->terminal_count;
-    LG_TRY (CALLOC (s->label_offsets, labels + 1));
+    TRY_INNER (CALLOC (s->label_offsets, labels + 1));
     GrB_Index total = 0;
     for (GrB_Index t = 0; t < labels; ++t)
     {
         GrB_Index edges;
-        GRB_TRY (GrB_Matrix_nvals (&edges, graph[t]));
+        TRY_INNER (GrB_Matrix_nvals (&edges, graph[t]));
         if (edges > 0)
         {
             GrB_Index count;
-            GRB_TRY (GrB_Matrix_nvals (&count, rsm->terminal_matrices[t]));
+            TRY_INNER (GrB_Matrix_nvals (&count, rsm->terminal_matrices[t]));
             if (count > SIZE_MAX / sizeof (Transition) - total)
                 return GrB_OUT_OF_MEMORY;
             total += count;
@@ -317,13 +345,13 @@ static int collect_transitions(Setup *s, const RSM *rsm, const GrB_Matrix *graph
     if (total == 0)
         return GrB_SUCCESS;
 
-    LG_TRY (CALLOC (s->transitions, total));
+    TRY_INNER (CALLOC (s->transitions, total));
     for (GrB_Index t = 0; t < labels; ++t)
     {
         GrB_Index first = s->label_offsets[t];
         if (first == s->label_offsets[t + 1])
             continue;
-        LG_TRY (read_tuples(&s->entries, rsm->terminal_matrices[t], msg));
+        TRY_INNER (read_tuples(&s->entries, rsm->terminal_matrices[t], msg));
         for (GrB_Index k = 0; k < s->entries.count; ++k)
         {
             Transition *tr = &s->transitions[first + k];
@@ -349,8 +377,12 @@ static void finish_offsets(GrB_Index *offsets, GrB_Index *cursor, GrB_Index Q)
 static int index_transitions(StateIndex *index, const Transition *tr, GrB_Index count, GrB_Index Q,
                              bool dual, GrB_Index *cursor, char *msg)
 {
-    LG_TRY (CALLOC (index->offsets, Q + 1));
-    LG_TRY (ALLOC (index->ids, count));
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
+    TRY_INNER (CALLOC (index->offsets, Q + 1));
+    TRY_INNER (ALLOC (index->ids, count));
     for (GrB_Index k = 0; k < count; ++k)
     {
         GrB_Index state = dual ? tr[k].to : tr[k].from;
@@ -379,15 +411,19 @@ static int compare_candidates(const void *left, const void *right)
 static int build_family(Family *f, Setup *s, const GrB_Index *ids, GrB_Index count,
                         const GrB_Matrix *graph, GrB_Index V, GrB_Index width, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     Tuples *inc = &s->incidence;
     inc->count = 0;
     if (s->label_cache_capacity < count)
     {
         // Realloc keeps the old arrays intact on failure, so free_setup can
         // still release them; the fresh tail is zeroed for the same reason.
-        LG_TRY (LAGraph_Realloc ((void **)&s->label_cache, count, s->label_cache_capacity,
+        TRY_INNER (LAGraph_Realloc ((void **)&s->label_cache, count, s->label_cache_capacity,
             sizeof (GrB_Index), msg));
-        LG_TRY (LAGraph_Realloc ((void **)&s->tuple_cache, count, s->label_cache_capacity,
+        TRY_INNER (LAGraph_Realloc ((void **)&s->tuple_cache, count, s->label_cache_capacity,
             sizeof (Tuples), msg));
         memset (s->tuple_cache + s->label_cache_capacity, 0,
             (count - s->label_cache_capacity) * sizeof (Tuples));
@@ -413,18 +449,18 @@ static int build_family(Family *f, Setup *s, const GrB_Index *ids, GrB_Index cou
             // read_tuples resets count and reuses the slot's cached arrays
             // (their capacity persists across family calls); zeroing the
             // struct here would orphan the previously allocated arrays.
-            LG_TRY (read_tuples(&s->tuple_cache[s->label_cache_count], graph[tr->label], msg));
+            TRY_INNER (read_tuples(&s->tuple_cache[s->label_cache_count], graph[tr->label], msg));
             ++s->label_cache_count;
         }
         const Tuples *edges = &s->tuple_cache[slot];
-        LG_TRY (reserve_more(inc, edges->count, msg));
+        TRY_INNER (reserve_more(inc, edges->count, msg));
         for (GrB_Index k = 0; k < edges->count; ++k)
         {
             GrB_Index v = edges->row[k], w = edges->col[k];
             if (f->dual)
             {
                 GrB_Index column = m * V + v;
-                LG_TRY (add_support(&f->support, column, msg));
+                TRY_INNER (add_support(&f->support, column, msg));
                 append_tuple(inc, column, w);
             }
             else
@@ -433,9 +469,9 @@ static int build_family(Family *f, Setup *s, const GrB_Index *ids, GrB_Index cou
     }
     // Forward labels with the same continuation share a column. Dual labels
     // use distinct member blocks even when they share both endpoint states.
-    GRB_TRY (GrB_Matrix_new (&f->incidence, GrB_BOOL, f->dual ? width : V, f->dual ? V : width));
-    LG_TRY (build_from_tuples(f->incidence, inc, msg));
-    GRB_TRY (GrB_Matrix_new (&f->operand, GrB_BOOL, V, width));
+    TRY_INNER (GrB_Matrix_new (&f->incidence, GrB_BOOL, f->dual ? width : V, f->dual ? V : width));
+    TRY_INNER (build_from_tuples(f->incidence, inc, msg));
+    TRY_INNER (GrB_Matrix_new (&f->operand, GrB_BOOL, V, width));
     return GrB_SUCCESS;
 }
 
@@ -445,16 +481,20 @@ static int build_family(Family *f, Setup *s, const GrB_Index *ids, GrB_Index cou
 static int select_families(TerminalPlan *plan, Setup *s, GrB_Index total, GrB_Index Q, GrB_Index V,
                            const GrB_Matrix *graph, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     if (total < 2)
         return GrB_SUCCESS;
-    LG_TRY (ALLOC (s->cursor, Q));
-    LG_TRY (index_transitions(&s->by_source, s->transitions, total, Q, false, s->cursor, msg));
-    LG_TRY (index_transitions(&s->by_destination, s->transitions, total, Q, true, s->cursor, msg));
+    TRY_INNER (ALLOC (s->cursor, Q));
+    TRY_INNER (index_transitions(&s->by_source, s->transitions, total, Q, false, s->cursor, msg));
+    TRY_INNER (index_transitions(&s->by_destination, s->transitions, total, Q, true, s->cursor, msg));
 
     GrB_Index capacity = s->by_source.branching_states + s->by_destination.branching_states;
     if (capacity == 0)
         return GrB_SUCCESS;
-    LG_TRY (ALLOC (s->candidates, capacity));
+    TRY_INNER (ALLOC (s->candidates, capacity));
     GrB_Index n = 0;
     for (GrB_Index q = 0; q < Q; ++q)
     {
@@ -468,7 +508,7 @@ static int select_families(TerminalPlan *plan, Setup *s, GrB_Index total, GrB_In
     // Greedily claim the largest family first. Ties favor a shared source,
     // then the lowest state index.
     qsort (s->candidates, n, sizeof *s->candidates, compare_candidates);
-    LG_TRY (CALLOC (plan->families, LAGRAPH_MIN(n, total / 2)));
+    TRY_INNER (CALLOC (plan->families, LAGRAPH_MIN(n, total / 2)));
 
     for (GrB_Index i = 0; i < n; ++i)
     {
@@ -494,7 +534,7 @@ static int select_families(TerminalPlan *plan, Setup *s, GrB_Index total, GrB_In
         f->dual = c.dual;
         if (f->dual)
             s->dual_count += count;
-        LG_TRY (build_family(f, s, ids, count, graph, V, blocks * V, msg));
+        TRY_INNER (build_family(f, s, ids, count, graph, V, blocks * V, msg));
     }
     return GrB_SUCCESS;
 }
@@ -503,11 +543,15 @@ static int select_families(TerminalPlan *plan, Setup *s, GrB_Index total, GrB_In
 // dual_members), so apply_dual can route a frontier entry to the right families.
 static int index_dual_members(TerminalPlan *plan, Setup *s, GrB_Index total, GrB_Index Q, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     if (s->dual_count == 0)
         return GrB_SUCCESS;
 
-    LG_TRY (CALLOC (plan->dual_offsets, Q + 1));
-    LG_TRY (ALLOC (plan->dual_members, s->dual_count));
+    TRY_INNER (CALLOC (plan->dual_offsets, Q + 1));
+    TRY_INNER (ALLOC (plan->dual_members, s->dual_count));
     for (GrB_Index k = 0; k < total; ++k)
     {
         Transition *tr = &s->transitions[k];
@@ -529,12 +573,16 @@ static int index_dual_members(TerminalPlan *plan, Setup *s, GrB_Index total, GrB
 static int build_ordinary_labels(TerminalPlan *plan, Setup *s, const RSM *rsm,
                                  const GrB_Matrix *graph, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     Tuples *edges = &s->entries;
     for (GrB_Index t = 0; t < rsm->terminal_count; ++t)
     {
         edges->count = 0;
         GrB_Index first = s->label_offsets[t], end = s->label_offsets[t + 1];
-        LG_TRY (reserve_more(edges, end - first, msg));
+        TRY_INNER (reserve_more(edges, end - first, msg));
         for (GrB_Index k = first; k < end; ++k)
         {
             Transition *tr = &s->transitions[k];
@@ -544,14 +592,14 @@ static int build_ordinary_labels(TerminalPlan *plan, Setup *s, const RSM *rsm,
         if (edges->count == 0)
             continue;
         if (plan->ordinary == NULL)
-            LG_TRY (CALLOC (plan->ordinary, rsm->terminal_count));
+            TRY_INNER (CALLOC (plan->ordinary, rsm->terminal_count));
         OrdinaryLabel *label = &plan->ordinary[plan->ordinary_count++];
         label->graph = graph[t];
         label->count = edges->count;
-        LG_TRY (ALLOC (label->sources, label->count));
+        TRY_INNER (ALLOC (label->sources, label->count));
         memcpy (label->sources, edges->row, label->count * sizeof *label->sources);
-        GRB_TRY (GrB_Matrix_new (&label->transitions, GrB_BOOL, rsm->state_count, rsm->state_count));
-        LG_TRY (build_from_tuples(label->transitions, edges, msg));
+        TRY_INNER (GrB_Matrix_new (&label->transitions, GrB_BOOL, rsm->state_count, rsm->state_count));
+        TRY_INNER (build_from_tuples(label->transitions, edges, msg));
     }
     return GrB_SUCCESS;
 }
@@ -562,17 +610,21 @@ static int build_ordinary_labels(TerminalPlan *plan, Setup *s, const RSM *rsm,
 static int build_plan(TerminalPlan *plan, Setup *s, const RSM *rsm, const GrB_Matrix *graph,
                       GrB_Index V, bool batch_terminal_transitions, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     if (rsm->terminal_count == 0)
         return GrB_SUCCESS;
-    LG_TRY (collect_transitions(s, rsm, graph, msg));
+    TRY_INNER (collect_transitions(s, rsm, graph, msg));
     GrB_Index total = s->label_offsets[rsm->terminal_count];
     if (total == 0)
         return GrB_SUCCESS;
 
     if (batch_terminal_transitions)
     {
-        LG_TRY (select_families(plan, s, total, rsm->state_count, V, graph, msg));
-        LG_TRY (index_dual_members(plan, s, total, rsm->state_count, msg));
+        TRY_INNER (select_families(plan, s, total, rsm->state_count, V, graph, msg));
+        TRY_INNER (index_dual_members(plan, s, total, rsm->state_count, msg));
     }
     return build_ordinary_labels(plan, s, rsm, graph, msg);
 }
@@ -589,8 +641,12 @@ typedef struct
 // product becomes the accumulator by exchanging handles; later ones are OR'd in.
 static int merge_product(Accumulator *acc, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     GrB_Index count;
-    GRB_TRY (GrB_Matrix_nvals (&count, acc->product));
+    TRY_INNER (GrB_Matrix_nvals (&count, acc->product));
     if (count == 0)
         return GrB_SUCCESS;
 
@@ -602,7 +658,7 @@ static int merge_product(Accumulator *acc, char *msg)
         acc->empty = false;
     }
     else
-        GRB_TRY (GrB_eWiseAdd (acc->entries, NULL, NULL, GrB_LOR, acc->entries, acc->product, NULL));
+        TRY_INNER (GrB_eWiseAdd (acc->entries, NULL, NULL, GrB_LOR, acc->entries, acc->product, NULL));
     return GrB_SUCCESS;
 }
 
@@ -612,7 +668,11 @@ static int merge_product(Accumulator *acc, char *msg)
 // requires both halves of the concatenation to hold.
 static int add_product(Accumulator *acc, GrB_Matrix left, GrB_Matrix right, char *msg)
 {
-    GRB_TRY (GrB_mxm (acc->product, NULL, NULL, GxB_ANY_PAIR_BOOL, left, right, NULL));
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
+    TRY_INNER (GrB_mxm (acc->product, NULL, NULL, GxB_ANY_PAIR_BOOL, left, right, NULL));
     return merge_product(acc, msg);
 }
 
@@ -671,6 +731,10 @@ static void free_query(Query *q)
 static GrB_Info init_query(Query *q, const GrB_Matrix *graph, const GrB_Index *sources,
                            GrB_Index num_sources, bool batch_terminal_transitions, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     const RSM *rsm = q->rsm;
     GrB_Index Q = rsm->state_count, V = q->V;
     q->sources = sources;
@@ -680,44 +744,48 @@ static GrB_Info init_query(Query *q, const GrB_Matrix *graph, const GrB_Index *s
     GrB_Info status = build_plan(&q->terminals, &setup, rsm, graph, V, batch_terminal_transitions,
                                  msg);
     free_setup(&setup);
-    LG_TRY (status);
+    TRY_INNER (status);
 
-    LG_TRY (CALLOC (q->boxes, rsm->nonterminal_count));
+    TRY_INNER (CALLOC (q->boxes, rsm->nonterminal_count));
     for (GrB_Index i = 0; i < rsm->nonterminal_count; ++i)
     {
-        GRB_TRY (GrB_Matrix_new (&q->boxes[i].summary, GrB_BOOL, V, V));
-        GRB_TRY (GrB_Matrix_new (&q->boxes[i].waiting, GrB_BOOL, Q * V, V));
+        TRY_INNER (GrB_Matrix_new (&q->boxes[i].summary, GrB_BOOL, V, V));
+        TRY_INNER (GrB_Matrix_new (&q->boxes[i].waiting, GrB_BOOL, Q * V, V));
     }
 
-    GRB_TRY (GrB_Matrix_new (&q->frontier, GrB_BOOL, Q, V * V));
-    GRB_TRY (GrB_Matrix_new (&q->calls, GrB_BOOL, Q, V * V));
-    GRB_TRY (GrB_Matrix_new (&q->shifted, GrB_BOOL, Q, V * V));
-    GRB_TRY (GrB_Matrix_new (&q->returns, GrB_BOOL, 1, V * V));
-    GRB_TRY (GrB_Matrix_new (&q->acc.entries, GrB_BOOL, Q * V, V));
-    GRB_TRY (GrB_Matrix_new (&q->acc.product, GrB_BOOL, Q * V, V));
+    TRY_INNER (GrB_Matrix_new (&q->frontier, GrB_BOOL, Q, V * V));
+    TRY_INNER (GrB_Matrix_new (&q->calls, GrB_BOOL, Q, V * V));
+    TRY_INNER (GrB_Matrix_new (&q->shifted, GrB_BOOL, Q, V * V));
+    TRY_INNER (GrB_Matrix_new (&q->returns, GrB_BOOL, 1, V * V));
+    TRY_INNER (GrB_Matrix_new (&q->acc.entries, GrB_BOOL, Q * V, V));
+    TRY_INNER (GrB_Matrix_new (&q->acc.product, GrB_BOOL, Q * V, V));
     q->acc.empty = true;
     if (q->terminals.count > 0)
-        GRB_TRY (GrB_Matrix_new (&q->square, GrB_BOOL, V, V));
-    GRB_TRY (GrB_Vector_new (&q->call_entries, GrB_BOOL, V));
-    GRB_TRY (GrB_Vector_new (&q->active_rows, GrB_BOOL, Q));
-    LG_TRY (ALLOC (q->active, Q));
-    LG_TRY (ALLOC (q->active_states, Q));
+        TRY_INNER (GrB_Matrix_new (&q->square, GrB_BOOL, V, V));
+    TRY_INNER (GrB_Vector_new (&q->call_entries, GrB_BOOL, V));
+    TRY_INNER (GrB_Vector_new (&q->active_rows, GrB_BOOL, Q));
+    TRY_INNER (ALLOC (q->active, Q));
+    TRY_INNER (ALLOC (q->active_states, Q));
 
     GrB_Index start = rsm->start_states[rsm->start_nonterminal];
     for (GrB_Index i = 0; i < num_sources; ++i)
     {
         GrB_Index s = sources[i];
-        GRB_TRY (GrB_Matrix_setElement_BOOL (q->frontier, true, start, s * V + s));
+        TRY_INNER (GrB_Matrix_setElement_BOOL (q->frontier, true, start, s * V + s));
     }
-    GRB_TRY (GrB_Matrix_dup (&q->seen, q->frontier));
+    TRY_INNER (GrB_Matrix_dup (&q->seen, q->frontier));
     return GrB_SUCCESS;
 }
 
 // Route a family product back to the shared (state*V+entry, current) layout.
 static int scatter_family(Query *q, const Family *f, GrB_Matrix product, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     Tuples *t = &q->scratch;
-    LG_TRY (read_tuples(t, product, msg));
+    TRY_INNER (read_tuples(t, product, msg));
     if (t->count == 0)
         return GrB_SUCCESS;
     for (GrB_Index k = 0; k < t->count; ++k)
@@ -734,8 +802,8 @@ static int scatter_family(Query *q, const Family *f, GrB_Matrix product, char *m
     // into the existing contents, so the scratch must be emptied first to
     // rebuild it from the fresh tuple list (the descriptor idiom does not apply
     // to tuple build).
-    GRB_TRY (GrB_Matrix_clear (q->acc.product));
-    LG_TRY (build_from_tuples(q->acc.product, t, msg));
+    TRY_INNER (GrB_Matrix_clear (q->acc.product));
+    TRY_INNER (build_from_tuples(q->acc.product, t, msg));
     return merge_product(&q->acc, msg);
 }
 
@@ -743,20 +811,28 @@ static int scatter_family(Query *q, const Family *f, GrB_Matrix product, char *m
 // the family's incidence matrix and scatters the result back.
 static int apply_forward(Query *q, Family *f, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     GrB_Index V = q->V;
-    GRB_TRY (GxB_Matrix_reshape (q->square, false, 1, V * V, NULL));
-    GRB_TRY (GrB_Matrix_extract (q->square, NULL, NULL, q->frontier, &f->anchor, 1, GrB_ALL, V * V,
+    TRY_INNER (GxB_Matrix_reshape (q->square, false, 1, V * V, NULL));
+    TRY_INNER (GrB_Matrix_extract (q->square, NULL, NULL, q->frontier, &f->anchor, 1, GrB_ALL, V * V,
                                NULL));
-    GRB_TRY (GxB_Matrix_reshape (q->square, false, V, V, NULL));
-    GRB_TRY (GrB_mxm (f->operand, NULL, NULL, GxB_ANY_PAIR_BOOL, q->square, f->incidence, NULL));
+    TRY_INNER (GxB_Matrix_reshape (q->square, false, V, V, NULL));
+    TRY_INNER (GrB_mxm (f->operand, NULL, NULL, GxB_ANY_PAIR_BOOL, q->square, f->incidence, NULL));
     return scatter_family(q, f, f->operand, msg);
 }
 
 static int apply_dual(Query *q, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     TerminalPlan *plan = &q->terminals;
     Tuples *frontier = &q->scratch;
-    LG_TRY (read_tuples(frontier, q->frontier, msg));
+    TRY_INNER (read_tuples(frontier, q->frontier, msg));
 
     // Scan the frontier once for all dual families. Route only to members
     // whose label has an outgoing graph edge at the current vertex.
@@ -773,7 +849,7 @@ static int apply_dual(Query *q, char *msg)
             if (support->keys[support_slot(support, column)] != column)
                 continue;
             Tuples *input = &m.family->input;
-            LG_TRY (reserve_more(input, 1, msg));
+            TRY_INNER (reserve_more(input, 1, msg));
             append_tuple(input, entry, column);
         }
     }
@@ -786,27 +862,35 @@ static int apply_dual(Query *q, char *msg)
             continue;
         // clear is intentional: build_from_tuples accumulates, so the operand
         // scratch is emptied before rebuilding it from this sweep's input.
-        GRB_TRY (GrB_Matrix_clear (f->operand));
-        LG_TRY (build_from_tuples(f->operand, input, msg));
+        TRY_INNER (GrB_Matrix_clear (f->operand));
+        TRY_INNER (build_from_tuples(f->operand, input, msg));
         input->count = 0;
-        GRB_TRY (GrB_mxm (q->square, NULL, NULL, GxB_ANY_PAIR_BOOL, f->operand, f->incidence, NULL));
-        LG_TRY (scatter_family(q, f, q->square, msg));
+        TRY_INNER (GrB_mxm (q->square, NULL, NULL, GxB_ANY_PAIR_BOOL, f->operand, f->incidence, NULL));
+        TRY_INNER (scatter_family(q, f, q->square, msg));
     }
     return GrB_SUCCESS;
 }
 
 static int shift_frontier(Query *q, GrB_Matrix transitions, char *msg)
 {
-    GRB_TRY (
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
+    TRY_INNER (
         GrB_mxm (q->shifted, NULL, NULL, GxB_ANY_PAIR_BOOL, transitions, q->frontier, GrB_DESC_T0));
-    GRB_TRY (GxB_Matrix_reshape (q->shifted, false, q->rsm->state_count * q->V, q->V, NULL));
+    TRY_INNER (GxB_Matrix_reshape (q->shifted, false, q->rsm->state_count * q->V, q->V, NULL));
     return GrB_SUCCESS;
 }
 
 static int reset_shifted(Query *q, char *msg)
 {
-    GRB_TRY (GrB_Matrix_clear (q->shifted));
-    GRB_TRY (GxB_Matrix_reshape (q->shifted, false, q->rsm->state_count, q->V * q->V, NULL));
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
+    TRY_INNER (GrB_Matrix_clear (q->shifted));
+    TRY_INNER (GxB_Matrix_reshape (q->shifted, false, q->rsm->state_count, q->V * q->V, NULL));
     return GrB_SUCCESS;
 }
 
@@ -814,12 +898,16 @@ static int reset_shifted(Query *q, char *msg)
 // transitions) to the current frontier, accumulating the results.
 static int follow_terminals(Query *q, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     TerminalPlan *plan = &q->terminals;
     if (plan->count == 0 && plan->ordinary_count == 0)
         return GrB_SUCCESS;
     GrB_Index count = q->rsm->state_count;
-    GRB_TRY (GrB_reduce (q->active_rows, NULL, NULL, GrB_LOR_MONOID_BOOL, q->frontier, NULL));
-    GRB_TRY (GrB_Vector_extractTuples_BOOL (q->active_states, NULL, &count, q->active_rows));
+    TRY_INNER (GrB_reduce (q->active_rows, NULL, NULL, GrB_LOR_MONOID_BOOL, q->frontier, NULL));
+    TRY_INNER (GrB_Vector_extractTuples_BOOL (q->active_states, NULL, &count, q->active_rows));
     memset (q->active, 0, q->rsm->state_count * sizeof *q->active);
     bool any_dual = false;
     for (GrB_Index k = 0; k < count; ++k)
@@ -833,10 +921,10 @@ static int follow_terminals(Query *q, char *msg)
     {
         Family *f = &plan->families[i];
         if (!f->dual && q->active[f->anchor])
-            LG_TRY (apply_forward(q, f, msg));
+            TRY_INNER (apply_forward(q, f, msg));
     }
     if (any_dual)
-        LG_TRY (apply_dual(q, msg));
+        TRY_INNER (apply_dual(q, msg));
 
     for (GrB_Index i = 0; i < plan->ordinary_count; ++i)
     {
@@ -845,9 +933,9 @@ static int follow_terminals(Query *q, char *msg)
         {
             if (q->active[label->sources[k]])
             {
-                LG_TRY (shift_frontier(q, label->transitions, msg));
-                LG_TRY (add_product(&q->acc, q->shifted, label->graph, msg));
-                LG_TRY (reset_shifted(q, msg));
+                TRY_INNER (shift_frontier(q, label->transitions, msg));
+                TRY_INNER (add_product(&q->acc, q->shifted, label->graph, msg));
+                TRY_INNER (reset_shifted(q, msg));
                 break;
             }
         }
@@ -858,13 +946,17 @@ static int follow_terminals(Query *q, char *msg)
 // Every nonempty column v in the shifted frontier starts the box at (v, v).
 static int collect_calls(Query *q, GrB_Index start, char *msg)
 {
-    GRB_TRY (GrB_reduce (q->call_entries, NULL, NULL, GrB_LOR_MONOID_BOOL, q->shifted, GrB_DESC_T0));
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
+    TRY_INNER (GrB_reduce (q->call_entries, NULL, NULL, GrB_LOR_MONOID_BOOL, q->shifted, GrB_DESC_T0));
     GrB_Index count;
-    GRB_TRY (GrB_Vector_nvals (&count, q->call_entries));
+    TRY_INNER (GrB_Vector_nvals (&count, q->call_entries));
     Tuples *calls = &q->call_tuples;
-    LG_TRY (reserve_more(calls, count, msg));
+    TRY_INNER (reserve_more(calls, count, msg));
     GrB_Index first = calls->count;
-    GRB_TRY (GrB_Vector_extractTuples_BOOL (calls->col + first, NULL, &count, q->call_entries));
+    TRY_INNER (GrB_Vector_extractTuples_BOOL (calls->col + first, NULL, &count, q->call_entries));
     for (GrB_Index k = first; k < first + count; ++k)
     {
         GrB_Index v = calls->col[k];
@@ -881,85 +973,101 @@ static int collect_calls(Query *q, GrB_Index start, char *msg)
 // and records the waiting callers for future returns.
 static int follow_calls(Query *q, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     Tuples *calls = &q->call_tuples;
     calls->count = 0;
     for (GrB_Index i = 0; i < q->rsm->nonterminal_count; ++i)
     {
         GrB_Matrix transitions = q->rsm->nonterminal_matrices[i];
-        LG_TRY (shift_frontier(q, transitions, msg));
+        TRY_INNER (shift_frontier(q, transitions, msg));
         GrB_Index count;
-        GRB_TRY (GrB_Matrix_nvals (&count, q->shifted));
+        TRY_INNER (GrB_Matrix_nvals (&count, q->shifted));
         if (count > 0)
         {
             Box *box = &q->boxes[i];
-            LG_TRY (collect_calls(q, q->rsm->start_states[i], msg));
+            TRY_INNER (collect_calls(q, q->rsm->start_states[i], msg));
             // Follow known summaries now and save the callers for future returns.
             GrB_Index known;
-            GRB_TRY (GrB_Matrix_nvals (&known, box->summary));
+            TRY_INNER (GrB_Matrix_nvals (&known, box->summary));
             if (known > 0)
-                LG_TRY (add_product(&q->acc, q->shifted, box->summary, msg));
-            GRB_TRY (
+                TRY_INNER (add_product(&q->acc, q->shifted, box->summary, msg));
+            TRY_INNER (
                 GrB_eWiseAdd (box->waiting, NULL, NULL, GrB_LOR, box->waiting, q->shifted, NULL));
         }
-        LG_TRY (reset_shifted(q, msg));
+        TRY_INNER (reset_shifted(q, msg));
     }
     // clear is intentional: build_from_tuples accumulates, so the calls matrix
     // is emptied before rebuilding it from this sweep's collected calls.
-    GRB_TRY (GrB_Matrix_clear (q->calls));
+    TRY_INNER (GrB_Matrix_clear (q->calls));
     if (calls->count > 0)
-        LG_TRY (build_from_tuples(q->calls, calls, msg));
+        TRY_INNER (build_from_tuples(q->calls, calls, msg));
     return GrB_SUCCESS;
 }
 
 static int resume_callers(Query *q, Box *box, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     // Remove pairs already in the box summary using its complemented structure.
     GrB_Index count;
-    GRB_TRY (GrB_Matrix_nvals (&count, box->summary));
+    TRY_INNER (GrB_Matrix_nvals (&count, box->summary));
     if (count > 0)
     {
-        GRB_TRY (
+        TRY_INNER (
             GrB_apply (q->returns, box->summary, NULL, GrB_IDENTITY_BOOL, q->returns, GrB_DESC_RSC));
-        GRB_TRY (GrB_Matrix_nvals (&count, q->returns));
+        TRY_INNER (GrB_Matrix_nvals (&count, q->returns));
         if (count == 0)
             return GrB_SUCCESS;
     }
-    GRB_TRY (GrB_eWiseAdd (box->summary, NULL, NULL, GrB_LOR, box->summary, q->returns, NULL));
-    GRB_TRY (GrB_Matrix_nvals (&count, box->waiting));
+    TRY_INNER (GrB_eWiseAdd (box->summary, NULL, NULL, GrB_LOR, box->summary, q->returns, NULL));
+    TRY_INNER (GrB_Matrix_nvals (&count, box->waiting));
     if (count > 0)
-        LG_TRY (add_product(&q->acc, box->waiting, q->returns, msg));
+        TRY_INNER (add_product(&q->acc, box->waiting, q->returns, msg));
     return GrB_SUCCESS;
 }
 
 static int follow_returns(Query *q, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     for (GrB_Index i = 0; i < q->rsm->nonterminal_count; ++i)
     {
         GrB_Vector finals = q->rsm->final_states[i];
         // SuiteSparse vectors can serve as single-column matrices.
-        GRB_TRY (GrB_mxm (q->returns, NULL, NULL, GxB_ANY_PAIR_BOOL, (GrB_Matrix)finals, q->frontier,
+        TRY_INNER (GrB_mxm (q->returns, NULL, NULL, GxB_ANY_PAIR_BOOL, (GrB_Matrix)finals, q->frontier,
                         GrB_DESC_T0));
         GrB_Index count;
-        GRB_TRY (GrB_Matrix_nvals (&count, q->returns));
+        TRY_INNER (GrB_Matrix_nvals (&count, q->returns));
         if (count == 0)
             continue;
-        GRB_TRY (GxB_Matrix_reshape (q->returns, false, q->V, q->V, NULL));
-        LG_TRY (resume_callers(q, &q->boxes[i], msg));
-        GRB_TRY (GxB_Matrix_reshape (q->returns, false, 1, q->V * q->V, NULL));
+        TRY_INNER (GxB_Matrix_reshape (q->returns, false, q->V, q->V, NULL));
+        TRY_INNER (resume_callers(q, &q->boxes[i], msg));
+        TRY_INNER (GxB_Matrix_reshape (q->returns, false, 1, q->V * q->V, NULL));
     }
     return GrB_SUCCESS;
 }
 
 static int advance_frontier(Query *q, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     // New frontier = (accumulated moves union calls) minus previously seen triples.
-    GRB_TRY (GrB_free (&q->frontier));
-    GRB_TRY (GxB_Matrix_reshapeDup (&q->frontier, q->acc.entries, false, q->rsm->state_count,
+    TRY_INNER (GrB_free (&q->frontier));
+    TRY_INNER (GxB_Matrix_reshapeDup (&q->frontier, q->acc.entries, false, q->rsm->state_count,
                                   q->V * q->V, NULL));
-    GRB_TRY (GrB_Matrix_clear (q->acc.entries));
+    TRY_INNER (GrB_Matrix_clear (q->acc.entries));
     q->acc.empty = true;
-    GRB_TRY (GrB_eWiseAdd (q->frontier, q->seen, NULL, GrB_LOR, q->frontier, q->calls, GrB_DESC_RSC));
-    GRB_TRY (GrB_eWiseAdd (q->seen, NULL, NULL, GrB_LOR, q->seen, q->frontier, NULL));
+    TRY_INNER (GrB_eWiseAdd (q->frontier, q->seen, NULL, GrB_LOR, q->frontier, q->calls, GrB_DESC_RSC));
+    TRY_INNER (GrB_eWiseAdd (q->seen, NULL, NULL, GrB_LOR, q->seen, q->frontier, NULL));
     return GrB_SUCCESS;
 }
 
@@ -968,24 +1076,39 @@ static int advance_frontier(Query *q, char *msg)
 // nonterminal's box summary.
 static GrB_Info run_query(Query *q, GrB_Vector *reachable, char *msg)
 {
+    // No local workspace: every allocation lands in a struct field swept by
+    // free_query / free_setup, which the owner calls unconditionally.
+    #undef FREE_INNER
+    #define FREE_INNER()
     for (;;)
     {
         GrB_Index count;
-        GRB_TRY (GrB_Matrix_nvals (&count, q->frontier));
+        TRY_INNER (GrB_Matrix_nvals (&count, q->frontier));
         if (count == 0)
             break;
-        LG_TRY (follow_terminals(q, msg));
-        LG_TRY (follow_calls(q, msg));
-        LG_TRY (follow_returns(q, msg));
-        LG_TRY (advance_frontier(q, msg));
+        TRY_INNER (follow_terminals(q, msg));
+        TRY_INNER (follow_calls(q, msg));
+        TRY_INNER (follow_returns(q, msg));
+        TRY_INNER (advance_frontier(q, msg));
     }
 
     Box *start = &q->boxes[q->rsm->start_nonterminal];
-    GRB_TRY (GrB_Vector_new (reachable, GrB_BOOL, q->V));
-    LG_TRY (cfl_rsm_extract_reachable(reachable, start->summary, q->sources, q->num_sources, msg));
+    TRY_INNER (GrB_Vector_new (reachable, GrB_BOOL, q->V));
+    TRY_INNER (cfl_rsm_extract_reachable(reachable, start->summary, q->sources, q->num_sources, msg));
     return GrB_SUCCESS;
 }
 #endif
+
+// The entry point owns the Query workspace: LG_FREE_ALL sweeps it on error.
+// free_query is idempotent (every free is null-safe and nulls its handle), so
+// the tail's unconditional free_query cannot double-free what LG_FREE_ALL
+// already released. The output vector stays out of LG_FREE_ALL: on success
+// the caller owns it, and the tail frees it only on error.
+#undef LG_FREE_ALL
+#define LG_FREE_ALL \
+{ \
+    free_query (&q); \
+}
 
 // See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const GrB_Matrix *adj_matrices, const RSM *rsm,
@@ -994,12 +1117,15 @@ GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const GrB_Matrix *a
 {
 #if LAGRAPH_SUITESPARSE
     LG_CLEAR_MSG;
+    // Declared before the first check so LG_FREE_ALL can sweep it; zeroed, so
+    // free_query is a no-op if a check fails before init_query populates it.
+    Query q = {0};
     LG_ASSERT (reachable != NULL, GrB_NULL_POINTER);
     *reachable = NULL;
     GrB_Index V;
     LG_TRY (cfl_rsm_check_inputs(rsm, adj_matrices, sources, num_sources, &V, msg));
-
-    Query q = {.rsm = rsm, .V = V};
+    q.rsm = rsm;
+    q.V = V;
     GrB_Info status =
         init_query(&q, adj_matrices, sources, num_sources, batch_terminal_transitions, msg);
     if (status == GrB_SUCCESS)
