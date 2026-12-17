@@ -508,6 +508,9 @@ static int select_families(TerminalPlan *plan, Setup *s, GrB_Index total, GrB_In
     // Greedily claim the largest family first. Ties favor a shared source,
     // then the lowest state index.
     qsort (s->candidates, n, sizeof *s->candidates, compare_candidates);
+    // At most one family per candidate (n), and each family claims at least
+    // two transitions that no other family may claim, so at most total/2
+    // families can form. Allocate the tighter of the two bounds.
     TRY_INNER (CALLOC (plan->families, LAGRAPH_MIN(n, total / 2)));
 
     for (GrB_Index i = 0; i < n; ++i)
@@ -1060,7 +1063,10 @@ static int advance_frontier(Query *q, char *msg)
     // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
-    // New frontier = (accumulated moves union calls) minus previously seen triples.
+    // New frontier = (accumulated moves union calls) minus previously seen
+    // triples. reshapeDup deep-copies acc.entries into a fresh frontier (the
+    // "Dup"), so the clear below resets the accumulator for the next sweep
+    // without touching the new frontier.
     TRY_INNER (GrB_free (&q->frontier));
     TRY_INNER (GxB_Matrix_reshapeDup (&q->frontier, q->acc.entries, false, q->rsm->state_count,
                                   q->V * q->V, NULL));
