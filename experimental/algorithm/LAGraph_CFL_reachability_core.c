@@ -173,14 +173,16 @@ GrB_Info LAGraph_CFL_reachability_core(
     GrB_Index *term_rules = NULL, term_rules_count = 0; // [Variable -> term]
     GrB_Index *bin_rules = NULL, bin_rules_count = 0;   // [Variable -> AB]
 
-    LG_TRY (LAGraph_Calloc ((void **)&nonterm_matrices, nonterms_count, sizeof (GrB_Matrix), msg));
-    LG_TRY (LAGraph_Calloc ((void **)&t_empty_flags, nonterms_count, sizeof (bool), msg));
-    LG_TRY (LAGraph_CFL_alloc_rule_arrays (&eps_rules, &term_rules, &bin_rules, rules_count, msg));
-
+    // Validate before allocating: bad inputs fail without leaving workspace
+    // to clean up.
     LG_TRY (LAGraph_CFL_check_base_inputs (adj_matrices, terms_count, nonterms_count,
                                          rules, rules_count, msg));
     LG_ASSERT_MSG (outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
     LG_ASSERT_MSG (semiring != NULL, GrB_NULL_POINTER, "The semiring cannot be null.");
+
+    LG_TRY (LAGraph_Calloc ((void **)&nonterm_matrices, nonterms_count, sizeof (GrB_Matrix), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&t_empty_flags, nonterms_count, sizeof (bool), msg));
+    LG_TRY (LAGraph_CFL_alloc_rule_arrays (&eps_rules, &term_rules, &bin_rules, rules_count, msg));
 
     LG_TRY (LAGraph_CFL_reachability_setup_seeded (nonterm_matrices, t_empty_flags,
                                          eps_rules, &eps_rules_count,
