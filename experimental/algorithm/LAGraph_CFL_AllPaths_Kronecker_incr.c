@@ -69,11 +69,11 @@
 // See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
 (
-    GrB_Matrix* M_intersect_out,
-    GrB_Matrix* outputs,
-    const GrB_Matrix* adj_matrices,
+    GrB_Matrix *M_intersect_out,
+    GrB_Matrix *outputs,
+    const GrB_Matrix *adj_matrices,
     const RSM *rsm,
-    char* msg
+    char *msg
 )
 {
 #if LAGRAPH_SUITESPARSE
@@ -86,7 +86,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
     GrB_Matrix Frontier = NULL, NextFrontier = NULL;
     GrB_Matrix row_block = NULL, delta = NULL; // delta: new (v -> v') pairs of
                                                // one nonterminal in a sweep
-    GrB_Matrix* final_sel = NULL;
+    GrB_Matrix *final_sel = NULL;
     GrB_Index nt_count = 0;
     GrB_Index g_dim = 0, r_dim = 0, kronecker_dim = 0;
     KRONECKER_FALSE_SCALAR(false_scalar);
