@@ -28,6 +28,15 @@
         GrB_free (&PathIndex_monoid);                                                     \
     }
 
+// On error the function releases the element type it created (GrB_free
+// nulls the handle); on success the caller owns it. The type is freed last
+// because it must outlive the operators.
+#define LG_FREE_ALL \
+{ \
+    LG_FREE_WORK; \
+    GrB_free (path_index_t); \
+}
+
 #include "LG_internal.h"
 #include "LAGraph_CFL_common.h"
 #include "LAGraph_CFL_reachability_internal.h"
@@ -162,9 +171,9 @@ GrB_Info LAGraph_CFL_single_path(
     // pass a NULL handle; see LAGraph_CFL_AllPaths for the same idiom).
     //
     // Ownership on error: once GxB_Type_new succeeds, *path_index_t is set and
-    // is NOT released by this function's error path (LG_FREE_WORK frees only
-    // the semiring objects). If a later step fails, the caller must still free
-    // *path_index_t before reusing the handle.
+    // is released by this function's error path (LG_FREE_ALL frees it last,
+    // after the semiring objects, and nulls the handle). On success the
+    // caller owns the type.
     GrB_free (path_index_t);
     GRB_TRY (GxB_Type_new (path_index_t, sizeof (PathIndex), "PathIndex", PATH_INDEX_DEFN));
     GrB_Type PathIndex_type = *path_index_t;

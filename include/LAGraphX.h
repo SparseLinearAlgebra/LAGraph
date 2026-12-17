@@ -1089,7 +1089,9 @@ int LAGraph_SquareClustering
 // Custom element types (AllPaths, AllPaths_adv, single_path): the function
 // creates a GrB_Type handle passed out via all_paths_ptr_t / path_index_t.
 // The type must outlive the output matrices: free the matrices first, then
-// the type (or use the _free_outputs helpers, which do both).
+// the type (or use the _free_outputs helpers, which do both). On error
+// return the function frees the type itself and nulls the handle (pass a
+// NULL-initialized handle; do not free it again).
 //
 // Free helpers
 // ============
@@ -1287,6 +1289,7 @@ typedef struct
 // Use GrB_free(all_paths_ptr_t) after you finish working with the outputs matrices.
 // Important: Do not free all_paths_ptr_t until all work with the output matrices is complete.
 // Accessing matrices after freeing their type is undefined behavior.
+// On error return the function frees the type and nulls *all_paths_ptr_t.
 LAGRAPHX_PUBLIC
 GrB_Info LAGraph_CFL_AllPaths(
     // Output
@@ -1342,6 +1345,7 @@ GrB_Info LAGraph_CFL_AllPaths_free_outputs(
 //
 // Important: Do not free path_index_t until all work with the output matrices is complete.
 // Accessing matrices after freeing their type is undefined behavior.
+// On error return the function frees the type and nulls *path_index_t.
 //
 // Example:
 //

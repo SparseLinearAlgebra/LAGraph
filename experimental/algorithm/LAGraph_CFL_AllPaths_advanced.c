@@ -78,6 +78,15 @@
     GrB_free (&Theta); \
 }
 
+// On error the function releases the element type it created (GrB_free
+// nulls the handle); on success the caller owns it. The type is freed last
+// because it must outlive the matrices and operators.
+#define LG_FREE_ALL \
+{ \
+    LG_FREE_WORK; \
+    GrB_free (all_paths_ptr_t); \
+}
+
 #include "LAGraph_CFL_AllPaths_common.h"
 #include "LG_internal.h"
 #include "LAGraph_CFL_common.h"
@@ -127,6 +136,14 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     GrB_Scalar Theta = NULL;
     GrB_Scalar bottom_scalar = NULL;
 
+    // Validate the inputs before building the algebra (fail fast; the type
+    // is not created if the inputs are bad).
+    LG_ASSERT_MSG (symbols_amount > 0, GrB_INVALID_VALUE,
+                  "The number of symbols must be greater than zero.");
+    LG_ASSERT_MSG (rules_count > 0, GrB_INVALID_VALUE,
+                  "The number of rules must be greater than zero.");
+    LG_ASSERT_MSG (outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
+
     // Build the shared AllPaths element algebra (UDT type, scalars, and the
     // add / monoid / mult / semiring / set operators). The two-phase variant
     // always uses the postprocessing multiplication operator.
@@ -135,11 +152,6 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
         &AllPaths_set, &Theta, &bottom_scalar));
     AllPaths_type = *all_paths_ptr_t;
 
-    LG_ASSERT_MSG (symbols_amount > 0, GrB_INVALID_VALUE,
-                  "The number of symbols must be greater than zero.");
-    LG_ASSERT_MSG (rules_count > 0, GrB_INVALID_VALUE,
-                  "The number of rules must be greater than zero.");
-    LG_ASSERT_MSG (outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
     LG_CLEAR_MSG;
 
     LG_TRY (LAGraph_Calloc ((void **)&outputs_reachability, symbols_amount, sizeof (GrB_Matrix), msg));

@@ -692,6 +692,77 @@ void test_CFL_AllPaths_advanced_two_terminal_rules(void)
 }
 
 //------------------------------------------------------------------------------
+// Invalid inputs: an out-of-range rule symbol, a zero symbol count, and a
+// NULL outputs array are all rejected. On every error return the UDT type
+// handle is NULL: the function frees the type it created (and nulls the
+// handle) or never creates one; see the ownership contract in LAGraphX.h.
+//------------------------------------------------------------------------------
+void test_CFL_AllPaths_advanced_invalid_inputs(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_ewcnf *grammar = &LG_CFL_data_grammar_aSb_ewcnf;
+
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices_joint (&LG_CFL_data_graph_ab_line,
+                                       grammar->nonterms_count,
+                                       (int32_t)grammar->symbols_amount, &adj_matrices,
+                                       msg));
+
+    // Mutable copy of the rules: the test corrupts rules[0] in place.
+    LAGraph_rule_EWCNF *rules = NULL;
+    LAGraph_Malloc ((void **)&rules, grammar->rules_count, sizeof (LAGraph_rule_EWCNF), msg);
+    TEST_ASSERT(rules != NULL);
+    memcpy (rules, grammar->rules, grammar->rules_count * sizeof (LAGraph_rule_EWCNF));
+
+    // 1. Out-of-range production symbol. Fails after the type is created, so
+    //    this exercises the error-path release of the type.
+    rules[0].prod_A = grammar->symbols_amount;
+    GrB_Type all_paths_t = NULL;
+    GrB_Matrix *outputs = NULL;
+    OK(LAGraph_Calloc ((void **)&outputs, grammar->symbols_amount,
+                      sizeof (GrB_Matrix), msg));
+    GrB_Info info = LAGraph_CFL_AllPaths_advanced (outputs, &all_paths_t, adj_matrices,
+                                    grammar->symbols_amount, rules,
+                                    grammar->rules_count, 0, msg);
+    TEST_CHECK(info == GrB_INVALID_VALUE);
+    TEST_MSG("invalid rule: info = %d (%s)", info, msg);
+    TEST_CHECK(all_paths_t == NULL);
+    // free_outputs releases the handle array itself, so each case below
+    // allocates a fresh one.
+    LAGraph_CFL_AllPaths_advanced_free_outputs (outputs, grammar->symbols_amount,
+                                                &all_paths_t);
+    rules[0].prod_A = 1; // restore (S -> AB)
+
+    // 2. Zero symbol count. Fails before the type is created.
+    all_paths_t = NULL;
+    outputs = NULL;
+    OK(LAGraph_Calloc ((void **)&outputs, grammar->symbols_amount,
+                      sizeof (GrB_Matrix), msg));
+    info = LAGraph_CFL_AllPaths_advanced (outputs, &all_paths_t, adj_matrices,
+                                          0, rules, grammar->rules_count, 0, msg);
+    TEST_CHECK(info == GrB_INVALID_VALUE);
+    TEST_MSG("zero symbols: info = %d (%s)", info, msg);
+    TEST_CHECK(all_paths_t == NULL);
+    LAGraph_CFL_AllPaths_advanced_free_outputs (outputs, grammar->symbols_amount,
+                                                &all_paths_t);
+
+    // 3. NULL outputs array. Fails before the type is created.
+    all_paths_t = NULL;
+    info = LAGraph_CFL_AllPaths_advanced (NULL, &all_paths_t, adj_matrices,
+                                          grammar->symbols_amount, rules,
+                                          grammar->rules_count, 0, msg);
+    TEST_CHECK(info == GrB_NULL_POINTER);
+    TEST_MSG("null outputs: info = %d (%s)", info, msg);
+    TEST_CHECK(all_paths_t == NULL);
+
+    LAGraph_Free ((void **)&rules, NULL);
+    LG_CFL_free_adj_matrices (adj_matrices, (int32_t)grammar->symbols_amount);
+    teardown();
+#endif
+}
+
+//------------------------------------------------------------------------------
 // free_outputs must tolerate NULL slots in the outputs array (a partially
 // populated array): they are skipped, the handle array is released, and a
 // NULL element type is a no-op.
@@ -724,5 +795,7 @@ TEST_LIST = {
     {"CFL_AllPaths_advanced_indexed", test_CFL_AllPaths_advanced_indexed},
     {"CFL_AllPaths_advanced_two_terminal_rules",
      test_CFL_AllPaths_advanced_two_terminal_rules},
+    {"CFL_AllPaths_advanced_invalid_inputs",
+     test_CFL_AllPaths_advanced_invalid_inputs},
     {"CFL_AllPaths_advanced_free_null_slot", test_CFL_AllPaths_advanced_free_null_slot},
     {NULL, NULL}};

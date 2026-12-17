@@ -42,7 +42,10 @@
 }
 
 // Frees the per-nonterminal result matrices on error. On success they are
-// transferred to outputs and freed by the caller.
+// transferred to outputs and freed by the caller. The element type is freed
+// last (it must outlive the matrices and operators); on error the function
+// releases the type it created (GrB_free nulls the handle), on success the
+// caller owns it.
 #define LG_FREE_ALL \
 { \
     if (nonterm_matrices != NULL) { \
@@ -51,6 +54,7 @@
         } \
     } \
     LG_FREE_WORK; \
+    GrB_free (all_paths_ptr_t); \
 }
 
 #include "LAGraph_CFL_msg.h"
@@ -187,6 +191,10 @@ GrB_Info LAGraph_CFL_AllPaths(
         return GrB_INVALID_VALUE;
     }
 
+    // Validate the outputs before building the algebra (fail fast; the type
+    // is not created if the inputs are bad).
+    LG_ASSERT_MSG (outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
+
     // Build the shared AllPaths element algebra (UDT type, scalars, and the
     // add / monoid / mult / semiring / set operators). The get_nvals reduction
     // monoid below is specific to this file's fixpoint change detector.
@@ -229,7 +237,6 @@ GrB_Info LAGraph_CFL_AllPaths(
     }
     // postprocessing mode
     else if (mode == LAGRAPH_CFL_ALLPATHS_MODE_POSTPROCESSING) {
-        LG_ASSERT_MSG (outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
         LG_CLEAR_MSG;
         msg_len = 0;
 
