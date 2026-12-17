@@ -370,9 +370,8 @@ static void run_random_trial(int trial)
                         TEST_MSG("trial %d: extracted word for (%d,%d) is not "
                                  "derivable from nonterminal 0", trial, i, j);
                     }
-                    LAGraph_Free ((void **) &p.edges, NULL);
                 }
-                LAGraph_Free ((void **) &paths.paths, NULL);
+                LAGraph_CFL_extract_single_path_free_outputs (&paths);
             }
         }
     }

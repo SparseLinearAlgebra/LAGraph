@@ -173,3 +173,22 @@ GrB_Info LAGraph_CFL_extract_single_path(
     LG_FREE_WORK;
     return GrB_SUCCESS;
 }
+
+// See the documentation in LAGraphX.h for details.
+GrB_Info LAGraph_CFL_extract_single_path_free_outputs(PathArray *output)
+{
+    if (output != NULL)
+    {
+        if (output->paths != NULL)
+        {
+            for (GrB_Index i = 0; i < output->count; i++)
+            {
+                LAGraph_Free ((void **)&output->paths[i].edges, NULL);
+            }
+        }
+        LAGraph_Free ((void **)&output->paths, NULL);
+        output->count = 0;
+        output->capacity = 0;
+    }
+    return GrB_SUCCESS;
+}

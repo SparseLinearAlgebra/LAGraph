@@ -1095,6 +1095,8 @@ int LAGraph_SquareClustering
 // ============
 //   LAGraph_CFL_AllPaths_free_outputs      WCNF AllPaths matrices + type
 //   LAGraph_CFL_AllPaths_advanced_free_outputs  adv AllPaths matrices + type
+//   LAGraph_CFL_extract_single_path_free_outputs  the PathArray returned by
+//                                                 LAGraph_CFL_extract_single_path
 // For all other algorithms, free manually: GrB_free each non-NULL output
 // matrix/vector, then free the handle array (LAGraph_Free).
 //
@@ -1216,9 +1218,10 @@ typedef struct
 // An array of paths, as returned by LAGraph_CFL_extract_single_path.
 //
 // Ownership: the caller owns the `paths` array and, for every i in
-// [0, count), the paths[i].edges array. To release the result, free
-// paths[i].edges for i in [0, count) and then free paths. Entries in
-// [count, capacity) are uninitialized and must not be freed.
+// [0, count), the paths[i].edges array. Release the result with
+// LAGraph_CFL_extract_single_path_free_outputs (it frees paths[i].edges
+// for i in [0, count) and then paths). Entries in [count, capacity) are
+// uninitialized and must not be freed.
 typedef struct
 {
     Path *paths; // Array of paths (caller-owned).
@@ -1454,9 +1457,9 @@ GrB_Info LAGraph_CFL_extract_single_path(
                        // the array contains at most one path.
                        // When start or end is GrB_INVALID_INDEX (or both), the array
                        // may contain multiple paths — one for each valid pair.
-                       // The caller owns the result and must free it: free
-                       // output->paths[i].edges for i in [0, output->count) and
-                       // then free output->paths (see the PathArray struct).
+                       // The caller owns the result and must free it with
+                       // LAGraph_CFL_extract_single_path_free_outputs (see the
+                       // PathArray struct).
     // Input
     GrB_Index start,                       // Source vertex of a graph path, in the range [0, n),
                                            // where n is the number of vertices of the graph
@@ -1487,6 +1490,15 @@ GrB_Info LAGraph_CFL_extract_single_path(
     const LAGraph_rule_WCNF *rules,        // The rules of the CFG.
     GrB_Index rules_count,                   // The total number of rules in the CFG.
     char *msg                              // Message string for error reporting.
+);
+
+// Frees the PathArray returned by LAGraph_CFL_extract_single_path: the
+// edges array of every valid path (i in [0, count)), then the paths array
+// itself. Sets output->paths to NULL and count/capacity to 0. A NULL
+// output is a no-op.
+LAGRAPHX_PUBLIC
+GrB_Info LAGraph_CFL_extract_single_path_free_outputs(
+  PathArray* output
 );
 
 // This function groups rules of a context-free grammar in Weak Chomsky Normal Form

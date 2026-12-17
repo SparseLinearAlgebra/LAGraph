@@ -91,20 +91,6 @@ char *path_to_str(Path path)
     return result_str;
 }
 
-void free_path_array(PathArray *paths)
-{
-    if (paths->paths != NULL)
-    {
-        for (GrB_Index i = 0; i < paths->count; i++)
-        {
-            LAGraph_Free ((void **)&paths->paths[i].edges, NULL);
-        }
-    }
-    LAGraph_Free ((void **)&paths->paths, NULL);
-    paths->capacity = 0;
-    paths->count = 0;
-}
-
 //===================================
 // Full path test with fixed vertices
 //===================================
@@ -170,7 +156,7 @@ void test_CFL_extract_single_path_two_cycle_fixed(void)
                 TEST_MSG("Wrong path. Actual: %s", actual);
                 LAGraph_Free ((void **)&actual, NULL);
             }
-            free_path_array(&paths);
+            LAGraph_CFL_extract_single_path_free_outputs (&paths);
         }
     }
 
@@ -235,7 +221,7 @@ void test_CFL_extract_single_path_cycle_fixed(void)
                     TEST_MSG("Path should be non-empty but isn't");
                 }
             }
-            free_path_array(&paths);
+            LAGraph_CFL_extract_single_path_free_outputs (&paths);
         }
     }
 
@@ -296,7 +282,7 @@ void test_CFL_extract_single_path_labels_more_than_nonterms_fixed(void)
                     TEST_MSG("Path should be non-empty but isn't");
                 }
             }
-            free_path_array(&paths);
+            LAGraph_CFL_extract_single_path_free_outputs (&paths);
         }
     }
 
@@ -369,7 +355,7 @@ void test_CFL_extract_single_path_complex_grammar_fixed(void)
                     TEST_MSG("Path should be non-empty but isn't");
                 }
             }
-            free_path_array(&paths);
+            LAGraph_CFL_extract_single_path_free_outputs (&paths);
         }
     }
 
@@ -508,7 +494,7 @@ void test_CFL_extract_single_path_tree_all(void)
         }
     }
 
-    free_path_array(&paths);
+    LAGraph_CFL_extract_single_path_free_outputs (&paths);
     LG_CFL_free_outputs (outputs, grammar->nonterms_count);
     GrB_free (&path_index_t);
     LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
@@ -557,7 +543,7 @@ void test_CFL_extract_single_path_line_all(void)
         }
     }
 
-    free_path_array(&paths);
+    LAGraph_CFL_extract_single_path_free_outputs (&paths);
     LG_CFL_free_outputs (outputs, grammar->nonterms_count);
     GrB_free (&path_index_t);
     LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
@@ -608,7 +594,7 @@ void test_CFL_extract_single_path_two_nodes_cycle_all_starts(void)
         }
     }
 
-    free_path_array(&paths);
+    LAGraph_CFL_extract_single_path_free_outputs (&paths);
     LG_CFL_free_outputs (outputs, grammar->nonterms_count);
     GrB_free (&path_index_t);
     LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
@@ -657,7 +643,7 @@ void test_CFL_extract_single_path_with_empty_adj_matrix_all(void)
         }
     }
 
-    free_path_array(&paths);
+    LAGraph_CFL_extract_single_path_free_outputs (&paths);
     LG_CFL_free_outputs (outputs, grammar->nonterms_count);
     GrB_free (&path_index_t);
     LG_CFL_free_adj_matrices (adj_matrices, graph->n_labels);
