@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_extract_single_path.c: Context-Free Language Single Path Extraction
+// LAGraph_CFL_extract_single_path: Context-Free Language Single Path Extraction
 //------------------------------------------------------------------------------
 //
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.

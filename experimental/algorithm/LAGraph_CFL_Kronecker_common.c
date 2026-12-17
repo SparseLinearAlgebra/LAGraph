@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_Kronecker_common.c: shared helpers for the Kronecker AllPaths
+// LAGraph_CFL_Kronecker_common: shared helpers for the Kronecker AllPaths
 // family (LAGraph_CFL_AllPaths_Kronecker and
 // LAGraph_CFL_AllPaths_Kronecker_incr)
 //------------------------------------------------------------------------------
@@ -78,25 +78,25 @@ GrB_Info LAGraph_CFL_Kronecker_setup
     // The shared LG_FREE_ALL references the entry function's locals, so
     // the helper manages its own workspace with a local FREE_INNER hook.
 #undef FREE_INNER
-#define FREE_INNER()                                                   \
-    {                                                                        \
-        GrB_free (identity_matrix);                                          \
-        GrB_free (adj_work);                                                 \
-        GrB_free (row_block);                                                \
-        GrB_free (delta);                                                    \
-        GrB_free (final_column);                                             \
-        if (sel != NULL)                                                     \
-        {                                                                    \
-            for (GrB_Index k = 0; k < *nt_count; ++k)                          \
-            {                                                                \
-                GrB_free (&sel [k]);                                         \
-            }                                                                \
-        }                                                                    \
-        LAGraph_Free ((void **) &sel, NULL);                                 \
-        for (GrB_Index k = 0; k < *nt_count; ++k)                              \
-        {                                                                    \
-            GrB_free (&outputs [k]);                                         \
-        }                                                                    \
+#define FREE_INNER()                                 \
+    {                                                \
+        GrB_free (identity_matrix);                  \
+        GrB_free (adj_work);                         \
+        GrB_free (row_block);                        \
+        GrB_free (delta);                            \
+        GrB_free (final_column);                     \
+        if (sel != NULL)                             \
+        {                                            \
+            for (GrB_Index k = 0; k < *nt_count; ++k)\
+            {                                        \
+                GrB_free (&sel [k]);                 \
+            }                                        \
+        }                                            \
+        LAGraph_Free ((void **) &sel, NULL);         \
+        for (GrB_Index k = 0; k < *nt_count; ++k)    \
+        {                                            \
+            GrB_free (&outputs [k]);                 \
+        }                                            \
     }
 
     ASSERT_INNER_MSG (outputs != NULL, GrB_NULL_POINTER,
@@ -156,7 +156,7 @@ GrB_Info LAGraph_CFL_Kronecker_setup
         }
         else if (info < GrB_SUCCESS)
         {
-            FREE_INNER ();
+            FREE_INNER();
             return (info);
         }
 

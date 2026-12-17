@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_reachability_multsrc.c: Multiple-Source Context-Free Language Reachability
+// LAGraph_CFL_reachability_multsrc: Multiple-Source Context-Free Language Reachability
 // Matrix-Based Algorithm
 //------------------------------------------------------------------------------
 //

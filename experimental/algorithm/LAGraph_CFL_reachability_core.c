@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_reachability_core.c: Core Context-Free Path Querying Matrix-Based Algorithm
+// LAGraph_CFL_reachability_core: Core Context-Free Path Querying Matrix-Based Algorithm
 //------------------------------------------------------------------------------
 //
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.

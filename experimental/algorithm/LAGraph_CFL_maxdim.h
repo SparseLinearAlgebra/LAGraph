@@ -1,5 +1,5 @@
 //----------------------------------------------------------------------------
-// LAGraph_CFL_maxdim.h: shared "does a*b fit a GraphBLAS matrix dimension"
+// LAGraph_CFL_maxdim: shared "does a*b fit a GraphBLAS matrix dimension"
 // helper, used by the RSM and Kronecker CFL algorithms
 //----------------------------------------------------------------------------
 //

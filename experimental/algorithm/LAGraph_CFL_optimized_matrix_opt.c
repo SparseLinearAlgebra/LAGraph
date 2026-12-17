@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_optimized_matrix_opt.c: Implementation of operations for
+// LAGraph_CFL_optimized_matrix_opt: Implementation of operations for
 // Optimized Context-Free Language Reachability Matrix-Based Algorithm
 //------------------------------------------------------------------------------
 //

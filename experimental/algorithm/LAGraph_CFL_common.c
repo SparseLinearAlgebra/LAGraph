@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_common.c: shared helpers for the CFL-r algorithm family
+// LAGraph_CFL_common: shared helpers for the CFL-r algorithm family
 //------------------------------------------------------------------------------
 //
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.

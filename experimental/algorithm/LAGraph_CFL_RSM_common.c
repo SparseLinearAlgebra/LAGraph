@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_RSM_common.c: shared helpers for the RSM reachability family
+// LAGraph_CFL_RSM_common: shared helpers for the RSM reachability family
 // (LAGraph_CFL_reachability_RSM and LAGraph_CFL_reachability_RSM_blocked)
 //------------------------------------------------------------------------------
 //

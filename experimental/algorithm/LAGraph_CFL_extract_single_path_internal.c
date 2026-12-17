@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_extract_single_path_internal.c: Context-Free Language Single Path
+// LAGraph_CFL_extract_single_path_internal: Context-Free Language Single Path
 // Extraction (internal recursive helper)
 //------------------------------------------------------------------------------
 //

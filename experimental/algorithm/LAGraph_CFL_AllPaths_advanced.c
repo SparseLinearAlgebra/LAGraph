@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_AllPaths_advanced.c: Context-Free Language All Paths Algorithm
+// LAGraph_CFL_AllPaths_advanced: Context-Free Language All Paths Algorithm
 // (advanced, two-phase variant)
 //------------------------------------------------------------------------------
 //
@@ -59,8 +59,8 @@
             GrB_free (&outputs_reachability[i]); \
         } \
     } \
-    LAGraph_Free ((void**)&outputs_reachability, NULL); \
-    LAGraph_Free ((void**)&reachability_matrices, NULL); \
+    LAGraph_Free ((void **)&outputs_reachability, NULL); \
+    LAGraph_Free ((void **)&reachability_matrices, NULL); \
     LAGraph_Free ((void **)&all_paths_matrices, NULL); \
     GrB_free (&false_scalar); \
     GrB_free (&identity_matrix); \
@@ -142,13 +142,13 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     LG_ASSERT_MSG (outputs != NULL, GrB_NULL_POINTER, "The outputs array cannot be null.");
     LG_CLEAR_MSG;
 
-    LG_TRY (LAGraph_Calloc ((void**)&outputs_reachability, symbols_amount, sizeof (GrB_Matrix), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&outputs_reachability, symbols_amount, sizeof (GrB_Matrix), msg));
     LG_TRY (LAGraph_CFL_reachability_adv (outputs_reachability, adj_matrices, symbols_amount, rules, rules_count, optimizations, msg));
 
     int32_t format;
     GRB_TRY (GrB_get (adj_matrices[0], &format, GrB_STORAGE_ORIENTATION_HINT));
 
-    LG_TRY (LAGraph_Calloc ((void**)&reachability_matrices, symbols_amount, sizeof (GrB_Matrix), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&reachability_matrices, symbols_amount, sizeof (GrB_Matrix), msg));
     for (GrB_Index i = 0; i < symbols_amount; i++) {
         reachability_matrices[i] = outputs_reachability[i] != NULL ? outputs_reachability[i] : adj_matrices[i];
         if (outputs_reachability[i] != NULL) {
@@ -163,15 +163,15 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     // an output matrix; the other slots stay NULL (see the output contract
     // in LAGraphX.h). The exploded rules cover the full LHS set, including
     // the instances of indexed rule families.
-    LG_TRY (LAGraph_Calloc ((void**)&nonterm_symbols, symbols_amount, sizeof (bool), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&nonterm_symbols, symbols_amount, sizeof (bool), msg));
     for (GrB_Index i = 0; i < new_rules_count; i++) {
         nonterm_symbols[new_rules[i].nonterm] = true;
     }
 
-    LG_TRY (LAGraph_Calloc ((void**)&all_paths_matrices, symbols_amount, sizeof (GrB_Matrix), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&all_paths_matrices, symbols_amount, sizeof (GrB_Matrix), msg));
     GRB_TRY (GrB_Scalar_new (&false_scalar, GrB_BOOL));
     GRB_TRY (GrB_Scalar_setElement_BOOL (false_scalar, false));
-    LG_TRY (LAGraph_Calloc ((void**)&t_empty_flags, symbols_amount, sizeof (bool), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&t_empty_flags, symbols_amount, sizeof (bool), msg));
 
     GrB_Index n;
     bool found_n = false;
@@ -284,7 +284,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced_free_outputs(GrB_Matrix* outputs, GrB_Ind
             free_AllPaths_matrix(&outputs[i]);
             outputs[i] = NULL;
         }
-        LAGraph_Free ((void**)&outputs, NULL);
+        LAGraph_Free ((void **)&outputs, NULL);
     }
     GrB_free (all_paths_ptr_t);
     return GrB_SUCCESS;

@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_reachability_multsrc_advanced.c: Optimized Multiple-Source
+// LAGraph_CFL_reachability_multsrc_advanced: Optimized Multiple-Source
 // Context-Free Language Reachability Matrix-Based Algorithm
 //------------------------------------------------------------------------------
 //

@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_AllPaths_common.c: shared element algebra for the AllPaths
+// LAGraph_CFL_AllPaths_common: shared element algebra for the AllPaths
 // (WCNF) and AllPaths_adv (two-phase) CFL algorithms.
 //------------------------------------------------------------------------------
 //

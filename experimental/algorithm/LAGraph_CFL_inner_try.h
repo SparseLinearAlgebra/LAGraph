@@ -1,5 +1,5 @@
 //----------------------------------------------------------------------------
-// LAGraph_CFL_inner_try.h: shared error-handling macros for CFL-r helper
+// LAGraph_CFL_inner_try: shared error-handling macros for CFL-r helper
 // functions
 //----------------------------------------------------------------------------
 //

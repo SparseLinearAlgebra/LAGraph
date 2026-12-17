@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_reachability_RSM.c: Context-Free Path Querying via Recursive State Machines
+// LAGraph_CFL_reachability_RSM: Context-Free Path Querying via Recursive State Machines
 //------------------------------------------------------------------------------
 //
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.

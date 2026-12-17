@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_single_path.c: Context-Free Language Single Path Algorithm
+// LAGraph_CFL_single_path: Context-Free Language Single Path Algorithm
 //------------------------------------------------------------------------------
 //
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.

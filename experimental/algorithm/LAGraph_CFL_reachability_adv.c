@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_reachability_adv.c: Context-Free Language Reachability
+// LAGraph_CFL_reachability_adv: Context-Free Language Reachability
 // Matrix-Based Algorithm
 // ------------------------------------------------------------------------------
 //

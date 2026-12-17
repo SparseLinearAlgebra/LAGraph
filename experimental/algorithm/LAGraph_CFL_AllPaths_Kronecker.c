@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_AllPaths_Kronecker.c: Context-Free Language All Paths via
+// LAGraph_CFL_AllPaths_Kronecker: Context-Free Language All Paths via
 // Kronecker Product (multi-source BFS)
 //------------------------------------------------------------------------------
 //

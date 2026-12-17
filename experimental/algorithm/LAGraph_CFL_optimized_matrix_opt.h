@@ -1,10 +1,16 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_optimized_matrix_opt.h: Header with operations for
+// LAGraph_CFL_optimized_matrix_opt: Header with operations for
 // Optimized Context-Free Language Reachability Matrix-Based Algorithm
 //------------------------------------------------------------------------------
 //
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
 // SPDX-License-Identifier: BSD-2-Clause
+//
+// For additional details (including references to third party source code and
+// other files) see the LICENSE file or contact permission@sei.cmu.edu. See
+// Contributors.txt for a full list of contributors. Created, in part, with
+// funding and support from the U.S. Government (see Acknowledgments.txt file).
+// DM22-0790
 
 // Contributed by Daniel Vlasenko, Ilhom Kombaev,
 // Semyon Grigorev, St. Petersburg State University.

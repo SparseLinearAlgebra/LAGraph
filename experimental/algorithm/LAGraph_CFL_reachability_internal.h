@@ -1,5 +1,5 @@
 //----------------------------------------------------------------------------
-// LAGraph_CFL_reachability_internal.h: internal helpers shared by the WCNF-family
+// LAGraph_CFL_reachability_internal: internal helpers shared by the WCNF-family
 // CFL algorithms
 //----------------------------------------------------------------------------
 //

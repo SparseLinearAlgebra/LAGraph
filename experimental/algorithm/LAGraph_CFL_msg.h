@@ -1,5 +1,5 @@
 //----------------------------------------------------------------------------
-// LAGraph_CFL_msg.h: shared msg-buffer append helper for the CFL-r family
+// LAGraph_CFL_msg: shared msg-buffer append helper for the CFL-r family
 //----------------------------------------------------------------------------
 //
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.

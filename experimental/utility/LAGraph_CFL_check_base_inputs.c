@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_check_base_inputs.c: Input Validation for CFL-r Algorithms
+// LAGraph_CFL_check_base_inputs: Input Validation for CFL-r Algorithms
 //------------------------------------------------------------------------------
 //
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.

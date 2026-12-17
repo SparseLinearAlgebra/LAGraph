@@ -1,5 +1,5 @@
 //----------------------------------------------------------------------------
-// LAGraph_CFL_rule_error.h: shared error-reporting structures for CFL
+// LAGraph_CFL_rule_error: shared error-reporting structures for CFL
 // grammar checks
 //----------------------------------------------------------------------------
 //

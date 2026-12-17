@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_classify_rules.c: Rule Classification for CFL-r Algorithms
+// LAGraph_CFL_classify_rules: Rule Classification for CFL-r Algorithms
 //------------------------------------------------------------------------------
 //
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.

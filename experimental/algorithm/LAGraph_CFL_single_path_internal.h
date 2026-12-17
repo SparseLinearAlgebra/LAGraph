@@ -1,5 +1,5 @@
 //----------------------------------------------------------------------------
-// LAGraph_CFL_single_path_internal.h: internal helpers for the
+// LAGraph_CFL_single_path_internal: internal helpers for the
 // LAGraph_CFL_extract_single_path algorithm
 //----------------------------------------------------------------------------
 //

@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_EWCNF_expand.h: shared helpers for expanding indexed (EWCNF)
+// LAGraph_CFL_EWCNF_expand: shared helpers for expanding indexed (EWCNF)
 // grammar rules and remapping symbols for the optimized CFL reachability
 // algorithms
 //------------------------------------------------------------------------------

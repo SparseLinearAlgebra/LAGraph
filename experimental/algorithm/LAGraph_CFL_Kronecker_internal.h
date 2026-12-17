@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_Kronecker_internal.h: internal helpers shared by the
+// LAGraph_CFL_Kronecker_internal: internal helpers shared by the
 // LAGraph_CFL_AllPaths_Kronecker variants
 //------------------------------------------------------------------------------
 //

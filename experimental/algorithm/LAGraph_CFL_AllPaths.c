@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_AllPaths.c: Context-Free Language All Paths Algorithm
+// LAGraph_CFL_AllPaths: Context-Free Language All Paths Algorithm
 //------------------------------------------------------------------------------
 //
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
@@ -24,7 +24,7 @@
                 GrB_free (&outputs_reachability[i]); \
             } \
         } \
-        LAGraph_Free ((void**)&outputs_reachability, NULL); \
+        LAGraph_Free ((void **)&outputs_reachability, NULL); \
         LAGraph_Free ((void **)&nonterm_matrices, NULL); \
         LAGraph_Free ((void **)&t_empty_flags, NULL); \
         LAGraph_CFL_free_rule_arrays (&eps_rules, &term_rules, &bin_rules); \
@@ -233,13 +233,13 @@ GrB_Info LAGraph_CFL_AllPaths(
         LG_CLEAR_MSG;
         msg_len = 0;
 
-        LG_TRY (LAGraph_Calloc ((void**)&outputs_reachability, nonterms_count, sizeof (GrB_Matrix), msg));
+        LG_TRY (LAGraph_Calloc ((void **)&outputs_reachability, nonterms_count, sizeof (GrB_Matrix), msg));
         LG_TRY (LAGraph_CFL_reachability (outputs_reachability, adj_matrices, terms_count, \
           nonterms_count, rules, rules_count, \
           msg));
 
-        LG_TRY (LAGraph_Calloc ((void**)&nonterm_matrices, nonterms_count, sizeof (GrB_Matrix), msg));
-        LG_TRY (LAGraph_Calloc ((void**)&t_empty_flags, nonterms_count, sizeof (bool), msg));
+        LG_TRY (LAGraph_Calloc ((void **)&nonterm_matrices, nonterms_count, sizeof (GrB_Matrix), msg));
+        LG_TRY (LAGraph_Calloc ((void **)&t_empty_flags, nonterms_count, sizeof (bool), msg));
         LG_TRY (LAGraph_CFL_alloc_rule_arrays (&eps_rules, &term_rules, &bin_rules, rules_count, msg));
 
         LG_TRY (LAGraph_CFL_reachability_setup_seeded (nonterm_matrices, t_empty_flags,
@@ -305,7 +305,7 @@ GrB_Info LAGraph_CFL_AllPaths_free_outputs(GrB_Matrix* outputs, GrB_Index nonter
             free_AllPaths_matrix(&outputs[i]);
             outputs[i] = NULL;
         }
-        LAGraph_Free ((void**)&outputs, NULL);
+        LAGraph_Free ((void **)&outputs, NULL);
     }
     GrB_free (all_paths_ptr_t);
     return GrB_SUCCESS;

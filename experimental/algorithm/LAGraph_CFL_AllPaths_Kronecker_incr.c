@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_AllPaths_Kronecker_incr.c: Context-Free Language All Paths via
+// LAGraph_CFL_AllPaths_Kronecker_incr: Context-Free Language All Paths via
 // Kronecker Product (incremental transitive closure)
 //------------------------------------------------------------------------------
 //
