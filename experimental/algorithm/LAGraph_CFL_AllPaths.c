@@ -29,16 +29,11 @@
         LAGraph_Free ((void **)&t_empty_flags, NULL); \
         LAGraph_CFL_free_rule_arrays (&eps_rules, &term_rules, &bin_rules); \
     } \
-    GrB_free (&AllPaths_semiring); \
-    GrB_free (&AllPaths_monoid); \
+    free_AllPaths_algebra (&AllPaths_add, &AllPaths_monoid, &IAllPaths_mult, \
+        &AllPaths_mult, &AllPaths_semiring, &AllPaths_set, &Theta, \
+        &bottom_scalar); \
     GrB_free (&AllPaths_monoid_get_nvals); \
-    GrB_free (&bottom_scalar); \
-    GrB_free (&IAllPaths_mult); \
-    GrB_free (&AllPaths_set); \
-    GrB_free (&AllPaths_mult); \
-    GrB_free (&AllPaths_add); \
     GrB_free (&AllPaths_add_get_nvals); \
-    GrB_free (&Theta); \
 }
 
 // Frees the per-nonterminal result matrices on error. On success they are

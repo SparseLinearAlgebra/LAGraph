@@ -68,14 +68,9 @@
     LAGraph_Free ((void **)&nonterm_symbols, NULL); \
     LAGraph_CFL_free_rule_arrays (&eps_rules, &term_rules, &bin_rules); \
     LAGraph_Free ((void **)&new_rules, NULL); \
-    GrB_free (&AllPaths_semiring); \
-    GrB_free (&AllPaths_monoid); \
-    GrB_free (&bottom_scalar); \
-    GrB_free (&IAllPaths_mult); \
-    GrB_free (&AllPaths_set); \
-    GrB_free (&AllPaths_mult); \
-    GrB_free (&AllPaths_add); \
-    GrB_free (&Theta); \
+    free_AllPaths_algebra (&AllPaths_add, &AllPaths_monoid, &IAllPaths_mult, \
+        &AllPaths_mult, &AllPaths_semiring, &AllPaths_set, &Theta, \
+        &bottom_scalar); \
 }
 
 // On error the function releases the element type it created (GrB_free

@@ -310,4 +310,24 @@ GrB_Info build_AllPaths_algebra (bool core, GrB_Type *all_paths_ptr_t,
 
     return GrB_SUCCESS;
 }
+
+// See the documentation in LAGraph_CFL_AllPaths_common.h for details.
+void free_AllPaths_algebra (GrB_BinaryOp *AllPaths_add, GrB_Monoid *AllPaths_monoid,
+    GxB_IndexBinaryOp *IAllPaths_mult, GrB_BinaryOp *AllPaths_mult,
+    GrB_Semiring *AllPaths_semiring, GrB_BinaryOp *AllPaths_set,
+    GrB_Scalar *Theta, GrB_Scalar *bottom_scalar)
+{
+    // Release the eight operators in reverse creation order (see
+    // build_AllPaths_algebra). GrB_free is null-safe and nulls each handle,
+    // so a partially built algebra is safe to pass. all_paths_ptr_t is owned
+    // by the caller and is intentionally not released here.
+    GrB_free (AllPaths_semiring);
+    GrB_free (AllPaths_mult);
+    GrB_free (AllPaths_set);
+    GrB_free (IAllPaths_mult);
+    GrB_free (AllPaths_monoid);
+    GrB_free (AllPaths_add);
+    GrB_free (Theta);
+    GrB_free (bottom_scalar);
+}
 #endif

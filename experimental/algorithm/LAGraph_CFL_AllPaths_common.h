@@ -125,6 +125,16 @@ GrB_Info build_AllPaths_algebra (bool core, GrB_Type *all_paths_ptr_t,
     GxB_IndexBinaryOp *IAllPaths_mult, GrB_BinaryOp *AllPaths_mult,
     GrB_Semiring *AllPaths_semiring, GrB_BinaryOp *AllPaths_set,
     GrB_Scalar *Theta, GrB_Scalar *bottom_scalar) ;
+
+// free_AllPaths_algebra: release the eight operators built by
+// build_AllPaths_algebra, in reverse creation order. The handles are passed
+// by pointer (GrB_free is null-safe and nulls each handle, so a partially
+// built algebra is safe to pass). all_paths_ptr_t is owned by the caller and
+// is not released here.
+void free_AllPaths_algebra (GrB_BinaryOp *AllPaths_add, GrB_Monoid *AllPaths_monoid,
+    GxB_IndexBinaryOp *IAllPaths_mult, GrB_BinaryOp *AllPaths_mult,
+    GrB_Semiring *AllPaths_semiring, GrB_BinaryOp *AllPaths_set,
+    GrB_Scalar *Theta, GrB_Scalar *bottom_scalar) ;
 #endif
 
 #endif
