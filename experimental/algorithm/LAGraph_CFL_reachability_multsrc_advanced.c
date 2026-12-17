@@ -24,7 +24,7 @@
     {                                                                                    \
         for (GrB_Index i = 0; i < new_symbols_amount; i++) {                                \
             if (reach_matrices != NULL) CFL_matrix_free(&reach_matrices[i]);                                       \
-            if (Adj != NULL) CFL_matrix_free(&Adj[i]);                                   \
+            if (adj != NULL) CFL_matrix_free(&adj[i]);                                   \
             if (src_reach_matrices != NULL) CFL_matrix_free(&src_reach_matrices[i]);                                 \
         }                                                                                \
         CFL_matrix_free(&iden);                                                          \
@@ -39,7 +39,7 @@
         LAGraph_Free ((void **) &nnzs_TSrc, NULL);                                         \
         LAGraph_Free ((void **) &reach_matrices, NULL);                                                 \
         LAGraph_Free ((void **) &src_reach_matrices, NULL);                                              \
-        LAGraph_Free ((void **) &Adj, NULL);                                               \
+        LAGraph_Free ((void **) &adj, NULL);                                               \
         LAGraph_Free ((void **) &new_rules, NULL);                                         \
         LAGraph_Free ((void **) &to_new_symbols_map, NULL);                                \
         LAGraph_CFL_free_rule_arrays (&eps_rules, &term_rules, &bin_rules);                \
@@ -129,7 +129,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
 {
 #if LAGRAPH_SUITESPARSE
     CFL_Matrix **reach_matrices = NULL;
-    CFL_Matrix **Adj = NULL;
+    CFL_Matrix **adj = NULL;
     CFL_Matrix **src_reach_matrices = NULL;
     CFL_Matrix *MSrc = NULL;
     CFL_Matrix *MSrc2 = NULL;
@@ -225,7 +225,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
     GRB_TRY (GrB_Scalar_setElement_BOOL (true_scalar, true));
 
     GRB_TRY (LAGraph_Calloc ((void **) &reach_matrices, new_symbols_amount, sizeof (CFL_Matrix), msg));
-    GRB_TRY (LAGraph_Calloc ((void **) &Adj, new_symbols_amount, sizeof (CFL_Matrix), msg));
+    GRB_TRY (LAGraph_Calloc ((void **) &adj, new_symbols_amount, sizeof (CFL_Matrix), msg));
     GRB_TRY (LAGraph_Calloc ((void **) &src_reach_matrices, new_symbols_amount, sizeof (CFL_Matrix), msg));
 
     GRB_TRY (LAGraph_Calloc ((void **) &nnzs_T, new_symbols_amount, sizeof (GrB_Index), msg));
@@ -240,8 +240,8 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
     // Create nonterms matrices
     for (GrB_Index i = 0; i < new_symbols_amount; i++) {
         GRB_TRY (GrB_Matrix_dup (&new_adj_matrix, new_adj_matrices[i]));
-        GRB_TRY (CFL_matrix_from_base(&Adj[i], new_adj_matrix));
-        new_adj_matrix = NULL; // ownership transferred to Adj[i]
+        GRB_TRY (CFL_matrix_from_base(&adj[i], new_adj_matrix));
+        new_adj_matrix = NULL; // ownership transferred to adj[i]
 
         GRB_TRY (GrB_Matrix_dup (&new_adj_matrix, new_adj_matrices[i]));
         if (optimizations & LAGRAPH_CFL_OPT_LAZY) {
@@ -290,7 +290,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
     for (GrB_Index i = 0; i < term_rules_count; i++) {
         LAGraph_rule_EWCNF term_rule = new_rules[term_rules[i]];
 
-        GRB_TRY (CFL_wise(reach_matrices[term_rule.nonterm], reach_matrices[term_rule.nonterm], Adj[term_rule.prod_A], true, optimizations));
+        GRB_TRY (CFL_wise(reach_matrices[term_rule.nonterm], reach_matrices[term_rule.nonterm], adj[term_rule.prod_A], true, optimizations));
     }
 
     // Rule [Variable -> eps]
