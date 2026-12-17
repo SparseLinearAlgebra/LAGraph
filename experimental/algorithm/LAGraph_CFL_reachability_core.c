@@ -40,6 +40,33 @@
 #include "LAGraph_CFL_common.h"
 #include <LAGraphX.h>
 
+// SEED_UNIT_RULE: seed one unit rule (A -> t or A -> eps) into the
+// nonterminal matrix. Shared by the terminal and epsilon seeding loops in
+// LAGraph_CFL_reachability_setup_seeded.
+//
+// init_path is invoked over the UNION of the patterns of the nonterminal
+// matrix and the source matrix. At positions where the nonterminal matrix
+// already has an entry but the source has none, the op would write the bottom
+// value; accumulating with the semiring's add keeps the existing entry (bottom
+// is the additive identity). Hence acc_op is GrB_NULL while the matrix is still
+// empty and the semiring's add once it holds entries, so a nonterminal with
+// several unit rules does not lose the entries of the rules seeded earlier.
+// After seeding, the nonterminal is marked non-empty.
+//
+// The macro is agnostic to the rule type: it only reads rule.nonterm, which
+// both LAGraph_rule_WCNF and LAGraph_rule_EWCNF provide, so the same body works
+// over either. The source matrix (the terminal adjacency matrix or the identity
+// matrix) is supplied by the caller.
+#define SEED_UNIT_RULE(rule, src_matrix)                                      \
+    {                                                                         \
+        GrB_BinaryOp acc_op =                                                 \
+            t_empty_flags [(rule).nonterm] ? GrB_NULL : semiring->add;        \
+        LAGraph_CFL_seed_unit_rule (nonterm_matrices [(rule).nonterm], acc_op,\
+            semiring->init_path, semiring->bottom_scalar, (src_matrix),       \
+            false_scalar);                                                    \
+        t_empty_flags [(rule).nonterm] = false;                               \
+    }
+
 // LAGraph_CFL_reachability_setup_seeded: shared WCNF setup for LAGraph_CFL_reachability_core and
 // LAGraph_CFL_AllPaths (mode 0).
 //
@@ -97,20 +124,7 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
         if (adj_matrix_nnz == 0) {
             continue;
         }
-        // The init_path index-op is invoked over the UNION of the sparsity
-        // patterns of nonterm_matrices and the adjacency matrix. At positions
-        // where nonterm_matrices already has an entry but this rule's edge does
-        // not exist, the op would write the bottom value; accumulating with the
-        // semiring's add keeps the existing entry (bottom is the additive
-        // identity). Without this, a nonterminal with several terminal rules
-        // would lose the entries of the rules seeded earlier.
-        GrB_BinaryOp acc_op =
-            t_empty_flags[term_rule.nonterm] ? GrB_NULL : semiring->add;
-        LAGraph_CFL_seed_unit_rule (nonterm_matrices[term_rule.nonterm], acc_op,
-            semiring->init_path, semiring->bottom_scalar,
-            adj_matrices[term_rule.prod_A], false_scalar);
-
-        t_empty_flags[term_rule.nonterm] = false;
+        SEED_UNIT_RULE (term_rule, adj_matrices[term_rule.prod_A]);
     }
 
     TRY_INNER (LAGraph_CFL_identity_matrix (&identity_matrix, n));
@@ -118,12 +132,7 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
     // Rule [Variable -> eps]
     for (GrB_Index i = 0; i < *eps_rules_count; i++) {
         LAGraph_rule_WCNF eps_rule = rules[eps_rules[i]];
-        GrB_BinaryOp acc_op = t_empty_flags[eps_rule.nonterm] ? GrB_NULL : semiring->add;
-        LAGraph_CFL_seed_unit_rule (nonterm_matrices[eps_rule.nonterm], acc_op,
-            semiring->init_path, semiring->bottom_scalar, identity_matrix,
-            false_scalar);
-
-        t_empty_flags[eps_rule.nonterm] = false;
+        SEED_UNIT_RULE (eps_rule, identity_matrix);
     }
 
     FREE_INNER();
