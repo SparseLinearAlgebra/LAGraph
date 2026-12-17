@@ -128,7 +128,7 @@ GrB_Info LG_CFL_build_invalid_rules(GrB_Index n_invalid, LAGraph_rule_WCNF **rul
     {
         // nonterm = -2 is out of range for any nonterms_count, so every rule
         // is flagged by the shared grammar check.
-        (*rules)[i] = (LAGraph_rule_WCNF){.nonterm = -2, .prod_A = -1, .prod_B = -1, .index = 0};
+        (*rules)[i] = (LAGraph_rule_WCNF){.nonterm = -2, .prod_A = -1, .prod_B = -1};
     }
 
     return GrB_SUCCESS;

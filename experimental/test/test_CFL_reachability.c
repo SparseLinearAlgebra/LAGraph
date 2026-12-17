@@ -318,7 +318,7 @@ void test_CFL_reachability_invalid_rules(void)
     OK(LG_CFL_init_outputs (&outputs, grammar->nonterms_count, msg));
 
     // Rule [Variable -> _ B]
-    rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = -1, .prod_B = 1, .index = 0};
+    rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = -1, .prod_B = 1};
     GrB_Info info = LAGraph_CFL_reachability (outputs, adj_matrices, grammar->terms_count,
                                              grammar->nonterms_count, rules,
                                              grammar->rules_count, msg);
@@ -326,28 +326,28 @@ void test_CFL_reachability_invalid_rules(void)
     TEST_MSG("info = %d (%s)", info, msg);
 
     // Rule [_ -> A B]
-    rules[0] = (LAGraph_rule_WCNF){.nonterm = -1, .prod_A = 1, .prod_B = 2, .index = 0};
+    rules[0] = (LAGraph_rule_WCNF){.nonterm = -1, .prod_A = 1, .prod_B = 2};
     info = LAGraph_CFL_reachability (outputs, adj_matrices, grammar->terms_count,
                                     grammar->nonterms_count, rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
     // Rule [C -> A B], where C >= nonterms_count
-    rules[0] = (LAGraph_rule_WCNF){.nonterm = 10, .prod_A = 1, .prod_B = 2, .index = 0};
+    rules[0] = (LAGraph_rule_WCNF){.nonterm = 10, .prod_A = 1, .prod_B = 2};
     info = LAGraph_CFL_reachability (outputs, adj_matrices, grammar->terms_count,
                                     grammar->nonterms_count, rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
     // Rule [S -> A B], where A >= nonterms_count
-    rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = 10, .prod_B = 2, .index = 0};
+    rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = 10, .prod_B = 2};
     info = LAGraph_CFL_reachability (outputs, adj_matrices, grammar->terms_count,
                                     grammar->nonterms_count, rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);
     TEST_MSG("info = %d (%s)", info, msg);
 
     // Rule [C -> t], where t >= terms_count
-    rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = 10, .prod_B = -1, .index = 0};
+    rules[0] = (LAGraph_rule_WCNF){.nonterm = 0, .prod_A = 10, .prod_B = -1};
     info = LAGraph_CFL_reachability (outputs, adj_matrices, grammar->terms_count,
                                     grammar->nonterms_count, rules, grammar->rules_count, msg);
     TEST_CHECK(info == GrB_INVALID_VALUE);

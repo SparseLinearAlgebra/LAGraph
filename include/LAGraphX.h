@@ -1149,28 +1149,27 @@ int LAGraph_SquareClustering
 //------------------------------------------------------------------------------
 
 // Production rule of Context-free grammar in Weak Chomsky Normal Form
-// Rule defined by tuple of [NONTERM, PROD_A, PROD_B, INDEX] in Weak Chomsky Normal Form
-// Variable -> eps: [NONTERM, -1, -1, INDEX]
-// Variable -> term: [NONTERM, TERM, -1, INDEX]
-// Variable -> AB: [NONTERM, TERM1, TERM2, INDEX]
+// Rule defined by tuple of [NONTERM, PROD_A, PROD_B] in Weak Chomsky Normal Form
+// Variable -> eps: [NONTERM, -1, -1]
+// Variable -> term: [NONTERM, TERM, -1]
+// Variable -> AB: [NONTERM, TERM1, TERM2]
 //
 // Example:
 // Terms: [0 a] [1 b]
 // Nonterms: [0 S] [1 A] [2 B] [3 C]
-// S -> AB [0 1 2 0]
-// S -> AC [0 1 3 0]
-// C -> SB [3 0 2 0]
-// A -> a  [1 0 -1 0]
-// B -> b  [2 1 -1 0]
-// S -> eps [0 -1 -1 0]
+// S -> AB [0 1 2]
+// S -> AC [0 1 3]
+// C -> SB [3 0 2]
+// A -> a  [1 0 -1]
+// B -> b  [2 1 -1]
+// S -> eps [0 -1 -1]
 //
-// Warning: 
-// Variable -> _ B: [NONTERM, -1, TERM, INDEX] is not valid rule and may causes errors
+// Warning:
+// Variable -> _ B: [NONTERM, -1, TERM] is not valid rule and may causes errors
  typedef struct {
     int32_t nonterm; // prod_A != -1 && prod_B != -1 => Type of Rule is [Variable -> AB]
     int32_t prod_A;  // prod_A == -1 && prod_B == -1 => Type of Rule is [Variable -> eps]
     int32_t prod_B;  // prod_A != -1 && prod_B == -1 => Type of Rule is [Variable -> term]
-    GrB_Index index;  // For rules that can be grouped by index
  } LAGraph_rule_WCNF;
 
 
