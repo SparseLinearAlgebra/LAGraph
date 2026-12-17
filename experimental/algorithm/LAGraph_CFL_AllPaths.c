@@ -273,7 +273,7 @@ GrB_Info LAGraph_CFL_AllPaths(
             GrB_BinaryOp acc_op = t_empty_flags[bin_rule.nonterm] ? GrB_NULL : semiring.add;
             GRB_TRY (GrB_mxm (nonterm_matrices[bin_rule.nonterm], GrB_NULL, acc_op,
                 semiring.semiring, outputs_reachability[bin_rule.prod_A], outputs_reachability[bin_rule.prod_B],
-                GrB_NULL))
+                GrB_NULL));
         }
 
         for (GrB_Index i = 0; i < nonterms_count; i++)

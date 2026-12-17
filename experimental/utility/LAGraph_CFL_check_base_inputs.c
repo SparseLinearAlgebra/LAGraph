@@ -214,8 +214,8 @@ GrB_Info LAGraph_CFL_check_adj_matrices(
         GRB_TRY (GrB_Matrix_nrows (&rows, adj_matrices[i]));
         GRB_TRY (GrB_Matrix_ncols (&cols, adj_matrices[i]));
         LG_ASSERT_MSGF (rows == V && cols == V, GrB_DIMENSION_MISMATCH,
-                       "Adjacency matrix with index %" PRId64 " must be %" PRId64
-                       " x %" PRId64 ".", i, V, V);
+                       "Adjacency matrix with index %" PRIu64 " must be %" PRIu64
+                       " x %" PRIu64 ".", i, V, V);
     }
     return GrB_SUCCESS;
 }
@@ -237,34 +237,34 @@ GrB_Info LAGraph_CFL_check_rsm(const RSM *rsm, char *msg)
     for (GrB_Index t = 0; t < rsm->terminal_count; t++)
     {
         LG_ASSERT_MSGF (rsm->terminal_matrices[t] != NULL, GrB_NULL_POINTER,
-                       "Terminal matrix with index %" PRId64 " is null.", t);
+                       "Terminal matrix with index %" PRIu64 " is null.", t);
         GrB_Index r, c;
         GRB_TRY (GrB_Matrix_nrows (&r, rsm->terminal_matrices[t]));
         GRB_TRY (GrB_Matrix_ncols (&c, rsm->terminal_matrices[t]));
         LG_ASSERT_MSGF (r == Q && c == Q, GrB_DIMENSION_MISMATCH,
-                       "Terminal matrix with index %" PRId64 " must be %" PRId64
-                       " x %" PRId64 ".", t, Q, Q);
+                       "Terminal matrix with index %" PRIu64 " must be %" PRIu64
+                       " x %" PRIu64 ".", t, Q, Q);
     }
     for (GrB_Index nt = 0; nt < rsm->nonterminal_count; nt++)
     {
         LG_ASSERT_MSGF (rsm->nonterminal_matrices[nt] != NULL, GrB_NULL_POINTER,
-                       "Nonterminal matrix with index %" PRId64 " is null.", nt);
+                       "Nonterminal matrix with index %" PRIu64 " is null.", nt);
         GrB_Index r, c;
         GRB_TRY (GrB_Matrix_nrows (&r, rsm->nonterminal_matrices[nt]));
         GRB_TRY (GrB_Matrix_ncols (&c, rsm->nonterminal_matrices[nt]));
         LG_ASSERT_MSGF (r == Q && c == Q, GrB_DIMENSION_MISMATCH,
-                       "Nonterminal matrix with index %" PRId64 " must be %" PRId64
-                       " x %" PRId64 ".", nt, Q, Q);
+                       "Nonterminal matrix with index %" PRIu64 " must be %" PRIu64
+                       " x %" PRIu64 ".", nt, Q, Q);
         LG_ASSERT_MSGF (rsm->start_states[nt] < Q, GrB_INVALID_INDEX,
-                       "Start state of nonterminal %" PRId64 " is out of range [0, %"
-                       PRId64 ").", nt, Q);
+                       "Start state of nonterminal %" PRIu64 " is out of range [0, %"
+                       PRIu64 ").", nt, Q);
         LG_ASSERT_MSGF (rsm->final_states[nt] != NULL, GrB_NULL_POINTER,
-                       "Final-state vector of nonterminal %" PRId64 " is null.", nt);
+                       "Final-state vector of nonterminal %" PRIu64 " is null.", nt);
         GrB_Index size;
         GRB_TRY (GrB_Vector_size (&size, rsm->final_states[nt]));
         LG_ASSERT_MSGF (size == Q, GrB_DIMENSION_MISMATCH,
-                       "Final-state vector of nonterminal %" PRId64 " must have "
-                       "length %" PRId64 ".", nt, Q);
+                       "Final-state vector of nonterminal %" PRIu64 " must have "
+                       "length %" PRIu64 ".", nt, Q);
     }
     return GrB_SUCCESS;
 }

@@ -51,7 +51,7 @@ void add_path_index(PathIndex *z, const PathIndex *x, const PathIndex *y) {
 
 void mult_path_index(PathIndex *z, const PathIndex *x, GrB_Index ix, GrB_Index jx,
                      const PathIndex *y, GrB_Index iy, GrB_Index jy, const void *theta) {
-    // Сoncatenation with ⊥ gives ⊥
+    // Concatenation with ⊥ gives ⊥
     if ((x->height == 0 && x->middle == 0) || (y->height == 0 && y->middle == 0)) {
         z->height = 0;
         z->middle = 0;

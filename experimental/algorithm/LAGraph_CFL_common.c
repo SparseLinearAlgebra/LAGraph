@@ -95,9 +95,9 @@ GrB_Info LAGraph_CFL_find_null_matrices (const GrB_Matrix *matrices,
         if (!found_null) {
             LAGraph_CFL_add_to_msg (msg, msg_len, __FILE__, __LINE__,
                 "%s with these indexes are null: ", label);
-            LAGraph_CFL_add_to_msg (msg, msg_len, __FILE__, __LINE__, "%" PRId64, i);
+            LAGraph_CFL_add_to_msg (msg, msg_len, __FILE__, __LINE__, "%" PRIu64, i);
         } else {
-            LAGraph_CFL_add_to_msg (msg, msg_len, __FILE__, __LINE__, ", %" PRId64, i);
+            LAGraph_CFL_add_to_msg (msg, msg_len, __FILE__, __LINE__, ", %" PRIu64, i);
         }
 
         found_null = true;

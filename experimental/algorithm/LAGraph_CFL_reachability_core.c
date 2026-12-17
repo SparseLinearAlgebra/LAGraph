@@ -165,7 +165,7 @@ GrB_Info LAGraph_CFL_reachability_core(
     // Declare workspace and clear the msg string, if not NULL
     GrB_Matrix *nonterm_matrices = NULL;
     bool *t_empty_flags = NULL; // t_empty_flags[i] == true <=> nonterm_matrices[i] is empty
-    uint64_t *nnzs = NULL;
+    GrB_Index *nnzs = NULL;
     LG_CLEAR_MSG;
 
     // Arrays for processing rules
@@ -219,7 +219,7 @@ GrB_Info LAGraph_CFL_reachability_core(
     //
     // Cross-checked against a brute-force oracle in
     // test_CFL_single_path_convergence.c.
-    LG_TRY (LAGraph_Calloc ((void **)&nnzs, nonterms_count, sizeof (uint64_t), msg));
+    LG_TRY (LAGraph_Calloc ((void **)&nnzs, nonterms_count, sizeof (GrB_Index), msg));
     bool changed = true;
     while (changed) {
         changed = false;
@@ -235,7 +235,7 @@ GrB_Info LAGraph_CFL_reachability_core(
                 t_empty_flags[bin_rule.nonterm] ? GrB_NULL : semiring->add;
             GRB_TRY (GrB_mxm (nonterm_matrices[bin_rule.nonterm], GrB_NULL, acc_op,
                             semiring->semiring, nonterm_matrices[bin_rule.prod_A],
-                            nonterm_matrices[bin_rule.prod_B], GrB_NULL))
+                            nonterm_matrices[bin_rule.prod_B], GrB_NULL));
 
             GrB_Index new_nnz;
             GRB_TRY (semiring->get_nvals(&new_nnz, nonterm_matrices[bin_rule.nonterm],
