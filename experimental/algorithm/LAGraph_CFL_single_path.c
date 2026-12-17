@@ -83,29 +83,10 @@ static void set_path_index(PathIndex *z, const PathIndex *x, GrB_Index ix, GrB_I
 }
 
 // Layout definition of the PathIndex UDT, passed to GxB_Type_new so the
-// type carries its own layout (portable across backends; the JIT index-op
-// strings below reference PathIndex and rely on this typedef).
+// type carries its own layout (portable across backends; the mult index-op
+// defn below references PathIndex and relies on this typedef).
 #define PATH_INDEX_DEFN \
 "typedef struct{GrB_Index middle;GrB_Index height;}PathIndex;"
-
-#define SET_PATH_INDEX_DEFN                                                              \
-    "void set_path_index(                                                   \n"          \
-    "    PathIndex *z,                                                      \n"          \
-    "    const PathIndex *x, GrB_Index ix, GrB_Index jx,                    \n"          \
-    "    const bool *edge_exist, GrB_Index i_edge, GrB_Index j_edge,        \n"          \
-    "    const void *theta)                                                 \n"          \
-    "{                                                                      \n"          \
-    "    if (*edge_exist)                                                   \n"          \
-    "    {                                                                  \n"          \
-    "        z->middle = ix;                                                \n"          \
-    "        z->height = 1;                                                 \n"          \
-    "    }                                                                  \n"          \
-    "    else                                                               \n"          \
-    "    {                                                                  \n"          \
-    "        z->middle = 0;                                                 \n"          \
-    "        z->height = 0;                                                 \n"          \
-    "    }                                                                  \n"          \
-    "}"
 
 #define MULT_PATH_INDEX_DEFN                                                             \
     "void mult_path_index(                                                  \n"          \
@@ -203,9 +184,14 @@ GrB_Info LAGraph_CFL_single_path(
 
     GRB_TRY (GrB_Semiring_new (&PathIndex_semiring, PathIndex_monoid, PathIndex_mult));
 
+    // No defn string: with a JITable type, GraphBLAS would compile the op
+    // from the defn and never call the C function (which is the single
+    // source of truth). The set op runs only in setup, so the JIT gain is
+    // negligible; see the AllPaths family, whose set op is likewise
+    // registered without a defn.
     GRB_TRY (GxB_IndexBinaryOp_new (&IPathIndex_set, (void *)set_path_index, PathIndex_type,
                                   PathIndex_type, GrB_BOOL, GrB_BOOL, "set_path_index",
-                                  SET_PATH_INDEX_DEFN));
+                                  NULL));
 
     GRB_TRY (GxB_BinaryOp_new_IndexOp (&PathIndex_set, IPathIndex_set, Theta));
 
