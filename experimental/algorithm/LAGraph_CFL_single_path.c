@@ -33,7 +33,7 @@
 #include "LAGraph_CFL_reachability_internal.h"
 #include <LAGraphX.h>
 
-void add_path_index(PathIndex *z, const PathIndex *x, const PathIndex *y) {
+static void add_path_index(PathIndex *z, const PathIndex *x, const PathIndex *y) {
     // If one is ⊥, then we take another.
     if (x->height == 0 && x->middle == 0) {
         *z = *y;
@@ -49,7 +49,7 @@ void add_path_index(PathIndex *z, const PathIndex *x, const PathIndex *y) {
     }
 }
 
-void mult_path_index(PathIndex *z, const PathIndex *x, GrB_Index ix, GrB_Index jx,
+static void mult_path_index(PathIndex *z, const PathIndex *x, GrB_Index ix, GrB_Index jx,
                      const PathIndex *y, GrB_Index iy, GrB_Index jy, const void *theta) {
     // Concatenation with ⊥ gives ⊥
     if ((x->height == 0 && x->middle == 0) || (y->height == 0 && y->middle == 0)) {
@@ -61,7 +61,7 @@ void mult_path_index(PathIndex *z, const PathIndex *x, GrB_Index ix, GrB_Index j
     }
 }
 
-void set_path_index(PathIndex *z, const PathIndex *x, GrB_Index ix, GrB_Index jx,
+static void set_path_index(PathIndex *z, const PathIndex *x, GrB_Index ix, GrB_Index jx,
                     const bool *edge_exist, GrB_Index i_edge, GrB_Index j_edge,
                     const void *theta) {
     if (*edge_exist) {
