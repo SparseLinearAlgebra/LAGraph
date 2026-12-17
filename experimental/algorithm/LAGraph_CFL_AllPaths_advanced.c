@@ -211,10 +211,9 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
         // entry but this rule's edge does not exist it would otherwise
         // overwrite the existing entry (see CFL_reachability_core).
         GrB_BinaryOp acc_op = t_empty_flags[term_rule.nonterm] ? GrB_NULL : AllPaths_add;
-        GxB_eWiseUnion (
-            all_paths_matrices[term_rule.nonterm], GrB_NULL, acc_op, AllPaths_set,
-            all_paths_matrices[term_rule.nonterm], bottom_scalar, adj_matrices[term_rule.prod_A], false_scalar, GrB_NULL
-        );
+        LAGraph_CFL_seed_unit_rule (all_paths_matrices[term_rule.nonterm], acc_op,
+            AllPaths_set, bottom_scalar, adj_matrices[term_rule.prod_A],
+            false_scalar);
         t_empty_flags[term_rule.nonterm] = false;
     }
 
@@ -223,10 +222,9 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
 
         for (GrB_Index i = 0; i < eps_rules_count; i++) {
             LAGraph_rule_EWCNF eps_rule = new_rules[eps_rules[i]];
-            GxB_eWiseUnion (
-                all_paths_matrices[eps_rule.nonterm], GrB_NULL, GrB_NULL, AllPaths_set,
-                all_paths_matrices[eps_rule.nonterm], bottom_scalar, identity_matrix, false_scalar, GrB_NULL
-            );
+            LAGraph_CFL_seed_unit_rule (all_paths_matrices[eps_rule.nonterm],
+                GrB_NULL, AllPaths_set, bottom_scalar, identity_matrix,
+                false_scalar);
             t_empty_flags[eps_rule.nonterm] = false;
         }
         GrB_free (&identity_matrix);

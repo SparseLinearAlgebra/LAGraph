@@ -69,4 +69,24 @@ void LAGraph_CFL_free_rule_arrays (GrB_Index **eps_rules,
 GrB_Info LAGraph_CFL_find_null_matrices (const GrB_Matrix *matrices,
     GrB_Index count, const char *label, char *msg, size_t *msg_len) ;
 
+#if LAGRAPH_SUITESPARSE
+// LAGraph_CFL_seed_unit_rule: seed the nonterminal matrix M with the sparsity
+// pattern of SRC via the init_path operator (unit-rule seeding, A -> t or
+// A -> eps):
+//
+//     M = acc_op (M, init_path (M, SRC))     over the union of the patterns
+//
+// init_path is invoked over the union of the patterns of M and SRC; acc_op
+// (GrB_NULL when M is empty, the semiring's add otherwise) keeps the entries
+// of M at positions where SRC has no entry. bottom_scalar / false_scalar are
+// the (unused) operand scalars of M and SRC.
+static inline GrB_Info LAGraph_CFL_seed_unit_rule (GrB_Matrix M,
+    GrB_BinaryOp acc_op, GrB_BinaryOp init_path, GrB_Scalar bottom_scalar,
+    GrB_Matrix SRC, GrB_Scalar false_scalar)
+{
+    return GxB_eWiseUnion (M, GrB_NULL, acc_op, init_path, M, bottom_scalar,
+        SRC, false_scalar, GrB_NULL);
+}
+#endif
+
 #endif

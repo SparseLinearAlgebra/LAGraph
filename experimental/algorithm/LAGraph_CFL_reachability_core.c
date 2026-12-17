@@ -106,10 +106,9 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
         // would lose the entries of the rules seeded earlier.
         GrB_BinaryOp acc_op =
             t_empty_flags[term_rule.nonterm] ? GrB_NULL : semiring->add;
-        GxB_eWiseUnion (nonterm_matrices[term_rule.nonterm], GrB_NULL, acc_op,
-                       semiring->init_path, nonterm_matrices[term_rule.nonterm],
-                       semiring->bottom_scalar, adj_matrices[term_rule.prod_A],
-                       false_scalar, GrB_NULL);
+        LAGraph_CFL_seed_unit_rule (nonterm_matrices[term_rule.nonterm], acc_op,
+            semiring->init_path, semiring->bottom_scalar,
+            adj_matrices[term_rule.prod_A], false_scalar);
 
         t_empty_flags[term_rule.nonterm] = false;
     }
@@ -120,10 +119,9 @@ GrB_Info LAGraph_CFL_reachability_setup_seeded(
     for (GrB_Index i = 0; i < *eps_rules_count; i++) {
         LAGraph_rule_WCNF eps_rule = rules[eps_rules[i]];
         GrB_BinaryOp acc_op = t_empty_flags[eps_rule.nonterm] ? GrB_NULL : semiring->add;
-        GxB_eWiseUnion (nonterm_matrices[eps_rule.nonterm], GrB_NULL, acc_op,
-                       semiring->init_path, nonterm_matrices[eps_rule.nonterm],
-                       semiring->bottom_scalar, identity_matrix, false_scalar,
-                       GrB_NULL);
+        LAGraph_CFL_seed_unit_rule (nonterm_matrices[eps_rule.nonterm], acc_op,
+            semiring->init_path, semiring->bottom_scalar, identity_matrix,
+            false_scalar);
 
         t_empty_flags[eps_rule.nonterm] = false;
     }

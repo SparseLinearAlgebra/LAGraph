@@ -117,8 +117,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
             kronecker_dim, GrB_ALL, kronecker_dim, GrB_DESC_RSC));
         GRB_TRY (GrB_mxm (Frontier, Closure, GxB_ANY_BOOL, GxB_ANY_PAIR_BOOL,
             Closure, DeltaM, GrB_DESC_SC));
-        GRB_TRY (GxB_eWiseUnion (Closure, NULL, NULL, GxB_LOR_BOOL, Closure,
-            false_scalar, Frontier, false_scalar, NULL));
+        GRB_TRY (LAGraph_CFL_Kronecker_pattern_union (Closure, false_scalar, Frontier));
 
         // Close Closure under the new transitions: repeatedly extend it by
         // one multiplication with the current frontier until nothing new is
@@ -129,8 +128,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
         {
             GRB_TRY (GrB_mxm (NextFrontier, Closure, NULL, GxB_ANY_PAIR_BOOL,
                 Frontier, Closure, GrB_DESC_RSC));
-            GRB_TRY (GxB_eWiseUnion (Closure, NULL, NULL, GxB_LOR_BOOL, Closure,
-                false_scalar, NextFrontier, false_scalar, NULL));
+            GRB_TRY (LAGraph_CFL_Kronecker_pattern_union (Closure, false_scalar, NextFrontier));
 
             GrB_Matrix temp = Frontier;
             Frontier = NextFrontier;
@@ -151,8 +149,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr
         GRB_TRY (GrB_Matrix_nvals (&new_edges, DeltaM));
         if (new_edges == 0) break;
 
-        GRB_TRY (GxB_eWiseUnion (adj_work, NULL, NULL, GxB_LOR_BOOL, adj_work,
-            false_scalar, DeltaM, false_scalar, NULL));
+        GRB_TRY (LAGraph_CFL_Kronecker_pattern_union (adj_work, false_scalar, DeltaM));
     }
 
     *M_intersect_out = adj_work;

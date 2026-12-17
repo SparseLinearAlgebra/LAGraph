@@ -161,13 +161,11 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
             // later sweeps can traverse them as ordinary transitions.
             GRB_TRY (GrB_mxm (NextFrontier, Reach, GxB_ANY_BOOL,
                 GxB_ANY_PAIR_BOOL, Reach, DeltaM, GrB_DESC_SC));
-            GRB_TRY (GxB_eWiseUnion (adj_work, NULL, NULL, GxB_LOR_BOOL,
-                adj_work, false_scalar, DeltaM, false_scalar, NULL));
+            GRB_TRY (LAGraph_CFL_Kronecker_pattern_union (adj_work, false_scalar, DeltaM));
         }
 
         // Step 3: mark the new states as reached and make them the frontier.
-        GRB_TRY (GxB_eWiseUnion (Reach, NULL, NULL, GxB_LOR_BOOL, Reach,
-            false_scalar, NextFrontier, false_scalar, NULL));
+        GRB_TRY (LAGraph_CFL_Kronecker_pattern_union (Reach, false_scalar, NextFrontier));
 
         GrB_Matrix temp = Frontier;
         Frontier = NextFrontier;

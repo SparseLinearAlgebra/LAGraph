@@ -82,6 +82,23 @@
     GRB_TRY (GrB_Scalar_new (&name, GrB_BOOL));                              \
     GRB_TRY (GrB_Scalar_setElement_BOOL (name, false));
 
+#if LAGRAPH_SUITESPARSE
+// LAGraph_CFL_Kronecker_pattern_union: X |= Y, the in-place pattern union of
+// Y into X (Boolean OR of the sparsity patterns, values preserved).
+//
+// This is the idiom the Kronecker variants use to merge new transitions or
+// states into an accumulated matrix. false_scalar is the
+// KRONECKER_FALSE_SCALAR: with GxB_LOR_BOOL, weighting both operands by the
+// additive identity makes the union a pure pattern union (see the note above
+// on why GxB_ANY_BOOL must not be used).
+static inline GrB_Info LAGraph_CFL_Kronecker_pattern_union (GrB_Matrix X,
+    GrB_Scalar false_scalar, GrB_Matrix Y)
+{
+    return GxB_eWiseUnion (X, NULL, NULL, GxB_LOR_BOOL, X, false_scalar,
+        Y, false_scalar, NULL);
+}
+#endif
+
 // LAGraph_CFL_Kronecker_setup: shared setup for
 // LAGraph_CFL_AllPaths_Kronecker and LAGraph_CFL_AllPaths_Kronecker_incr.
 //
