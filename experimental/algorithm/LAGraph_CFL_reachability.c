@@ -51,6 +51,7 @@ GrB_Info LAGraph_CFL_reachability(
     char *msg                       // Message string for error reporting.
 ) {
 #if LAGRAPH_SUITESPARSE
+    LG_CLEAR_MSG;
     CFL_Semiring semiring;
     GRB_TRY (LAGraph_CFL_bool_semiring (&semiring, msg));
     LG_TRY (LAGraph_CFL_reachability_core (outputs, adj_matrices, terms_count, nonterms_count, rules,

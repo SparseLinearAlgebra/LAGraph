@@ -156,6 +156,7 @@ GrB_Info LAGraph_CFL_single_path(
 ) {
 
 #if LAGRAPH_SUITESPARSE
+    LG_CLEAR_MSG;
     // Semiring components
     GrB_BinaryOp PathIndex_add = NULL;
     GrB_Monoid PathIndex_monoid = NULL;
