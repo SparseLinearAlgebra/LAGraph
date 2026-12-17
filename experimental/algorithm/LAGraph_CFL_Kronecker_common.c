@@ -211,6 +211,14 @@ GrB_Info LAGraph_CFL_Kronecker_extract_pairs
     #undef FREE_INNER
     #define FREE_INNER()
 
+    // An empty graph has no pairs to extract. Returning early also keeps
+    // the row-block range below well-defined: with g_dim == 0 the upper
+    // bound (rs + 1) * g_dim - 1 would underflow.
+    if (g_dim == 0)
+    {
+        return (GrB_SUCCESS);
+    }
+
     for (GrB_Index nt = 0; nt < nt_count; ++nt)
     {
         GrB_Index rs = (row_start != NULL) ? row_start [nt] : nt;
