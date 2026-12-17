@@ -386,6 +386,128 @@ char *LG_CFL_bool_matrix_to_str(GrB_Matrix M, char *msg)
 }
 
 //------------------------------------------------------------------------------
+// LG_CFL_check_kron_transitions_form
+//------------------------------------------------------------------------------
+
+bool LG_CFL_check_kron_transitions_form(GrB_Matrix M, const GrB_Matrix *adj,
+                                        const RSM *rsm, char *msg)
+{
+#if LAGRAPH_SUITESPARSE
+    GrB_Index V = 0, dim = 0, n_m = 0, n_union = 0;
+    GrB_Matrix term_union = NULL, allowed = NULL, kron = NULL, all = NULL,
+               temp = NULL;
+    GrB_Scalar true_scalar = NULL;
+
+    if (GrB_Matrix_nrows(&V, adj[0]) != GrB_SUCCESS)
+    {
+        LG_ERROR_MSG("cannot read the vertex count");
+        return false;
+    }
+    dim = rsm->state_count * V;
+
+    if (GrB_Matrix_new(&term_union, GrB_BOOL, dim, dim) != GrB_SUCCESS ||
+        GrB_Matrix_new(&kron, GrB_BOOL, dim, dim) != GrB_SUCCESS ||
+        GrB_Matrix_new(&temp, GrB_BOOL, dim, dim) != GrB_SUCCESS)
+    {
+        LG_ERROR_MSG("cannot allocate the Kronecker workspace");
+        goto fail;
+    }
+
+    // term_union = union_t kron(T_t, A_t): the lifted terminal transitions.
+    for (GrB_Index t = 0; t < rsm->terminal_count; t++)
+    {
+        if (GrB_kronecker(kron, NULL, NULL, GxB_PAIR_BOOL,
+                          rsm->terminal_matrices[t], adj[t], NULL) != GrB_SUCCESS ||
+            GrB_eWiseAdd(term_union, NULL, NULL, GxB_LOR_BOOL, term_union, kron, NULL) !=
+            GrB_SUCCESS)
+        {
+            LG_ERROR_MSG("cannot build the lifted terminal transitions");
+            goto fail;
+        }
+    }
+
+    // allowed = term_union ∪ union_nt kron(N_nt, ALL): every block the
+    // expanded RSM may use (terminal lifts plus nonterminal macro-transitions).
+    if (GrB_Matrix_dup(&allowed, term_union) != GrB_SUCCESS ||
+        GrB_Matrix_new(&all, GrB_BOOL, V, V) != GrB_SUCCESS ||
+        GrB_Scalar_new(&true_scalar, GrB_BOOL) != GrB_SUCCESS ||
+        GrB_Scalar_setElement_BOOL(true_scalar, true) != GrB_SUCCESS ||
+        GrB_Matrix_assign_Scalar(all, NULL, NULL, true_scalar, GrB_ALL, 0,
+                                 GrB_ALL, V, NULL) != GrB_SUCCESS)
+    {
+        LG_ERROR_MSG("cannot build the allowed transition blocks");
+        goto fail;
+    }
+    for (GrB_Index nt = 0; nt < rsm->nonterminal_count; nt++)
+    {
+        if (GrB_kronecker(kron, NULL, NULL, GxB_PAIR_BOOL,
+                          rsm->nonterminal_matrices[nt], all, NULL) != GrB_SUCCESS ||
+            GrB_eWiseAdd(allowed, NULL, NULL, GxB_LOR_BOOL, allowed, kron, NULL) !=
+            GrB_SUCCESS)
+        {
+            LG_ERROR_MSG("cannot build the allowed transition blocks");
+            goto fail;
+        }
+    }
+
+    // Check 1: term_union ⊆ M  ⟺  nvals(M ∪ term_union) == nvals(M).
+    if (GrB_eWiseAdd(temp, NULL, NULL, GxB_LOR_BOOL, M, term_union, NULL) != GrB_SUCCESS ||
+        GrB_Matrix_nvals(&n_union, temp) != GrB_SUCCESS ||
+        GrB_Matrix_nvals(&n_m, M) != GrB_SUCCESS)
+    {
+        LG_ERROR_MSG("cannot check the lifted terminal transitions");
+        goto fail;
+    }
+    if (n_union != n_m)
+    {
+        LG_ERROR_MSG("missing lifted terminal transitions: M has %" PRIu64
+                     " entries, M ∪ kron(T, A) has %" PRIu64, (uint64_t)n_m,
+                     (uint64_t)n_union);
+        goto fail;
+    }
+
+    // Check 2: M ⊆ allowed  ⟺  nvals(M ∪ allowed) == nvals(allowed).
+    if (GrB_eWiseAdd(temp, NULL, NULL, GxB_LOR_BOOL, M, allowed, NULL) != GrB_SUCCESS ||
+        GrB_Matrix_nvals(&n_union, temp) != GrB_SUCCESS ||
+        GrB_Matrix_nvals(&n_m, allowed) != GrB_SUCCESS)
+    {
+        LG_ERROR_MSG("cannot check the allowed transition blocks");
+        goto fail;
+    }
+    if (n_union != n_m)
+    {
+        LG_ERROR_MSG("entries outside the allowed transition blocks: M has %" PRIu64
+                     " entries, the allowed blocks have %" PRIu64, (uint64_t)n_m,
+                     (uint64_t)n_union);
+        goto fail;
+    }
+
+    GrB_free(&term_union);
+    GrB_free(&allowed);
+    GrB_free(&kron);
+    GrB_free(&all);
+    GrB_free(&temp);
+    GrB_free(&true_scalar);
+    return true;
+
+fail:
+    GrB_free(&term_union);
+    GrB_free(&allowed);
+    GrB_free(&kron);
+    GrB_free(&all);
+    GrB_free(&temp);
+    GrB_free(&true_scalar);
+    return false;
+#else
+    (void) M;
+    (void) adj;
+    (void) rsm;
+    LG_ERROR_MSG("requires the SuiteSparse/GraphBLAS extensions");
+    return false;
+#endif
+}
+
+//------------------------------------------------------------------------------
 // AllPaths (set-valued) result checkers
 //------------------------------------------------------------------------------
 

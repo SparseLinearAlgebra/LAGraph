@@ -52,7 +52,7 @@
 // LG_FREE_ALL releases the workspace plus the output arguments. It is
 // identical for both variants, so it lives here. It references the per-file
 // LG_FREE_WORK (defined before this header in each variant file) and the
-// entry function's outputs, nt_count, and M_intersect_out locals.
+// entry function's outputs, nt_count, and M_transitions_out locals.
 #define LG_FREE_ALL                                                          \
 {                                                                            \
     LG_FREE_WORK;                                                            \
@@ -60,7 +60,7 @@
     {                                                                        \
         GrB_free (&outputs [k]);                                             \
     }                                                                        \
-    if (M_intersect_out != NULL) GrB_free (M_intersect_out);                 \
+    if (M_transitions_out != NULL) GrB_free (M_transitions_out);                 \
 }
 
 //------------------------------------------------------------------------------

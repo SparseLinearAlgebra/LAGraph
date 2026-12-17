@@ -1052,7 +1052,7 @@ int LAGraph_SquareClustering
 //        LAGraph_CFL_AllPaths_Kronecker_incr
 //      Input:  RSM + adj_matrices[t] per terminal (rsm->terminal_count of
 //              them).
-//      Output: outputs[nt] per nonterminal + *M_intersect_out; handle array
+//      Output: outputs[nt] per nonterminal + *M_transitions_out; handle array
 //              of size rsm->nonterminal_count, allocated by the caller.
 //      Validation: shared validators (check_rsm + check_adj_matrices).
 //
@@ -1085,7 +1085,7 @@ int LAGraph_SquareClustering
 //                   frees it with GrB_free. On error return, *reachable is
 //                   NULL.
 //   - Kronecker:    array size rsm->nonterminal_count; every slot is filled,
-//                   plus *M_intersect_out (also function-allocated).
+//                   plus *M_transitions_out (also function-allocated).
 // Custom element types (AllPaths, AllPaths_adv, single_path): the function
 // creates a GrB_Type handle passed out via all_paths_ptr_t / path_index_t.
 // The type must outlive the output matrices: free the matrices first, then
@@ -1711,11 +1711,15 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const GrB_M
 // vertex j whose edge labels form a word derived from nt.
 //
 // Parameters:
-//   M_intersect_out: (output) the accumulated Kronecker product of the RSM
-//              transition matrices and the graph adjacency matrices (the
-//              union of all terminal and nonterminal transitions in the
-//              RSM x graph product space); a (Q*V) x (Q*V) matrix.
-//              Allocated by this function; the caller frees it.
+//   M_transitions_out: (output) the transition matrix of the RSM expanded
+//              over the graph: a (Q*V) x (Q*V) matrix over the flattened
+//              (state, vertex) configurations; entry ((p,i), (q,j)) is true
+//              if and only if the expanded RSM has a transition from
+//              (p,i) to (q,j) — either terminal-lifted (p --t--> q in the
+//              RSM and a t-edge i -> j in the graph) or a nonterminal
+//              macro-transition (p --nt--> q in the RSM whose language
+//              realizes i -> j). Allocated by this function; the caller
+//              frees it.
 //   outputs: (output) array of rsm->nonterminal_count matrices, allocated
 //              by the caller (LAGraph_Calloc); every slot is filled. The
 //              caller frees each matrix and the array.
@@ -1725,7 +1729,7 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const GrB_M
 //   rsm: (input) the recursive state machine (see the RSM struct).
 //   msg: (input/output) error message buffer of LAGRAPH_MSG_LEN bytes.
 LAGRAPHX_PUBLIC
-GrB_Info LAGraph_CFL_AllPaths_Kronecker(GrB_Matrix *M_intersect_out, GrB_Matrix *outputs,
+GrB_Info LAGraph_CFL_AllPaths_Kronecker(GrB_Matrix *M_transitions_out, GrB_Matrix *outputs,
                                         const GrB_Matrix *adj_matrices,
                                         const RSM *rsm, char *msg);
 
@@ -1736,7 +1740,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker(GrB_Matrix *M_intersect_out, GrB_Matrix 
 // accumulated Kronecker product instead of a frontier BFS. Parameters and
 // the output contract are identical to LAGraph_CFL_AllPaths_Kronecker.
 LAGRAPHX_PUBLIC
-GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr(GrB_Matrix *M_intersect_out, GrB_Matrix *outputs,
+GrB_Info LAGraph_CFL_AllPaths_Kronecker_incr(GrB_Matrix *M_transitions_out, GrB_Matrix *outputs,
                                              const GrB_Matrix *adj_matrices,
                                              const RSM *rsm, char *msg);
 

@@ -85,7 +85,7 @@
 // See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_AllPaths_Kronecker
 (
-    GrB_Matrix *M_intersect_out,
+    GrB_Matrix *M_transitions_out,
     GrB_Matrix *outputs,
     const GrB_Matrix *adj_matrices,
     const RSM *rsm,
@@ -107,9 +107,9 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
     KRONECKER_FALSE_SCALAR (false_scalar);
     LG_CLEAR_MSG;
 
-    LG_ASSERT_MSG (M_intersect_out != NULL, GrB_NULL_POINTER,
+    LG_ASSERT_MSG (M_transitions_out != NULL, GrB_NULL_POINTER,
         "The output matrix pointer cannot be null.");
-    *M_intersect_out = NULL;
+    *M_transitions_out = NULL;
 
     LG_TRY (LAGraph_CFL_Kronecker_setup (outputs, &nt_count, &g_dim, &r_dim,
         &kronecker_dim, &identity_matrix, &adj_work, &row_block, &delta,
@@ -173,7 +173,7 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
         GRB_TRY (GrB_Matrix_nvals (&frontier_nvals, Frontier));
     }
 
-    *M_intersect_out = adj_work;
+    *M_transitions_out = adj_work;
     adj_work = NULL;
     LG_FREE_WORK;
     return (GrB_SUCCESS);

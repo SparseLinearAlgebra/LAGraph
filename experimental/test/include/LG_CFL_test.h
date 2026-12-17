@@ -165,6 +165,21 @@ bool LG_CFL_check_pairs(GrB_Matrix M, const GrB_Index *rows, const GrB_Index *co
 // True iff the Boolean matrix M has exactly n_expected entries.
 bool LG_CFL_check_nnz(GrB_Matrix M, GrB_Index n_expected, char *msg);
 
+// True iff M has the expected form of the transition matrix of the RSM
+// expanded over the graph (the M_transitions_out output of the Kronecker
+// family): a (Q*V) x (Q*V) matrix over the flattened (state, vertex)
+// configurations such that
+//   - every lifted terminal transition is present:
+//       union_t kron(T_t, A_t)  ⊆  M
+//   - no entry lies outside the allowed transition blocks:
+//       M  ⊆  union_t kron(T_t, A_t) ∪ union_nt kron(N_nt, ALL)
+// where T_t / N_nt are the RSM's terminal / nonterminal transition matrices,
+// A_t the graph's adjacency matrices, and ALL the V x V all-true matrix.
+// On failure, msg is left describing the discrepancy for the caller to
+// surface via TEST_MSG.
+bool LG_CFL_check_kron_transitions_form(GrB_Matrix M, const GrB_Matrix *adj,
+                                        const RSM *rsm, char *msg);
+
 // Format a Boolean matrix as "(r, c) (r, c) ..." in row-major order (the
 // order of GrB_Matrix_extractTuples). The returned string is allocated with
 // LAGraph_Malloc; free it with LAGraph_Free. Returns NULL on failure.
