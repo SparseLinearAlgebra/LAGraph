@@ -48,7 +48,7 @@ GrB_Info LAGraph_CFL_bool_semiring (CFL_Semiring *semiring, char *msg)
 {
 #if LAGRAPH_SUITESPARSE
     semiring->type = GrB_BOOL;
-    semiring->semiring = GxB_ANY_PAIR_BOOL;
+    semiring->semiring = GrB_LOR_LAND_SEMIRING_BOOL;
     semiring->add = GxB_ANY_BOOL;
     semiring->init_path = GxB_PAIR_BOOL;
     semiring->bottom_scalar = NULL;

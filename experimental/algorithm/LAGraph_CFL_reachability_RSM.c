@@ -672,7 +672,7 @@ static int add_product(Accumulator *acc, GrB_Matrix left, GrB_Matrix right, char
     // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
-    TRY_INNER (GrB_mxm (acc->product, NULL, NULL, GxB_ANY_PAIR_BOOL, left, right, NULL));
+    TRY_INNER (GrB_mxm (acc->product, NULL, NULL, GrB_LOR_LAND_SEMIRING_BOOL, left, right, NULL));
     return merge_product(acc, msg);
 }
 
@@ -820,7 +820,7 @@ static int apply_forward(Query *q, Family *f, char *msg)
     TRY_INNER (GrB_Matrix_extract (q->square, NULL, NULL, q->frontier, &f->anchor, 1, GrB_ALL, V * V,
                                NULL));
     TRY_INNER (GxB_Matrix_reshape (q->square, false, V, V, NULL));
-    TRY_INNER (GrB_mxm (f->operand, NULL, NULL, GxB_ANY_PAIR_BOOL, q->square, f->incidence, NULL));
+    TRY_INNER (GrB_mxm (f->operand, NULL, NULL, GrB_LOR_LAND_SEMIRING_BOOL, q->square, f->incidence, NULL));
     return scatter_family(q, f, f->operand, msg);
 }
 
@@ -865,7 +865,7 @@ static int apply_dual(Query *q, char *msg)
         TRY_INNER (GrB_Matrix_clear (f->operand));
         TRY_INNER (build_from_tuples(f->operand, input, msg));
         input->count = 0;
-        TRY_INNER (GrB_mxm (q->square, NULL, NULL, GxB_ANY_PAIR_BOOL, f->operand, f->incidence, NULL));
+        TRY_INNER (GrB_mxm (q->square, NULL, NULL, GrB_LOR_LAND_SEMIRING_BOOL, f->operand, f->incidence, NULL));
         TRY_INNER (scatter_family(q, f, q->square, msg));
     }
     return GrB_SUCCESS;
@@ -878,7 +878,7 @@ static int shift_frontier(Query *q, GrB_Matrix transitions, char *msg)
     #undef FREE_INNER
     #define FREE_INNER()
     TRY_INNER (
-        GrB_mxm (q->shifted, NULL, NULL, GxB_ANY_PAIR_BOOL, transitions, q->frontier, GrB_DESC_T0));
+        GrB_mxm (q->shifted, NULL, NULL, GrB_LOR_LAND_SEMIRING_BOOL, transitions, q->frontier, GrB_DESC_T0));
     TRY_INNER (GxB_Matrix_reshape (q->shifted, false, q->rsm->state_count * q->V, q->V, NULL));
     return GrB_SUCCESS;
 }
@@ -1041,7 +1041,7 @@ static int follow_returns(Query *q, char *msg)
     {
         GrB_Vector finals = q->rsm->final_states[i];
         // SuiteSparse vectors can serve as single-column matrices.
-        TRY_INNER (GrB_mxm (q->returns, NULL, NULL, GxB_ANY_PAIR_BOOL, (GrB_Matrix)finals, q->frontier,
+        TRY_INNER (GrB_mxm (q->returns, NULL, NULL, GrB_LOR_LAND_SEMIRING_BOOL, (GrB_Matrix)finals, q->frontier,
                         GrB_DESC_T0));
         GrB_Index count;
         TRY_INNER (GrB_Matrix_nvals (&count, q->returns));
