@@ -112,6 +112,10 @@ GrB_Info LAGraph_CFL_Kronecker_setup
         "Kronecker dimension exceeds the GraphBLAS limit.");
 
     *nt_count = rsm->nonterminal_count;
+    // The multi-source BFS variant's frontier/reached matrices have
+    // nt_count * g_dim rows; that product must fit as well.
+    ASSERT_INNER_MSG (product_fits (*nt_count, *g_dim), GrB_INVALID_VALUE,
+        "Kronecker dimension exceeds the GraphBLAS limit.");
     for (GrB_Index nt = 0; nt < *nt_count; ++nt)
     {
         outputs [nt] = NULL;
