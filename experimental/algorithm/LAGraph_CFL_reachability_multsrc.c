@@ -92,7 +92,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     GrB_Matrix *src_reach_matrices = NULL; // src_reach_matrices[k]: (i, j) = true iff
                                            // i is a source and a path from i to j
                                            // derives nonterminal k
-    GrB_Matrix MSrc = NULL; // scratch: copy of src_reach_matrices[0] for the final product
+    GrB_Matrix MSrc = NULL; // scratch: copy of src_reach_matrices[nonterminal] for the final product
     GrB_Matrix M = NULL; // scratch: intermediate product in the binary-rule pass
     GrB_Matrix A = NULL; // scratch: diagonal matrix of source-reachable vertices
     GrB_Matrix B = NULL; // scratch: intermediate product in the binary-rule pass
