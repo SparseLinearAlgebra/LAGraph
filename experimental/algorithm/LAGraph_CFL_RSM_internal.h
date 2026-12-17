@@ -32,4 +32,19 @@ GrB_Info cfl_rsm_extract_reachable(GrB_Vector *reachable, GrB_Matrix summary,
                                    const GrB_Index *sources, GrB_Index num_sources,
                                    char *msg);
 
+// cfl_rsm_check_inputs: the shared input validation of the source-based RSM
+// reachability family, composed from the public validators in
+// LAGraph_CFL_check_base_inputs.c:
+//   1. LAGraph_CFL_check_rsm on the RSM struct;
+//   2. LAGraph_CFL_check_adj_matrices on adj_matrices[0] plus one matrix per
+//      terminal (adj_matrices[0] alone when there are no terminals), which
+//      derives the vertex count into *V;
+//   3. LAGraph_CFL_check_rsm_sources on the source list and the flattened
+//      workspace dimension.
+// On success *V holds the vertex count and GrB_SUCCESS is returned; on error
+// a message is appended to msg and the failing validator's code is returned.
+GrB_Info cfl_rsm_check_inputs(const RSM *rsm, const GrB_Matrix *adj_matrices,
+                              const GrB_Index *sources, GrB_Index num_sources,
+                              GrB_Index *V, char *msg);
+
 #endif

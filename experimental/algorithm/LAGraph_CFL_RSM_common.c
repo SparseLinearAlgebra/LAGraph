@@ -44,3 +44,27 @@ GrB_Info cfl_rsm_extract_reachable(GrB_Vector *reachable, GrB_Matrix summary,
     GrB_free (&mask);
     return GrB_SUCCESS;
 }
+
+// See the documentation in LAGraph_CFL_RSM_internal.h for details.
+GrB_Info cfl_rsm_check_inputs(const RSM *rsm, const GrB_Matrix *adj_matrices,
+                              const GrB_Index *sources, GrB_Index num_sources,
+                              GrB_Index *V, char *msg)
+{
+    // Allocates nothing; the no-op FREE_INNER also detaches the binding left
+    // by the preceding helper.
+    #undef FREE_INNER
+    #define FREE_INNER()
+
+    // Shared strong validators: the RSM struct and the adjacency matrices.
+    // check_adj_matrices derives the vertex count V from adj_matrices[0]; it
+    // checks adj_matrices[0] plus one matrix per terminal (adj_matrices[0]
+    // alone when there are no terminals, so V is always defined).
+    TRY_INNER (LAGraph_CFL_check_rsm (rsm, msg));
+    GrB_Index adj_count = (rsm->terminal_count > 0) ? rsm->terminal_count : 1;
+    TRY_INNER (LAGraph_CFL_check_adj_matrices (adj_matrices, adj_count, V, msg));
+
+    // RSM-specific: source count/range and the flattened workspace dimension.
+    TRY_INNER (LAGraph_CFL_check_rsm_sources (rsm, sources, num_sources, *V, msg));
+
+    return GrB_SUCCESS;
+}

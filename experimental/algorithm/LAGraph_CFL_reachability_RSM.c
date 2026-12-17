@@ -52,23 +52,6 @@
 #define CALLOC(array, n) LAGraph_Calloc((void **)&(array), (n), sizeof *(array), msg)
 #define FREE(array) LAGraph_Free((void **)&(array), NULL)
 
-static int check_inputs(const RSM *rsm, const GrB_Matrix *graph, const GrB_Index *sources,
-                        GrB_Index num_sources, GrB_Index *V, char *msg)
-{
-    // Shared strong validators: the RSM struct and the adjacency matrices.
-    // check_adj_matrices derives the vertex count V from graph[0]; it checks
-    // graph[0] plus one matrix per terminal (graph[0] alone when there are no
-    // terminals, so V is always defined).
-    LG_TRY (LAGraph_CFL_check_rsm (rsm, msg));
-    GrB_Index adj_count = (rsm->terminal_count > 0) ? rsm->terminal_count : 1;
-    LG_TRY (LAGraph_CFL_check_adj_matrices (graph, adj_count, V, msg));
-
-    // RSM-specific: source count/range and the flattened workspace dimension.
-    LG_TRY (LAGraph_CFL_check_rsm_sources (rsm, sources, num_sources, *V, msg));
-
-    return GrB_SUCCESS;
-}
-
 // Initial capacity of the Tuples buffer and the Support hash table.
 #define TUPLES_INIT_CAP 64
 // Growth factor applied when either structure runs out of room.
@@ -1014,7 +997,7 @@ GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const GrB_Matrix *a
     LG_ASSERT (reachable != NULL, GrB_NULL_POINTER);
     *reachable = NULL;
     GrB_Index V;
-    LG_TRY (check_inputs(rsm, adj_matrices, sources, num_sources, &V, msg));
+    LG_TRY (cfl_rsm_check_inputs(rsm, adj_matrices, sources, num_sources, &V, msg));
 
     Query q = {.rsm = rsm, .V = V};
     GrB_Info status =

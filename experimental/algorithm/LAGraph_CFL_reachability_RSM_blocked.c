@@ -264,14 +264,10 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const GrB_M
     // Set before any check that can fail: on error return *reachable is NULL.
     *reachable = GrB_NULL;
 
-    // Shared strong validators: the RSM struct and the adjacency matrices.
-    // check_adj_matrices derives the vertex count V from adj_matrices[0]; it
-    // checks adj_matrices[0] plus one matrix per terminal (adj_matrices[0]
-    // alone when there are no terminals, so V is always defined).
-    LG_TRY (LAGraph_CFL_check_rsm (rsm, msg));
+    // Shared input validation (RSM struct, adjacency matrices, sources);
+    // derives the vertex count V.
     GrB_Index V;
-    GrB_Index adj_count = (rsm->terminal_count > 0) ? rsm->terminal_count : 1;
-    LG_TRY (LAGraph_CFL_check_adj_matrices (adj_matrices, adj_count, &V, msg));
+    LG_TRY (cfl_rsm_check_inputs (rsm, adj_matrices, sources, num_sources, &V, msg));
 
     Q = rsm->state_count;
     num_term = rsm->terminal_count;
@@ -282,9 +278,6 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const GrB_M
     GrB_Matrix *rsm_nonterm = rsm->nonterminal_matrices;
     GrB_Index *start_states = rsm->start_states;
     GrB_Vector *final_states = rsm->final_states;
-
-    // RSM-specific: source count/range and the flattened workspace dimension.
-    LG_TRY (LAGraph_CFL_check_rsm_sources (rsm, sources, num_sources, V, msg));
 
     QV = Q * V; // safe: product_fits(Q, V) verified by check_rsm_sources above
 
