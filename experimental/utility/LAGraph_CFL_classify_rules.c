@@ -24,6 +24,18 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
+// Shared classification loop. Instantiated per rule type because
+// LAGraph_rule_WCNF and LAGraph_rule_EWCNF have different strides and must
+// not be cast between (see LAGraphX.h); the macro expands the loop with the
+// correct element type at each call site. The six eps/term/bin array and
+// count parameters must be in scope under those exact names.
+#define CFL_CLASSIFY_RULES(rules, rules_count)                                   \
+    for (GrB_Index i = 0; i < (rules_count); i++) {                              \
+        if ((rules)[i].prod_A == -1)      eps_rules[(*eps_count)++]  = i;        \
+        else if ((rules)[i].prod_B == -1) term_rules[(*term_count)++] = i;       \
+        else                              bin_rules[(*bin_count)++]  = i;        \
+    }
+
 // See the documentation in LAGraphX.h for details.
 void LAGraph_CFL_classify_rules(
     // Output
@@ -37,15 +49,10 @@ void LAGraph_CFL_classify_rules(
     const LAGraph_rule_WCNF *rules, // Array of all rules
     GrB_Index rules_count             // Number of rules
 ) {
-    for (GrB_Index i = 0; i < rules_count; i++) {
-        if (rules[i].prod_A == -1)      eps_rules[(*eps_count)++]  = i;
-        else if (rules[i].prod_B == -1) term_rules[(*term_count)++] = i;
-        else                            bin_rules[(*bin_count)++]  = i;
-    }
+    CFL_CLASSIFY_RULES(rules, rules_count);
 }
 
-// See the documentation in LAGraphX.h for details. The loop body must stay
-// in sync with LAGraph_CFL_classify_rules above.
+// See the documentation in LAGraphX.h for details.
 void LAGraph_CFL_classify_rules_ewcnf(
     // Output
     GrB_Index *eps_rules,  // Array of eps-rules
@@ -58,9 +65,5 @@ void LAGraph_CFL_classify_rules_ewcnf(
     const LAGraph_rule_EWCNF *rules, // Array of all rules
     GrB_Index rules_count             // Number of rules
 ) {
-    for (GrB_Index i = 0; i < rules_count; i++) {
-        if (rules[i].prod_A == -1)      eps_rules[(*eps_count)++]  = i;
-        else if (rules[i].prod_B == -1) term_rules[(*term_count)++] = i;
-        else                            bin_rules[(*bin_count)++]  = i;
-    }
+    CFL_CLASSIFY_RULES(rules, rules_count);
 }
