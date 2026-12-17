@@ -42,10 +42,8 @@
         LAGraph_Free ((void **) &Adj, NULL);                                               \
         LAGraph_Free ((void **) &new_rules, NULL);                                         \
         LAGraph_Free ((void **) &to_new_symbols_map, NULL);                                \
-        LAGraph_Free ((void **) &eps_rules, NULL);                                         \
-        LAGraph_Free ((void **) &term_rules, NULL);                                        \
+        LAGraph_CFL_free_rule_arrays (&eps_rules, &term_rules, &bin_rules);                \
         LAGraph_Free ((void **) &unit_rules, NULL);                                        \
-        LAGraph_Free ((void **) &bin_rules, NULL);                                         \
         LAGraph_Free ((void **) &is_nonterm, NULL);                                        \
         /* with LAGRAPH_CFL_OPT_BLOCK the adjacency matrices are rebuilt, otherwise aliased */       \
         if (new_adj_matrices != NULL && new_adj_matrices != adj_matrices) {              \
@@ -69,6 +67,7 @@
 #include "LAGraph_CFL_EWCNF_expand.h"
 #include "LG_internal.h"
 #include "LAGraph_CFL_optimized_matrix_opt.h"
+#include "LAGraph_CFL_common.h"
 #include <LAGraphX.h>
 #include "LAGraph_CFL_inner_try.h"
 
@@ -198,10 +197,8 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
 
     GrB_Index new_S = to_new_symbols_map[nonterminal].base_index;
 
-    GRB_TRY (LAGraph_Calloc ((void **)&eps_rules, new_rules_count, sizeof (GrB_Index), msg));
-    GRB_TRY (LAGraph_Calloc ((void **)&term_rules, new_rules_count, sizeof (GrB_Index), msg));
+    GRB_TRY (LAGraph_CFL_alloc_rule_arrays (&eps_rules, &term_rules, &bin_rules, new_rules_count, msg));
     GRB_TRY (LAGraph_Calloc ((void **)&unit_rules, new_rules_count, sizeof (GrB_Index), msg));
-    GRB_TRY (LAGraph_Calloc ((void **)&bin_rules, new_rules_count, sizeof (GrB_Index), msg));
 
     // Classify the mapped rules. They are guaranteed well-formed: the original
     // rules were validated above and the symbol mapping preserves rule structure.

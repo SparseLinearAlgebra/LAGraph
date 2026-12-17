@@ -66,9 +66,7 @@
     GrB_free (&identity_matrix); \
     LAGraph_Free ((void **)&t_empty_flags, NULL); \
     LAGraph_Free ((void **)&nonterm_symbols, NULL); \
-    LAGraph_Free ((void **)&eps_rules, NULL); \
-    LAGraph_Free ((void **)&term_rules, NULL); \
-    LAGraph_Free ((void **)&bin_rules, NULL); \
+    LAGraph_CFL_free_rule_arrays (&eps_rules, &term_rules, &bin_rules); \
     LAGraph_Free ((void **)&new_rules, NULL); \
     GrB_free (&AllPaths_semiring); \
     GrB_free (&AllPaths_monoid); \
@@ -194,9 +192,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
         t_empty_flags[i] = true;
     }
 
-    LG_TRY (LAGraph_Calloc ((void**)&eps_rules, new_rules_count, sizeof (GrB_Index), msg));
-    LG_TRY (LAGraph_Calloc ((void**)&term_rules, new_rules_count, sizeof (GrB_Index), msg));
-    LG_TRY (LAGraph_Calloc ((void**)&bin_rules, new_rules_count, sizeof (GrB_Index), msg));
+    LG_TRY (LAGraph_CFL_alloc_rule_arrays (&eps_rules, &term_rules, &bin_rules, new_rules_count, msg));
 
     LAGraph_CFL_classify_rules_ewcnf (eps_rules, &eps_rules_count, term_rules, &term_rules_count,
                                       bin_rules, &bin_rules_count, new_rules, new_rules_count);

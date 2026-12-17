@@ -19,7 +19,9 @@
 #include "LAGraphX.h"
 #include "LG_internal.h"
 #include "LAGraph_CFL_inner_try.h"
+#include "LAGraph_CFL_msg.h"
 #include "LAGraph_CFL_common.h"
+#include <inttypes.h>
 
 // See the documentation in LAGraph_CFL_common.h for details.
 GrB_Info LAGraph_CFL_identity_matrix (GrB_Matrix *I, GrB_Index n)
@@ -58,4 +60,52 @@ GrB_Info LAGraph_CFL_bool_semiring (CFL_Semiring *semiring, char *msg)
 #else
     return (GrB_NOT_IMPLEMENTED);
 #endif
+}
+
+// See the documentation in LAGraph_CFL_common.h for details.
+GrB_Info LAGraph_CFL_alloc_rule_arrays (GrB_Index **eps_rules,
+    GrB_Index **term_rules, GrB_Index **bin_rules, GrB_Index rules_count,
+    char *msg)
+{
+    #undef FREE_INNER
+    #define FREE_INNER() LAGraph_CFL_free_rule_arrays (eps_rules, term_rules, bin_rules)
+    TRY_INNER (LAGraph_Calloc ((void **)eps_rules, rules_count, sizeof (GrB_Index), msg));
+    TRY_INNER (LAGraph_Calloc ((void **)term_rules, rules_count, sizeof (GrB_Index), msg));
+    TRY_INNER (LAGraph_Calloc ((void **)bin_rules, rules_count, sizeof (GrB_Index), msg));
+    return GrB_SUCCESS;
+}
+
+// See the documentation in LAGraph_CFL_common.h for details.
+void LAGraph_CFL_free_rule_arrays (GrB_Index **eps_rules,
+    GrB_Index **term_rules, GrB_Index **bin_rules)
+{
+    LAGraph_Free ((void **)eps_rules, NULL);
+    LAGraph_Free ((void **)term_rules, NULL);
+    LAGraph_Free ((void **)bin_rules, NULL);
+}
+
+// See the documentation in LAGraph_CFL_common.h for details.
+GrB_Info LAGraph_CFL_find_null_matrices (const GrB_Matrix *matrices,
+    GrB_Index count, const char *label, char *msg, size_t *msg_len)
+{
+    bool found_null = false;
+    for (GrB_Index i = 0; i < count; i++) {
+        if (matrices[i] != NULL)
+            continue;
+
+        if (!found_null) {
+            LAGraph_CFL_add_to_msg (msg, msg_len, __FILE__, __LINE__,
+                "%s with these indexes are null: ", label);
+            LAGraph_CFL_add_to_msg (msg, msg_len, __FILE__, __LINE__, "%" PRId64, i);
+        } else {
+            LAGraph_CFL_add_to_msg (msg, msg_len, __FILE__, __LINE__, ", %" PRId64, i);
+        }
+
+        found_null = true;
+    }
+
+    if (found_null) {
+        return GrB_NULL_POINTER;
+    }
+    return GrB_SUCCESS;
 }

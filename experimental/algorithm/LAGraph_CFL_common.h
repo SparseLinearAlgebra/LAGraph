@@ -16,6 +16,10 @@
 
 #include <LAGraphX.h>
 
+// <complex.h> (pulled in by GraphBLAS.h) defines I as the imaginary unit;
+// undefine it so I can be used as an identifier, as LG_internal.h does.
+#undef I
+
 // LAGraph_CFL_identity_matrix: create the n x n Boolean identity matrix.
 //
 // Builds an all-true diagonal vector and converts it with GrB_Matrix_diag.
@@ -38,5 +42,31 @@ GrB_Info LAGraph_CFL_nvals (GrB_Index *nvals, const GrB_Matrix A, void *context)
 // LG_FREE_WORK). On failure semiring->bottom_scalar is NULL, so freeing it
 // unconditionally is safe.
 GrB_Info LAGraph_CFL_bool_semiring (CFL_Semiring *semiring, char *msg) ;
+
+// LAGraph_CFL_alloc_rule_arrays: allocate the eps/term/bin rule-index arrays
+// produced by LAGraph_CFL_classify_rules / LAGraph_CFL_classify_rules_ewcnf.
+//
+// Each array is sized rules_count entries. On success the three output
+// pointers hold freshly allocated (zero-initialized) arrays. On failure the
+// arrays allocated so far are released and all three output pointers are left
+// NULL, so the caller's cleanup (LAGraph_CFL_free_rule_arrays) is safe either
+// way.
+GrB_Info LAGraph_CFL_alloc_rule_arrays (GrB_Index **eps_rules,
+    GrB_Index **term_rules, GrB_Index **bin_rules, GrB_Index rules_count,
+    char *msg) ;
+
+// LAGraph_CFL_free_rule_arrays: release the arrays allocated by
+// LAGraph_CFL_alloc_rule_arrays. Null-safe; each pointer is set to NULL.
+void LAGraph_CFL_free_rule_arrays (GrB_Index **eps_rules,
+    GrB_Index **term_rules, GrB_Index **bin_rules) ;
+
+// LAGraph_CFL_find_null_matrices: scan a matrix array for NULL entries.
+//
+// Appends "<label> with these indexes are null: i, j, ..." to msg (comma-
+// separated indexes) and returns GrB_NULL_POINTER if any entry is null,
+// GrB_SUCCESS otherwise. msg_len tracks the caller's msg buffer (see
+// LAGraph_CFL_add_to_msg); msg must be empty on entry.
+GrB_Info LAGraph_CFL_find_null_matrices (const GrB_Matrix *matrices,
+    GrB_Index count, const char *label, char *msg, size_t *msg_len) ;
 
 #endif

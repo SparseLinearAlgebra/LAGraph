@@ -38,6 +38,7 @@
 #include "LAGraph_CFL_EWCNF_expand.h"
 #include "LAGraph_CFL_maxdim.h"
 #include "LAGraph_CFL_msg.h"
+#include "LAGraph_CFL_common.h"
 #include "LG_internal.h"
 #include <LAGraphX.h>
 
@@ -194,25 +195,8 @@ GrB_Info LAGraph_CFL_check_adj_matrices(
                   "At least one adjacency matrix is required.");
 
     // Find null adjacency matrices
-    bool found_null = false;
-    for (GrB_Index i = 0; i < count; i++) {
-        if (adj_matrices[i] != NULL)
-            continue;
-
-        if (!found_null) {
-            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
-                "Adjacency matrices with these indexes are null: ");
-            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__, "%" PRId64, i);
-        } else {
-            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__, ", %" PRId64, i);
-        }
-
-        found_null = true;
-    }
-
-    if (found_null) {
-        return GrB_NULL_POINTER;
-    }
+    GRB_TRY (LAGraph_CFL_find_null_matrices (adj_matrices, count,
+        "Adjacency matrices", msg, &msg_len));
 
     // Derive the vertex count from the first matrix and require it to be
     // square.

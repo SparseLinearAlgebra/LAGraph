@@ -17,9 +17,7 @@
 
 #define LG_FREE_WORK                                                                     \
     {                                                                                    \
-        LAGraph_Free ((void **)&eps_rules, NULL);                                         \
-        LAGraph_Free ((void **)&term_rules, NULL);                                        \
-        LAGraph_Free ((void **)&bin_rules, NULL);                                         \
+        LAGraph_CFL_free_rule_arrays (&eps_rules, &term_rules, &bin_rules);               \
     }
 
 #define LG_FREE_ALL                                                                      \
@@ -33,6 +31,7 @@
 #include "LG_internal.h"
 #include <LAGraphX.h>
 #include "LAGraph_CFL_msg.h"
+#include "LAGraph_CFL_common.h"
 #include "LAGraph_CFL_single_path_internal.h"
 
 // See the documentation in LAGraphX.h for details.
@@ -99,23 +98,8 @@ GrB_Info LAGraph_CFL_extract_single_path(
                   "The path_index_matrices array cannot be null.");
 
     // Find null path_index_matrices matrices
-    bool found_null = false;
-    for (GrB_Index i = 0; i < nonterms_count; i++) {
-        if (path_index_matrices[i] != NULL)
-            continue;
-
-        if (!found_null) {
-            LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__,
-                "path_index_matrices matrices with these indexes are null:");
-        }
-        LAGraph_CFL_add_to_msg (msg, &msg_len, __FILE__, __LINE__, " %" PRId64, i);
-
-        found_null = true;
-    }
-    if (found_null) {
-        LG_FREE_ALL;
-        return GrB_NULL_POINTER;
-    }
+    LG_TRY (LAGraph_CFL_find_null_matrices (path_index_matrices, nonterms_count,
+        "path_index_matrices matrices", msg, &msg_len));
 
     GrB_Index n;
     GRB_TRY (GrB_Matrix_nrows (&n, adj_matrices[0]));
@@ -145,9 +129,7 @@ GrB_Info LAGraph_CFL_extract_single_path(
 
     // Classify the rules once for the whole extraction: the recursive helper
     // receives the arrays instead of re-classifying at every level.
-    LG_TRY (LAGraph_Calloc ((void **)&eps_rules, rules_count, sizeof (GrB_Index), msg));
-    LG_TRY (LAGraph_Calloc ((void **)&term_rules, rules_count, sizeof (GrB_Index), msg));
-    LG_TRY (LAGraph_Calloc ((void **)&bin_rules, rules_count, sizeof (GrB_Index), msg));
+    LG_TRY (LAGraph_CFL_alloc_rule_arrays (&eps_rules, &term_rules, &bin_rules, rules_count, msg));
     LAGraph_CFL_classify_rules (eps_rules, &eps_rules_count, term_rules, &term_rules_count,
                                bin_rules, &bin_rules_count, rules, rules_count);
 

@@ -20,9 +20,7 @@
         LAGraph_Free ((void **)&nnzs, NULL);                                              \
         LAGraph_Free ((void **)&nonterm_matrices, NULL);                                  \
         LAGraph_Free ((void **)&t_empty_flags, NULL);                                     \
-        LAGraph_Free ((void **)&eps_rules, NULL);                                         \
-        LAGraph_Free ((void **)&term_rules, NULL);                                        \
-        LAGraph_Free ((void **)&bin_rules, NULL);                                         \
+        LAGraph_CFL_free_rule_arrays (&eps_rules, &term_rules, &bin_rules);               \
     }
 
 #define LG_FREE_ALL                                                                      \
@@ -179,9 +177,7 @@ GrB_Info LAGraph_CFL_reachability_core(
 
     LG_TRY (LAGraph_Calloc ((void **)&nonterm_matrices, nonterms_count, sizeof (GrB_Matrix), msg));
     LG_TRY (LAGraph_Calloc ((void **)&t_empty_flags, nonterms_count, sizeof (bool), msg));
-    LG_TRY (LAGraph_Calloc ((void **)&eps_rules, rules_count, sizeof (GrB_Index), msg));
-    LG_TRY (LAGraph_Calloc ((void **)&term_rules, rules_count, sizeof (GrB_Index), msg));
-    LG_TRY (LAGraph_Calloc ((void **)&bin_rules, rules_count, sizeof (GrB_Index), msg));
+    LG_TRY (LAGraph_CFL_alloc_rule_arrays (&eps_rules, &term_rules, &bin_rules, rules_count, msg));
 
     LG_TRY (LAGraph_CFL_check_base_inputs (adj_matrices, terms_count, nonterms_count,
                                          rules, rules_count, msg));

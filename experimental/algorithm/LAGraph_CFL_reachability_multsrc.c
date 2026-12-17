@@ -22,9 +22,7 @@
         LAGraph_Free ((void **)&nnzs_src_reach_B, NULL);                                        \
         LAGraph_Free ((void **)&nnzs_src_reach_C, NULL);                                        \
         LAGraph_Free ((void **)&t_empty_flags, NULL);                                      \
-        LAGraph_Free ((void **)&eps_rules, NULL);                                          \
-        LAGraph_Free ((void **)&term_rules, NULL);                                         \
-        LAGraph_Free ((void **)&bin_rules, NULL);                                          \
+        LAGraph_CFL_free_rule_arrays (&eps_rules, &term_rules, &bin_rules);                \
         GrB_free (&ones_vec);                                                             \
         LAGraph_Free ((void **)&reach_matrices, NULL);                                                  \
         LAGraph_Free ((void **)&src_reach_matrices, NULL);                                               \
@@ -175,9 +173,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc(
     GRB_TRY (GrB_Vector_new (&a, GrB_BOOL, n));
     GRB_TRY (GrB_Matrix_new (&M, GrB_BOOL, n, n));
 
-    LG_TRY (LAGraph_Calloc ((void **)&eps_rules, rules_count, sizeof (GrB_Index), msg));
-    LG_TRY (LAGraph_Calloc ((void **)&term_rules, rules_count, sizeof (GrB_Index), msg));
-    LG_TRY (LAGraph_Calloc ((void **)&bin_rules, rules_count, sizeof (GrB_Index), msg));
+    LG_TRY (LAGraph_CFL_alloc_rule_arrays (&eps_rules, &term_rules, &bin_rules, rules_count, msg));
 
     // Create the reach matrices, classify the rules, and seed the terminal and
     // epsilon rules (shared WCNF setup, identical to single-source reachability).

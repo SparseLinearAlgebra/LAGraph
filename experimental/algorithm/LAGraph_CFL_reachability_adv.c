@@ -32,9 +32,7 @@
         LAGraph_Free ((void **)&used_symbols, NULL);                                      \
         LAGraph_Free ((void **)&nonterm_symbols, NULL);                                   \
         LAGraph_Free ((void **)&active_symbols, NULL);                                    \
-        LAGraph_Free ((void **)&eps_rules, NULL);                                         \
-        LAGraph_Free ((void **)&term_rules, NULL);                                        \
-        LAGraph_Free ((void **)&bin_rules, NULL);                                         \
+        LAGraph_CFL_free_rule_arrays (&eps_rules, &term_rules, &bin_rules);               \
         for (GrB_Index i = 0; i < new_symbols_amount; i++) {                                \
             if (temp_matrices != NULL)                                                  \
                 CFL_matrix_free(&temp_matrices[i]);                                      \
@@ -181,9 +179,7 @@ GrB_Info LAGraph_CFL_reachability_adv(
     GRB_TRY (LAGraph_CFL_EWCNF_get_new_rules (rules, rules_count, to_new_symbols_map, new_symbols_amount,
                       &new_rules, &new_rules_count, msg, optimizations));
 
-    GRB_TRY (LAGraph_Calloc ((void **)&eps_rules, new_rules_count, sizeof (GrB_Index), msg));
-    GRB_TRY (LAGraph_Calloc ((void **)&term_rules, new_rules_count, sizeof (GrB_Index), msg));
-    GRB_TRY (LAGraph_Calloc ((void **)&bin_rules, new_rules_count, sizeof (GrB_Index), msg));
+    GRB_TRY (LAGraph_CFL_alloc_rule_arrays (&eps_rules, &term_rules, &bin_rules, new_rules_count, msg));
 
     // Process rules
     LAGraph_CFL_classify_rules_ewcnf (eps_rules, &eps_rules_count, term_rules, &term_rules_count,
