@@ -50,7 +50,6 @@ GrB_Info LAGraph_CFL_bool_semiring (CFL_Semiring *semiring, char *msg)
     semiring->type = GrB_BOOL;
     semiring->semiring = GxB_ANY_PAIR_BOOL;
     semiring->add = GxB_ANY_BOOL;
-    semiring->mult = GxB_PAIR_BOOL;
     semiring->init_path = GxB_PAIR_BOOL;
     semiring->bottom_scalar = NULL;
     semiring->get_nvals = LAGraph_CFL_nvals;

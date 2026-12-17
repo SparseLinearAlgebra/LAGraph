@@ -1181,7 +1181,6 @@ typedef struct
     GrB_Type type; // Element type of the output matrices.
     GrB_Semiring semiring; // Semiring for the matrix products (GrB_mxm).
     GrB_BinaryOp add; // Accumulator for the matrix products and unions.
-    GrB_BinaryOp mult; // Multiplication operator of the semiring.
     GrB_BinaryOp init_path; // Function for defining elements used to describe information about paths of length 0 and 1.
                             // Depends on the specific task, therefore it is included in this structure.
     CFL_reachability_get_nvals get_nvals; // Callback returning the number of entries of a

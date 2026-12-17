@@ -196,7 +196,6 @@ GrB_Info LAGraph_CFL_single_path(
     CFL_Semiring semiring = {.type = PathIndex_type,
                              .semiring = PathIndex_semiring,
                              .add = PathIndex_add,
-                             .mult = PathIndex_mult,
                              .init_path = PathIndex_set,
                              .bottom_scalar = bottom_scalar,
                              // Entry-count change detection: sound for PathIndex because

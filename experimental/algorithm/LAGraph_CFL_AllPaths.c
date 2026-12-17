@@ -218,7 +218,6 @@ GrB_Info LAGraph_CFL_AllPaths(
         .type = AllPaths_type,
         .semiring = AllPaths_semiring,
         .add = AllPaths_add,
-        .mult = AllPaths_mult,
         .init_path = AllPaths_set,
         .bottom_scalar = bottom_scalar,
         .get_nvals = get_nvals_all_paths,
