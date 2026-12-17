@@ -1710,6 +1710,17 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const GrB_M
 // where (i, j) is true if and only if there is a path from vertex i to
 // vertex j whose edge labels form a word derived from nt.
 //
+// Despite the AllPaths_ name, outputs[nt] are Boolean reachability
+// relations, not path witnesses: unlike LAGraph_CFL_AllPaths and
+// LAGraph_CFL_AllPaths_advanced, which store the witnessing middle edges
+// per entry, no witness is stored here. Concrete paths can nevertheless be
+// reconstructed from M_transitions_out together with the RSM and the graph:
+// walk a product path from a start configuration of the query nonterminal
+// to a final configuration; a terminal-lifted step ((p,i) -> (q,j)) is the
+// graph edge i -> j itself, and a macro-step ((p,i) --nt--> (q,j)) expands
+// recursively into a product path of nt from its start configuration at i
+// to a final configuration at j (one exists whenever the step does).
+//
 // Parameters:
 //   M_transitions_out: (output) the transition matrix of the RSM expanded
 //              over the graph: a (Q*V) x (Q*V) matrix over the flattened
