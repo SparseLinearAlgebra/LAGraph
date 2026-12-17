@@ -129,27 +129,13 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     GrB_Scalar Theta = NULL;
     GrB_Scalar bottom_scalar = NULL;
 
-    GrB_free (all_paths_ptr_t);
-    GRB_TRY (GxB_Type_new (all_paths_ptr_t, sizeof (AllPathsElem), "AllPathsElem",
-    ALL_PATHS_ELEM_DEFN));
+    // Build the shared AllPaths element algebra (UDT type, scalars, and the
+    // add / monoid / mult / semiring / set operators). The two-phase variant
+    // always uses the postprocessing multiplication operator.
+    GRB_TRY (build_AllPaths_algebra (false, all_paths_ptr_t, &AllPaths_add,
+        &AllPaths_monoid, &IAllPaths_mult, &AllPaths_mult, &AllPaths_semiring,
+        &AllPaths_set, &Theta, &bottom_scalar));
     AllPaths_type = *all_paths_ptr_t;
-
-    GRB_TRY (GrB_Scalar_new (&Theta, GrB_BOOL));
-    GRB_TRY (GrB_Scalar_setElement_BOOL (Theta, false));
-
-    AllPathsElem bottom = { 0 };
-    GRB_TRY (GrB_Scalar_new (&bottom_scalar, AllPaths_type));
-    GRB_TRY (GrB_Scalar_setElement_UDT (bottom_scalar, (void*)(&bottom)));
-
-    GRB_TRY (GrB_BinaryOp_new (&AllPaths_add, (void*)add_all_paths, AllPaths_type, AllPaths_type, AllPaths_type));
-    GRB_TRY (GrB_Monoid_new_UDT (&AllPaths_monoid, AllPaths_add, (void*)(&bottom)));
-
-    GRB_TRY (GxB_IndexBinaryOp_new (&IAllPaths_mult, (void*)mult_all_paths_post, AllPaths_type,
-                                  GrB_BOOL, GrB_BOOL, GrB_BOOL, "mult_all_paths_post", MULT_ALL_PATHS_POST_DEFN));
-
-    GRB_TRY (GxB_BinaryOp_new_IndexOp (&AllPaths_mult, IAllPaths_mult, Theta));
-    GRB_TRY (GrB_Semiring_new (&AllPaths_semiring, AllPaths_monoid, AllPaths_mult));
-    GRB_TRY (GrB_BinaryOp_new (&AllPaths_set, (void*)set_all_paths, AllPaths_type, AllPaths_type, GrB_BOOL));
 
     LG_ASSERT_MSG (symbols_amount > 0, GrB_INVALID_VALUE,
                   "The number of symbols must be greater than zero.");

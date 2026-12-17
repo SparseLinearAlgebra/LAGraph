@@ -13,6 +13,7 @@
 //------------------------------------------------------------------------------
 
 #include "LAGraph_CFL_AllPaths_common.h"
+#include "LAGraph_CFL_inner_try.h"
 #include "LG_internal.h"
 #include <string.h>
 
@@ -227,3 +228,86 @@ void free_AllPaths_matrix (GrB_Matrix *ptr_output)
     return ;
 #endif
 }
+
+#if LAGRAPH_SUITESPARSE
+// See the documentation in LAGraph_CFL_AllPaths_common.h for details.
+GrB_Info build_AllPaths_algebra (bool core, GrB_Type *all_paths_ptr_t,
+    GrB_BinaryOp *AllPaths_add, GrB_Monoid *AllPaths_monoid,
+    GxB_IndexBinaryOp *IAllPaths_mult, GrB_BinaryOp *AllPaths_mult,
+    GrB_Semiring *AllPaths_semiring, GrB_BinaryOp *AllPaths_set,
+    GrB_Scalar *Theta, GrB_Scalar *bottom_scalar)
+{
+    // Initialize the out-parameters to NULL so the caller's cleanup is safe on
+    // error (GrB_free is null-safe).
+    *AllPaths_add = NULL;
+    *AllPaths_monoid = NULL;
+    *IAllPaths_mult = NULL;
+    *AllPaths_mult = NULL;
+    *AllPaths_semiring = NULL;
+    *AllPaths_set = NULL;
+    *Theta = NULL;
+    *bottom_scalar = NULL;
+
+    GrB_Type AllPaths_type = NULL;
+    AllPathsElem bottom = { 0 };
+
+    // Release the eight operators created so far. all_paths_ptr_t is owned by
+    // the caller (released via its *_free_outputs), so it is intentionally not
+    // released here.
+    #undef FREE_INNER
+    #define FREE_INNER()                                                             \
+    {                                                                                \
+        GrB_free (AllPaths_semiring);                                                \
+        GrB_free (AllPaths_mult);                                                    \
+        GrB_free (AllPaths_set);                                                     \
+        GrB_free (IAllPaths_mult);                                                   \
+        GrB_free (AllPaths_monoid);                                                  \
+        GrB_free (AllPaths_add);                                                     \
+        GrB_free (Theta);                                                            \
+        GrB_free (bottom_scalar);                                                    \
+        *AllPaths_add = NULL;                                                        \
+        *AllPaths_monoid = NULL;                                                     \
+        *IAllPaths_mult = NULL;                                                      \
+        *AllPaths_mult = NULL;                                                       \
+        *AllPaths_semiring = NULL;                                                   \
+        *AllPaths_set = NULL;                                                        \
+        *Theta = NULL;                                                               \
+        *bottom_scalar = NULL;                                                       \
+    }
+
+    // Refresh the UDT type (the caller owns all_paths_ptr_t).
+    GrB_free (all_paths_ptr_t);
+    TRY_INNER_NOMSG (GxB_Type_new (all_paths_ptr_t, sizeof (AllPathsElem),
+        "AllPathsElem", ALL_PATHS_ELEM_DEFN));
+    AllPaths_type = *all_paths_ptr_t;
+
+    TRY_INNER_NOMSG (GrB_Scalar_new (Theta, GrB_BOOL));
+    TRY_INNER_NOMSG (GrB_Scalar_setElement_BOOL (*Theta, false));
+
+    TRY_INNER_NOMSG (GrB_Scalar_new (bottom_scalar, AllPaths_type));
+    TRY_INNER_NOMSG (GrB_Scalar_setElement_UDT (*bottom_scalar, (void*)(&bottom)));
+
+    TRY_INNER_NOMSG (GrB_BinaryOp_new (AllPaths_add, (void*)add_all_paths,
+        AllPaths_type, AllPaths_type, AllPaths_type));
+    TRY_INNER_NOMSG (GrB_Monoid_new_UDT (AllPaths_monoid, *AllPaths_add,
+        (void*)(&bottom)));
+
+    if (core) {
+        TRY_INNER_NOMSG (GxB_IndexBinaryOp_new (IAllPaths_mult,
+            (void*)mult_all_paths, AllPaths_type, AllPaths_type, AllPaths_type,
+            GrB_BOOL, "mult_all_paths", MULT_ALL_PATHS_DEFN));
+    }
+    else {
+        TRY_INNER_NOMSG (GxB_IndexBinaryOp_new (IAllPaths_mult,
+            (void*)mult_all_paths_post, AllPaths_type, GrB_BOOL, GrB_BOOL,
+            GrB_BOOL, "mult_all_paths_post", MULT_ALL_PATHS_POST_DEFN));
+    }
+
+    TRY_INNER_NOMSG (GxB_BinaryOp_new_IndexOp (AllPaths_mult, *IAllPaths_mult, *Theta));
+    TRY_INNER_NOMSG (GrB_Semiring_new (AllPaths_semiring, *AllPaths_monoid, *AllPaths_mult));
+    TRY_INNER_NOMSG (GrB_BinaryOp_new (AllPaths_set, (void*)set_all_paths,
+        AllPaths_type, AllPaths_type, GrB_BOOL));
+
+    return GrB_SUCCESS;
+}
+#endif

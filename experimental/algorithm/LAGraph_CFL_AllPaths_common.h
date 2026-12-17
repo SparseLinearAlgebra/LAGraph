@@ -103,4 +103,22 @@ void set_all_paths (AllPathsElem *z, const AllPathsElem *x,
 // free the matrix itself.
 void free_AllPaths_matrix (GrB_Matrix *ptr_output) ;
 
+#if LAGRAPH_SUITESPARSE
+// build_AllPaths_algebra: construct the shared AllPaths element algebra.
+//
+// Recreates the AllPathsElem UDT type in *all_paths_ptr_t (the caller owns
+// that handle and releases it via its *_free_outputs, so it is not freed here
+// on error), then builds the scalars and the add / monoid / mult / semiring /
+// set operators. `core` selects the multiplication operator: true uses
+// mult_all_paths (the CFPQ-core AllPathsElem x AllPathsElem operator), false
+// uses mult_all_paths_post (the two-phase operator over BOOL reachability
+// entries). On success the eight out-parameters hold the created objects,
+// which the caller owns and must free; on error they are left NULL.
+GrB_Info build_AllPaths_algebra (bool core, GrB_Type *all_paths_ptr_t,
+    GrB_BinaryOp *AllPaths_add, GrB_Monoid *AllPaths_monoid,
+    GxB_IndexBinaryOp *IAllPaths_mult, GrB_BinaryOp *AllPaths_mult,
+    GrB_Semiring *AllPaths_semiring, GrB_BinaryOp *AllPaths_set,
+    GrB_Scalar *Theta, GrB_Scalar *bottom_scalar) ;
+#endif
+
 #endif
