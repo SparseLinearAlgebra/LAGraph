@@ -173,6 +173,10 @@ GrB_Info LAGraph_CFL_Kronecker_setup
                 *g_dim));
         }
 
+        // final_column is reused across the loop. GrB_Col_assign with no
+        // accum sets the target column to final_states[nt], deleting any
+        // stale entries left by the previous iteration, so no explicit clear
+        // is needed before the assign.
         TRY_INNER (GrB_Col_assign (*final_column, NULL, NULL,
             rsm->final_states [nt], GrB_ALL, *r_dim, 0, NULL));
         TRY_INNER (GrB_Matrix_new (&sel [nt], GrB_BOOL, *kronecker_dim,
