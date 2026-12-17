@@ -38,6 +38,17 @@
 //
 //------------------------------------------------------------------------------
 
+// The entry point owns the Query workspace: LG_FREE_WORK (and hence
+// LG_FREE_ALL) sweeps it on error. free_query is idempotent (every free is
+// null-safe and nulls its handle), so the tail's unconditional free_query
+// cannot double-free what the sweep already released. The output vector stays
+// out of the sweep: on success the caller owns it, and the tail frees it only
+// on error.
+#define LG_FREE_WORK \
+{ \
+    free_query (&q); \
+}
+
 #include "LAGraphX.h"
 #include "LG_internal.h"
 #include "LAGraph_CFL_maxdim.h"
@@ -1104,17 +1115,6 @@ static GrB_Info run_query(Query *q, GrB_Vector *reachable, char *msg)
     return GrB_SUCCESS;
 }
 #endif
-
-// The entry point owns the Query workspace: LG_FREE_ALL sweeps it on error.
-// free_query is idempotent (every free is null-safe and nulls its handle), so
-// the tail's unconditional free_query cannot double-free what LG_FREE_ALL
-// already released. The output vector stays out of LG_FREE_ALL: on success
-// the caller owns it, and the tail frees it only on error.
-#undef LG_FREE_ALL
-#define LG_FREE_ALL \
-{ \
-    free_query (&q); \
-}
 
 // See the documentation in LAGraphX.h for details.
 GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const GrB_Matrix *adj_matrices, const RSM *rsm,
