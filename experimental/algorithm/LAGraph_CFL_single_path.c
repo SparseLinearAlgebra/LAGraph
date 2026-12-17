@@ -73,6 +73,12 @@ static void set_path_index(PathIndex *z, const PathIndex *x, GrB_Index ix, GrB_I
     }
 }
 
+// Layout definition of the PathIndex UDT, passed to GxB_Type_new so the
+// type carries its own layout (portable across backends; the JIT index-op
+// strings below reference PathIndex and rely on this typedef).
+#define PATH_INDEX_DEFN \
+"typedef struct{GrB_Index middle;GrB_Index height;}PathIndex;"
+
 #define SET_PATH_INDEX_DEFN                                                              \
     "void set_path_index(                                                   \n"          \
     "    PathIndex *z,                                                      \n"          \
@@ -155,12 +161,12 @@ GrB_Info LAGraph_CFL_single_path(
     // Release a stale type from a previous call (the caller is expected to
     // pass a NULL handle; see LAGraph_CFL_AllPaths for the same idiom).
     //
-    // Ownership on error: once GrB_Type_new succeeds, *path_index_t is set and
+    // Ownership on error: once GxB_Type_new succeeds, *path_index_t is set and
     // is NOT released by this function's error path (LG_FREE_WORK frees only
     // the semiring objects). If a later step fails, the caller must still free
     // *path_index_t before reusing the handle.
     GrB_free (path_index_t);
-    GRB_TRY (GrB_Type_new (path_index_t, sizeof (PathIndex)));
+    GRB_TRY (GxB_Type_new (path_index_t, sizeof (PathIndex), "PathIndex", PATH_INDEX_DEFN));
     GrB_Type PathIndex_type = *path_index_t;
 
     // Theta cannot be NULL
