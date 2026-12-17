@@ -49,7 +49,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
     // Input
     GrB_Index start,                // Source vertex of a graph path.
     GrB_Index end,                  // Destination vertex of a graph path.
-    GrB_Index nonterm,                // Non-terminal symbol to derive paths for.
+    GrB_Index nonterminal,                // Non-terminal symbol to derive paths for.
     const GrB_Matrix *adj_matrices, // Array of adjacency matrices representing the graph.
                                     // The length of this array is equal to the count of
                                     // terminals (terms_count).
@@ -85,7 +85,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
 
     PathIndex index;
     GrB_Info info =
-        GrB_Matrix_extractElement_UDT (&index, path_index_matrices[nonterm], start, end);
+        GrB_Matrix_extractElement_UDT (&index, path_index_matrices[nonterminal], start, end);
     if (info == GrB_SUCCESS) // Such a path exists
     {
         if (index.height == 1) {
@@ -94,7 +94,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
             if (start == end) {
                 for (GrB_Index i = 0; i < eps_rules_count; i++) {
                     LAGraph_rule_WCNF eps_rule = rules[eps_rules[i]];
-                    if ((GrB_Index) eps_rule.nonterm == nonterm) {
+                    if ((GrB_Index) eps_rule.nonterm == nonterminal) {
                         LG_FREE_WORK;
                         return GrB_SUCCESS;
                     }
@@ -107,7 +107,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
                                                    end) == GrB_SUCCESS) {
                     for (GrB_Index j = 0; j < term_rules_count; j++) {
                         LAGraph_rule_WCNF term_rule = rules[term_rules[j]];
-                        if ((GrB_Index) term_rule.nonterm == nonterm &&
+                        if ((GrB_Index) term_rule.nonterm == nonterminal &&
                             (GrB_Index) term_rule.prod_A == i) {
                             LG_TRY (LAGraph_Calloc ((void **)&output->edges, 1,
                                                   sizeof (Edge), msg));
@@ -132,7 +132,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
         // merged
         for (GrB_Index i = 0; i < bin_rules_count; i++) {
             LAGraph_rule_WCNF bin_rule = rules[bin_rules[i]];
-            if ((GrB_Index) bin_rule.nonterm != nonterm) {
+            if ((GrB_Index) bin_rule.nonterm != nonterminal) {
                 continue;
             }
             PathIndex indexB, indexC;
@@ -168,7 +168,7 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
             // index.height == max(indexB.height, indexC.height) + 1, so each
             // recursive call descends to a strictly smaller derivation height.
             // The depth therefore equals the minimum derivation-tree height for
-            // (nonterm, start, end): finite and well-founded, but potentially
+            // (nonterminal, start, end): finite and well-founded, but potentially
             // large for grammars with tall derivations (deep recursion follows).
             Path left, right;
             // If didn't find the path, try the other rules.

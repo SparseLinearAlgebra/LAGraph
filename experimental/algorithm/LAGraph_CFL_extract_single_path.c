@@ -54,7 +54,7 @@ GrB_Info LAGraph_CFL_extract_single_path(
                        // (GrB_INVALID_INDEX is returned otherwise).
                        // Pass GrB_INVALID_INDEX to get paths to all vertices of
                        // the graph.
-    GrB_Index nonterm,  // Non-terminal symbol to derive paths for.
+    GrB_Index nonterminal,  // Non-terminal symbol to derive paths for.
     const GrB_Matrix *adj_matrices, // Array of adjacency matrices representing the graph.
                                     // The length of this array is equal to the count of
                                     // terminals (terms_count).
@@ -92,7 +92,7 @@ GrB_Info LAGraph_CFL_extract_single_path(
 
     LG_TRY (LAGraph_CFL_check_base_inputs (adj_matrices, terms_count, nonterms_count,
                                          rules, rules_count, msg));
-    LG_ASSERT_MSG (nonterm < nonterms_count, GrB_INVALID_VALUE,
+    LG_ASSERT_MSG (nonterminal < nonterms_count, GrB_INVALID_VALUE,
                   "The start non-terminal must be in the range [0, nonterms_count).");
     LG_ASSERT_MSG (path_index_matrices != NULL, GrB_NULL_POINTER,
                   "The path_index_matrices array cannot be null.");
@@ -146,7 +146,7 @@ GrB_Info LAGraph_CFL_extract_single_path(
 
             // Function that extracts one path with fixed start and end
             info = LAGraph_CFL_extract_single_path_internal (
-                &path, st, en, nonterm, adj_matrices, path_index_matrices, terms_count,
+                &path, st, en, nonterminal, adj_matrices, path_index_matrices, terms_count,
                 nonterms_count, rules, eps_rules, eps_rules_count, term_rules,
                 term_rules_count, bin_rules, bin_rules_count, msg);
             if (info == GrB_SUCCESS) {

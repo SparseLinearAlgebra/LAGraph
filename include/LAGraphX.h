@@ -1403,7 +1403,7 @@ GrB_Info LAGraph_CFL_single_path(
 
 // LAGraph_CFL_extract_single_path: Context-Free Language Single Path Extraction Algorithm
 //
-// For a given pair of vertices (start, end) and a non-terminal symbol (nonterm),
+// For a given pair of vertices (start, end) and a non-terminal symbol (nonterminal),
 // this function extracts a single path corresponding to a string with the minimum derivation tree height.
 //
 // The vertex parameters are optional:
@@ -1416,7 +1416,7 @@ GrB_Info LAGraph_CFL_single_path(
 // In all cases, results are returned as a PathArray containing one Path per pair.
 //
 // Terminals and non-terminals are enumerated by integers starting from zero.
-// The nonterminal to extract paths for is given by the `nonterm` parameter.
+// The nonterminal to extract paths for is given by the `nonterminal` parameter.
 //
 // Note: This function must be called after LAGraph_CFL_single_path. The output
 // from that function (path_index_matrices) is used as the basis for path extraction.
@@ -1475,7 +1475,7 @@ GrB_Info LAGraph_CFL_extract_single_path(
                                            // (GrB_INVALID_INDEX is returned otherwise).
                                            // Pass GrB_INVALID_INDEX to get paths to all
                                            // vertices of the graph.
-    GrB_Index nonterm,                       // Non-terminal symbol to derive paths for.
+    GrB_Index nonterminal,                   // Non-terminal symbol to derive paths for.
     const GrB_Matrix *adj_matrices,        // Array of adjacency matrices representing the graph.
                                            // The length of this array is equal to the count of
                                            // terminals (terms_count).
@@ -1677,7 +1677,10 @@ GrB_Info LAGraph_CFL_check_rsm_sources(
 //              adj_matrices[0]'s dimensions. When rsm->terminal_count is 0,
 //              adj_matrices[0] is still required (it supplies V) and no
 //              terminal matrices are consulted.
-//   rsm: (input) the recursive state machine (see the RSM struct).
+//   rsm: (input) the recursive state machine (see the RSM struct). The query
+//              nonterminal is rsm->start_nonterminal: unlike the other CFL
+//              families, which take an explicit nonterminal parameter, the
+//              RSM family specifies it as part of the machine.
 //   sources: (input) array of source vertices.
 //   num_sources: (input) number of source vertices (must be > 0).
 //   batch_terminal_transitions: (input) implementation hint; when true,
