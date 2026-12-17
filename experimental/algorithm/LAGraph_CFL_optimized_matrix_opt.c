@@ -938,6 +938,14 @@ GrB_Info matrix_mxm(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *second, b
 #endif
 }
 
+// Storage-orientation heuristic for LAGRAPH_CFL_OPT_FORMAT: when the
+// left operand is strictly sparser than the right, the product is
+// computed with all operands (and the output) oriented row-major;
+// otherwise column-major.
+static int32_t mxm_desired_orientation(GrB_Index left_nvals, GrB_Index right_nvals) {
+    return left_nvals < right_nvals ? GrB_ROWMAJOR : GrB_COLMAJOR;
+}
+
 GrB_Info matrix_mxm_format(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *second, bool accum,
                            bool swap, uint8_t optimizations) {
     if (!(optimizations & LAGRAPH_CFL_OPT_FORMAT)) {
@@ -950,7 +958,7 @@ GrB_Info matrix_mxm_format(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *se
     GrB_Index left_nvals = swap ? second->nvals : first->nvals;
     GrB_Index right_nvals = swap ? first->nvals : second->nvals;
 
-    int32_t desired_orientation = left_nvals < right_nvals ? GrB_ROWMAJOR : GrB_COLMAJOR;
+    int32_t desired_orientation = mxm_desired_orientation(left_nvals, right_nvals);
 
     if (!first->is_both && first->format != desired_orientation &&
         !(first->nvals > second->nvals / MXM_FORMAT_SIZE_RATIO)) {
