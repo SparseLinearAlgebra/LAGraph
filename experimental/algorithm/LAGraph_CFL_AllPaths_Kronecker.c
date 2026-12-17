@@ -115,6 +115,11 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
         &kronecker_dim, &identity_matrix, &adj_work, &row_block, &delta,
         &final_column, &final_sel, adj_matrices, rsm, msg));
 
+    // The multi-source BFS frontier/reached matrices have one row per
+    // (nonterminal, source vertex) pair, i.e. nt_count * g_dim rows; that
+    // product must fit a GraphBLAS matrix dimension.
+    LG_ASSERT_MSG (product_fits (nt_count, g_dim), GrB_INVALID_VALUE,
+        "The BFS frontier row count (nt_count * g_dim) exceeds the GraphBLAS limit.");
     GrB_Index sources_count = (GrB_Index)nt_count * g_dim;
 
     GRB_TRY (GrB_Matrix_new (&start_matrix, GrB_BOOL, nt_count, r_dim));
