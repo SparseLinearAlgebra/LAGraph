@@ -700,6 +700,9 @@ void test_CFL_reachability_invalid_rules(void)
         {0, 5, 2, 2, LAGraph_EWNCF_INDEX_PROD_A},
         {0, 1, 5, 2, LAGraph_EWNCF_INDEX_PROD_B},
         {0, 1, 2, UINT32_MAX, LAGraph_EWNCF_INDEX_PROD_A},
+        // indexed and indexed_count must agree (one set, the other zero).
+        {0, 1, 2, 0, LAGraph_EWNCF_INDEX_PROD_A},
+        {0, 1, 2, 2, 0},
     };
 
     for (GrB_Index mask = 0; mask < 16; mask++)

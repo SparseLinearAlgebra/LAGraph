@@ -146,6 +146,11 @@ LAGraph_CFL_check_grammar_input_ewcnf (GrB_Index symbols_amount, // Total number
 
     for (GrB_Index i = 0; i < rules_count; i++) {
         LAGraph_rule_EWCNF rule = rules[i];
+        // The indexed flag and the family size must agree: explode_rules
+        // keys off indexed_count only, so an inconsistent rule would
+        // mis-expand silently.
+        LG_ASSERT_MSGF ((rule.indexed == 0) == (rule.indexed_count == 0), GrB_INVALID_VALUE,
+                       "Rule with index %" PRIu64 " has inconsistent indexed and indexed_count fields.", i);
         LG_ASSERT_MSGF (rule.prod_A != -1 || rule.prod_B == -1, GrB_INVALID_VALUE,
                        "Rule with index %" PRIu64 " has an invalid [Variable -> _ B] form.", i);
 
