@@ -1670,7 +1670,9 @@ GrB_Info LAGraph_CFL_check_rsm_sources(
 //              adj_matrices[t](i, j) is true if and only if there is an edge
 //              i -> j labeled with terminal t. The array and adj_matrices[0]
 //              must be non-NULL; the vertex count V is read from
-//              adj_matrices[0]'s dimensions.
+//              adj_matrices[0]'s dimensions. When rsm->terminal_count is 0,
+//              adj_matrices[0] is still required (it supplies V) and no
+//              terminal matrices are consulted.
 //   rsm: (input) the recursive state machine (see the RSM struct).
 //   sources: (input) array of source vertices.
 //   num_sources: (input) number of source vertices (must be > 0).
