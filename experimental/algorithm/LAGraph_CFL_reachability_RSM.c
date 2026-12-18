@@ -38,15 +38,14 @@
 //
 //------------------------------------------------------------------------------
 
-// The entry point owns the Query workspace: LG_FREE_WORK (and hence
-// LG_FREE_ALL) sweeps it on error. free_query is idempotent (every free is
-// null-safe and nulls its handle), so the tail's unconditional free_query
-// cannot double-free what the sweep already released. The output vector stays
-// out of the sweep: on success the caller owns it, and the tail frees it only
-// on error.
+// The entry point owns the Query workspace and the output vector: LG_FREE_WORK
+// (and hence LG_FREE_ALL) sweeps both on error. On success the output vector is
+// transferred to the caller (reachable_local nulled) so the sweep is a no-op
+// for it; free_query and GrB_free are null-safe, so the sweep is idempotent.
 #define LG_FREE_WORK \
 { \
     free_query (&q); \
+    GrB_free (&reachable_local); \
 }
 
 #include "LAGraphX.h"
@@ -1123,23 +1122,22 @@ GrB_Info LAGraph_CFL_reachability_RSM(GrB_Vector *reachable, const GrB_Matrix *a
 {
 #if LAGRAPH_SUITESPARSE
     LG_CLEAR_MSG;
-    // Declared before the first check so LG_FREE_ALL can sweep it; zeroed, so
-    // free_query is a no-op if a check fails before init_query populates it.
+    // Declared before the first check so LG_FREE_ALL can sweep them; both are
+    // null-safe, so the sweep is a no-op for anything not yet allocated.
     Query q = {0};
+    GrB_Vector reachable_local = NULL;
     LG_ASSERT (reachable != NULL, GrB_NULL_POINTER);
     *reachable = NULL;
     GrB_Index V;
     LG_TRY (cfl_rsm_check_inputs(rsm, adj_matrices, sources, num_sources, &V, msg));
     q.rsm = rsm;
     q.V = V;
-    GrB_Info status =
-        init_query(&q, adj_matrices, sources, num_sources, batch_terminal_transitions, msg);
-    if (status == GrB_SUCCESS)
-        status = run_query(&q, reachable, msg);
-    free_query(&q);
-    if (status != GrB_SUCCESS)
-        GrB_free (reachable);
-    return status;
+    LG_TRY (init_query(&q, adj_matrices, sources, num_sources, batch_terminal_transitions, msg));
+    LG_TRY (run_query(&q, &reachable_local, msg));
+    *reachable = reachable_local;
+    reachable_local = NULL;
+    LG_FREE_ALL;
+    return GrB_SUCCESS;
 #else
     return (GrB_NOT_IMPLEMENTED);
 #endif
