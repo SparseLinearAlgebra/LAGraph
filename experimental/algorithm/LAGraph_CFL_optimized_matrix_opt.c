@@ -1328,6 +1328,14 @@ GrB_Info matrix_wise_lazy(CFL_Matrix *output, CFL_Matrix *first, CFL_Matrix *sec
         return GrB_SUCCESS;
     }
 
+    // first is lazy: the merge below folds `second` into first's base matrices
+    // in place, so it only yields the correct result when output == first. A
+    // distinct output would be silently left stale, so reject it, consistent
+    // with the BLOCK path in matrix_wise_block.
+    if (output != first) {
+        return GrB_INVALID_VALUE;
+    }
+
     CFL_Matrix *other = NULL;
     bool other_merged = false;
 

@@ -1042,7 +1042,13 @@ static void test_CFL_lazy_wise(void) {
         OK(CFL_matrix_to_base(&B_base, B, LAGRAPH_CFL_OPT_LAZY));
         OK(CFL_matrix_to_base(&C_base, C, LAGRAPH_CFL_OPT_LAZY));
 
-        OK(CFL_wise(C, A, B, is_accum, LAGRAPH_CFL_OPT_LAZY));
+        // A distinct output with a lazy first is rejected (the in-place lazy
+        // merge only yields a correct result when output == first), consistent
+        // with the BLOCK path.
+        TEST_CHECK(CFL_wise(C, A, B, false, LAGRAPH_CFL_OPT_LAZY) == GrB_INVALID_VALUE);
+
+        // In-place lazy wise (output == first).
+        OK(CFL_wise(A, A, B, is_accum, LAGRAPH_CFL_OPT_LAZY));
         OK(CFL_wise(C_base, A_base, B_base, is_accum, 0));
 
         TEST_CHECK(compare_matrices(A, C_base));
