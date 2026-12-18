@@ -97,8 +97,6 @@ static void free_tuples(Tuples *tup)
 // including any that have already grown.
 static int reserve_more(Tuples *tup, GrB_Index extra, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     const size_t limit = SIZE_MAX / sizeof *tup->row;
@@ -129,8 +127,6 @@ static void append_tuple(Tuples *tup, GrB_Index row, GrB_Index col)
 
 static int read_tuples(Tuples *tup, GrB_Matrix matrix, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     GrB_Index count;
@@ -144,8 +140,6 @@ static int read_tuples(Tuples *tup, GrB_Matrix matrix, char *msg)
 
 static int build_from_tuples(GrB_Matrix matrix, const Tuples *tup, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     TRY_INNER (GrB_Matrix_build_BOOL (matrix, tup->row, tup->col, tup->value, tup->count, GrB_LOR));
@@ -176,8 +170,6 @@ static GrB_Index support_slot(const Support *s, GrB_Index key)
 
 static int add_support(Support *s, GrB_Index key, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     if (s->count >= s->capacity - s->capacity / SUPPORT_MAX_LOAD_DENOM)
@@ -331,8 +323,6 @@ static void free_setup(Setup *s)
 
 static int collect_transitions(Setup *s, const RSM *rsm, const GrB_Matrix *graph, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     GrB_Index labels = rsm->terminal_count;
@@ -387,8 +377,6 @@ static void finish_offsets(GrB_Index *offsets, GrB_Index *cursor, GrB_Index Q)
 static int index_transitions(StateIndex *index, const Transition *tr, GrB_Index count, GrB_Index Q,
                              bool dual, GrB_Index *cursor, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     TRY_INNER (CALLOC (index->offsets, Q + 1));
@@ -421,8 +409,6 @@ static int compare_candidates(const void *left, const void *right)
 static int build_family(Family *f, Setup *s, const GrB_Index *ids, GrB_Index count,
                         const GrB_Matrix *graph, GrB_Index V, GrB_Index width, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     Tuples *inc = &s->incidence;
@@ -491,8 +477,6 @@ static int build_family(Family *f, Setup *s, const GrB_Index *ids, GrB_Index cou
 static int select_families(TerminalPlan *plan, Setup *s, GrB_Index total, GrB_Index Q, GrB_Index V,
                            const GrB_Matrix *graph, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     if (total < 2)
@@ -556,8 +540,6 @@ static int select_families(TerminalPlan *plan, Setup *s, GrB_Index total, GrB_In
 // dual_members), so apply_dual can route a frontier entry to the right families.
 static int index_dual_members(TerminalPlan *plan, Setup *s, GrB_Index total, GrB_Index Q, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     if (s->dual_count == 0)
@@ -586,8 +568,6 @@ static int index_dual_members(TerminalPlan *plan, Setup *s, GrB_Index total, GrB
 static int build_ordinary_labels(TerminalPlan *plan, Setup *s, const RSM *rsm,
                                  const GrB_Matrix *graph, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     Tuples *edges = &s->entries;
@@ -623,8 +603,6 @@ static int build_ordinary_labels(TerminalPlan *plan, Setup *s, const RSM *rsm,
 static int build_plan(TerminalPlan *plan, Setup *s, const RSM *rsm, const GrB_Matrix *graph,
                       GrB_Index V, bool batch_terminal_transitions, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     if (rsm->terminal_count == 0)
@@ -654,8 +632,6 @@ typedef struct
 // product becomes the accumulator by exchanging handles; later ones are OR'd in.
 static int merge_product(Accumulator *acc, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     GrB_Index count;
@@ -681,8 +657,6 @@ static int merge_product(Accumulator *acc, char *msg)
 // requires both halves of the concatenation to hold.
 static int add_product(Accumulator *acc, GrB_Matrix left, GrB_Matrix right, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     TRY_INNER (GrB_mxm (acc->product, NULL, NULL, GrB_LOR_LAND_SEMIRING_BOOL, left, right, NULL));
@@ -744,8 +718,6 @@ static void free_query(Query *q)
 static GrB_Info init_query(Query *q, const GrB_Matrix *graph, const GrB_Index *sources,
                            GrB_Index num_sources, bool batch_terminal_transitions, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     const RSM *rsm = q->rsm;
@@ -793,8 +765,6 @@ static GrB_Info init_query(Query *q, const GrB_Matrix *graph, const GrB_Index *s
 // Route a family product back to the shared (state*V+entry, current) layout.
 static int scatter_family(Query *q, const Family *f, GrB_Matrix product, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     Tuples *t = &q->scratch;
@@ -824,8 +794,6 @@ static int scatter_family(Query *q, const Family *f, GrB_Matrix product, char *m
 // the family's incidence matrix and scatters the result back.
 static int apply_forward(Query *q, Family *f, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     GrB_Index V = q->V;
@@ -839,8 +807,6 @@ static int apply_forward(Query *q, Family *f, char *msg)
 
 static int apply_dual(Query *q, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     TerminalPlan *plan = &q->terminals;
@@ -886,8 +852,6 @@ static int apply_dual(Query *q, char *msg)
 
 static int shift_frontier(Query *q, GrB_Matrix transitions, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     TRY_INNER (
@@ -898,8 +862,6 @@ static int shift_frontier(Query *q, GrB_Matrix transitions, char *msg)
 
 static int reset_shifted(Query *q, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     TRY_INNER (GrB_Matrix_clear (q->shifted));
@@ -911,8 +873,6 @@ static int reset_shifted(Query *q, char *msg)
 // transitions) to the current frontier, accumulating the results.
 static int follow_terminals(Query *q, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     TerminalPlan *plan = &q->terminals;
@@ -959,8 +919,6 @@ static int follow_terminals(Query *q, char *msg)
 // Every nonempty column v in the shifted frontier starts the box at (v, v).
 static int collect_calls(Query *q, GrB_Index start, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     TRY_INNER (GrB_reduce (q->call_entries, NULL, NULL, GrB_LOR_MONOID_BOOL, q->shifted, GrB_DESC_T0));
@@ -986,8 +944,6 @@ static int collect_calls(Query *q, GrB_Index start, char *msg)
 // and records the waiting callers for future returns.
 static int follow_calls(Query *q, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     Tuples *calls = &q->call_tuples;
@@ -1022,8 +978,6 @@ static int follow_calls(Query *q, char *msg)
 
 static int resume_callers(Query *q, Box *box, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     // Remove pairs already in the box summary using its complemented structure.
@@ -1046,8 +1000,6 @@ static int resume_callers(Query *q, Box *box, char *msg)
 
 static int follow_returns(Query *q, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     for (GrB_Index i = 0; i < q->rsm->nonterminal_count; ++i)
@@ -1069,8 +1021,6 @@ static int follow_returns(Query *q, char *msg)
 
 static int advance_frontier(Query *q, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     // New frontier = (accumulated moves union calls) minus previously seen
@@ -1092,8 +1042,6 @@ static int advance_frontier(Query *q, char *msg)
 // nonterminal's box summary.
 static GrB_Info run_query(Query *q, GrB_Vector *reachable, char *msg)
 {
-    // No local workspace: every allocation lands in a struct field swept by
-    // free_query / free_setup, which the owner calls unconditionally.
     #undef FREE_INNER
     #define FREE_INNER()
     for (;;)
