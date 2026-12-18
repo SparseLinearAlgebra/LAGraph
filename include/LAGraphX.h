@@ -1010,6 +1010,33 @@ int LAGraph_SquareClustering
 // a context-free grammar (CFG), determine which pairs of vertices are
 // connected by a path whose edge labels form a word of the language.
 //
+// Running example
+// ===============
+// The canonical CFL-r example, reused by the individual function docs below,
+// is the balanced-word grammar over a small graph:
+//
+// Graph:
+// ┌───┐   ┌───┐   ┌───┐   ┌───┐   ┌───┐
+// │ 0 ├───► 1 ├───► 2 ├───► 3 ├───► 4 │
+// └───┘ a └─┬─┘ a └─▲─┘ b └───┘ b └───┘
+//           │       │
+//           │ ┌───┐ │
+//          a└─► 5 ├─┘b
+//             └───┘
+//
+// Grammar: S -> aSb | ab        (language { a^n b^n : n >= 1 })
+//
+// The pairs reachable from S are:
+//   (0, 4) via "aabb"  (0-1-2-3-4)
+//   (0, 3) via "aabb"  (0-1-5-2-3)
+//   (1, 3) via "ab"    (1-2-3)
+//   (1, 2) via "ab"    (1-5-2)
+// Pairs such as (1, 4) are absent: "abb" and "abbb" are not in the language.
+//
+// The WCNF and EWCNF families take this grammar directly. The RSM and
+// Kronecker families take the equivalent RSM for the same language:
+//   q0 --a--> q1, q1 --S--> q1, q1 --b--> q2 (final).
+//
 // Families
 // ========
 // The algorithms split into four families by grammar input shape and by the
