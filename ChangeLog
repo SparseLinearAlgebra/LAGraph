@@ -4,7 +4,7 @@ Dec 8, 2026: version 1.2.2
         (CFPQ) algorithms, operating on a grammar in WCNF/EWCNF and a
         labeled graph:
         - LAGraph_CFL_reachability: single-source CFL reachability
-        - LAGraph_CFL_reachability_adv: CFL reachability with an optimized
+        - LAGraph_CFL_reachability_advanced: CFL reachability with an optimized
             matrix representation
         - LAGraph_CFL_reachability_multsrc: multi-source CFL reachability
         - LAGraph_CFL_reachability_multsrc_advanced: multi-source CFL reachability

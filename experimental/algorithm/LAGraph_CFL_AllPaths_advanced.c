@@ -27,7 +27,7 @@
 //
 // Two-phase variant of the all-paths CFPQ algorithm. Phase 1 (this file)
 // computes, for every symbol, the closed Boolean reachability matrix with
-// LAGraph_CFL_reachability_adv (nonterminals) or uses the raw adjacency
+// LAGraph_CFL_reachability_advanced (nonterminals) or uses the raw adjacency
 // matrix (terminals). Phase 2 (the main loop below) decorates these closed
 // relations with the intermediate-vertex data:
 //   - terminal rule nt -> a:  all_paths[nt] |= adj[a] (each edge becomes a
@@ -148,7 +148,7 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     AllPaths_type = *all_paths_ptr_t;
 
     LG_TRY (LAGraph_Calloc ((void **)&outputs_reachability, symbols_amount, sizeof (GrB_Matrix), msg));
-    LG_TRY (LAGraph_CFL_reachability_adv (outputs_reachability, adj_matrices, symbols_amount, rules, rules_count, optimizations, msg));
+    LG_TRY (LAGraph_CFL_reachability_advanced (outputs_reachability, adj_matrices, symbols_amount, rules, rules_count, optimizations, msg));
 
     int32_t format;
     GRB_TRY (GrB_get (adj_matrices[0], &format, GrB_STORAGE_ORIENTATION_HINT));

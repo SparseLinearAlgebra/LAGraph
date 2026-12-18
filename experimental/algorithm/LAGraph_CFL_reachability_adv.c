@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------
-// LAGraph_CFL_reachability_adv: Context-Free Language Reachability
+// LAGraph_CFL_reachability_advanced: Context-Free Language Reachability
 // Matrix-Based Algorithm
 // ------------------------------------------------------------------------------
 //
@@ -84,7 +84,7 @@
     }
 
 // See the documentation in LAGraphX.h for details.
-GrB_Info LAGraph_CFL_reachability_adv(
+GrB_Info LAGraph_CFL_reachability_advanced(
     // Output
     GrB_Matrix *outputs, // Array of matrices containing results.
                          // The size of the array must be equal to the count

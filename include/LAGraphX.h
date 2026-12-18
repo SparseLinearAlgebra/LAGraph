@@ -1027,7 +1027,7 @@ int LAGraph_SquareClustering
 //      Validation: shared validators (LAGraph_CFL_check_base_inputs).
 //
 //   2. EWCNF "adv" family (LAGraph_rule_EWCNF rules, optimized matrix layer):
-//        LAGraph_CFL_reachability_adv
+//        LAGraph_CFL_reachability_advanced
 //        LAGraph_CFL_AllPaths_advanced
 //        LAGraph_CFL_reachability_multsrc_advanced
 //      Input:  adj_matrices[s] per symbol s (terminals and nonterminals
@@ -2014,7 +2014,7 @@ GrB_Info LAGraph_CFL_reachability
     char *msg                       // Message string for error reporting.
 ) ;
 
-// Optimization flags for the EWCNF "adv" family (LAGraph_CFL_reachability_adv,
+// Optimization flags for the EWCNF "adv" family (LAGraph_CFL_reachability_advanced,
 // LAGraph_CFL_AllPaths_advanced, LAGraph_CFL_reachability_multsrc_advanced).
 // The optimizations parameter is a bitmask of these flags (implementation
 // hints; 0 disables all).
@@ -2025,7 +2025,7 @@ enum {
     LAGRAPH_CFL_OPT_BLOCK  = 1 << 3, // block optimization for indexed symbols
 };
 
-// LAGraph_CFL_reachability_adv: Context-Free Language Reachability Matrix-Based
+// LAGraph_CFL_reachability_advanced: Context-Free Language Reachability Matrix-Based
 // Algorithm
 //
 // This function determines the set of vertex pairs (u, v) in a graph (represented by
@@ -2068,7 +2068,7 @@ enum {
 // (1, 2) - because there exists a path (1-5-2) that forms the word "ab"
 // (0, 3) - because there exists a path (0-1-5-2-3) that forms the word "aabb"
 LAGRAPHX_PUBLIC
-GrB_Info LAGraph_CFL_reachability_adv
+GrB_Info LAGraph_CFL_reachability_advanced
 (
     // Output
     GrB_Matrix *outputs, // Array of matrices containing results.
@@ -2130,7 +2130,7 @@ GrB_Info LAGraph_CFL_reachability_adv
 //              output matrices; freed by LAGraph_CFL_AllPaths_advanced_free_outputs.
 //   adj_matrices: (input) array of adjacency matrices, one per symbol
 //              (terminals and nonterminals share one numbering); see
-//              LAGraph_CFL_reachability_adv for the exact contract.
+//              LAGraph_CFL_reachability_advanced for the exact contract.
 //   symbols_amount: (input) count of terminals and nonterminals.
 //   rules: (input) the rules of the CFG in EWCNF.
 //   rules_count: (input) the total number of rules in the CFG.
