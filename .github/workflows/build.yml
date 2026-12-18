@@ -63,7 +63,7 @@ jobs:
 
   macos:
 
-    runs-on: macos-14
+    runs-on: macos-latest
 
     strategy:
       matrix:
@@ -96,7 +96,8 @@ jobs:
     - name: Build project
       run: |
         # adding an extra line to the CMakeLists.txt file to locate the libomp instance installed by brew
-        echo 'include_directories("/usr/local/opt/libomp/include")' | cat - CMakeLists.txt
+        # ($(brew --prefix) is /usr/local on Intel and /opt/homebrew on Apple Silicon)
+        echo "include_directories(\"$(brew --prefix)/opt/libomp/include\")" | cat - CMakeLists.txt
         cd build
         cmake ..
         JOBS=2 make
