@@ -1805,9 +1805,9 @@ GrB_Info LAGraph_CFL_reachability_multsrc
 
 // Flags for indecies of EWCNF rules
 enum {
-    LAGraph_EWNCF_INDEX_NONTERM = 1 << 0,
-    LAGraph_EWNCF_INDEX_PROD_A  = 1 << 1,
-    LAGraph_EWNCF_INDEX_PROD_B = 1 << 2,
+    LAGraph_EWCNF_INDEX_NONTERM = 1 << 0,
+    LAGraph_EWCNF_INDEX_PROD_A  = 1 << 1,
+    LAGraph_EWCNF_INDEX_PROD_B = 1 << 2,
 };
 
 // Production rule of Context-free grammar in Extended Weak Chomsky Normal Form

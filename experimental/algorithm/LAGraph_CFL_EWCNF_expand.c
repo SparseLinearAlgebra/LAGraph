@@ -21,8 +21,8 @@
 GrB_Info LAGraph_CFL_EWCNF_find_mixed_symbol(const LAGraph_rule_EWCNF *rules,
                                              GrB_Index rules_count, GrB_Index symbols_amount,
                                              int64_t *mixed, char *msg) {
-    const int bit[3] = {LAGraph_EWNCF_INDEX_NONTERM, LAGraph_EWNCF_INDEX_PROD_A,
-                        LAGraph_EWNCF_INDEX_PROD_B};
+    const int bit[3] = {LAGraph_EWCNF_INDEX_NONTERM, LAGraph_EWCNF_INDEX_PROD_A,
+                        LAGraph_EWCNF_INDEX_PROD_B};
     uint8_t *use = NULL; // 1: used alone, 2: in an indexed family
     *mixed = -1;
     GrB_Info info = LAGraph_Calloc ((void **)&use, symbols_amount, sizeof (uint8_t), msg);
@@ -75,8 +75,8 @@ GrB_Info LAGraph_CFL_EWCNF_get_new_symbols(const LAGraph_rule_EWCNF *rules,
         LAGraph_rule_EWCNF rule = rules[i];
 
         int32_t prods[3] = {rule.nonterm, rule.prod_A, rule.prod_B};
-        int bitmasks[3] = {LAGraph_EWNCF_INDEX_NONTERM, LAGraph_EWNCF_INDEX_PROD_A,
-                           LAGraph_EWNCF_INDEX_PROD_B};
+        int bitmasks[3] = {LAGraph_EWCNF_INDEX_NONTERM, LAGraph_EWCNF_INDEX_PROD_A,
+                           LAGraph_EWCNF_INDEX_PROD_B};
 
         for (GrB_Index j = 0; j < 3; j++) {
             if (prods[j] == -1) {
@@ -172,13 +172,13 @@ GrB_Info LAGraph_CFL_EWCNF_explode_rules(const LAGraph_rule_EWCNF *rules,
                 LAGraph_rule_EWCNF new_rule = rule;
                 new_rule.indexed_count = 0;
                 new_rule.indexed = 0;
-                if (rule.nonterm != -1 && rule.indexed & LAGraph_EWNCF_INDEX_NONTERM) {
+                if (rule.nonterm != -1 && rule.indexed & LAGraph_EWCNF_INDEX_NONTERM) {
                     new_rule.nonterm = rule.nonterm + rule_index;
                 }
-                if (rule.prod_A != -1 && rule.indexed & LAGraph_EWNCF_INDEX_PROD_A) {
+                if (rule.prod_A != -1 && rule.indexed & LAGraph_EWCNF_INDEX_PROD_A) {
                     new_rule.prod_A = rule.prod_A + rule_index;
                 }
-                if (rule.prod_B != -1 && rule.indexed & LAGraph_EWNCF_INDEX_PROD_B) {
+                if (rule.prod_B != -1 && rule.indexed & LAGraph_EWCNF_INDEX_PROD_B) {
                     new_rule.prod_B = rule.prod_B + rule_index;
                 }
 

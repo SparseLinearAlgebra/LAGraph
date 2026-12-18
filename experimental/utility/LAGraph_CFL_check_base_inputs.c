@@ -155,8 +155,8 @@ LAGraph_CFL_check_grammar_input_ewcnf (GrB_Index symbols_amount, // Total number
                        "Rule with index %" PRIu64 " has an invalid [Variable -> _ B] form.", i);
 
         int32_t prods[3] = {rule.nonterm, rule.prod_A, rule.prod_B};
-        int bitmasks[3] = {LAGraph_EWNCF_INDEX_NONTERM, LAGraph_EWNCF_INDEX_PROD_A,
-                           LAGraph_EWNCF_INDEX_PROD_B};
+        int bitmasks[3] = {LAGraph_EWCNF_INDEX_NONTERM, LAGraph_EWCNF_INDEX_PROD_A,
+                           LAGraph_EWCNF_INDEX_PROD_B};
 
         for (GrB_Index j = 0; j < 3; j++) {
             if (j != 0 && prods[j] == -1) {

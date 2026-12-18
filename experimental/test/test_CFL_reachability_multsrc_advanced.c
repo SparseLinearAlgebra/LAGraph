@@ -194,8 +194,8 @@ void init_grammar_indexed() {
     LAGraph_rule_EWCNF *rules = NULL;
     LAGraph_Calloc ((void **)&rules, 2, sizeof (LAGraph_rule_EWCNF), msg);
 
-    rules[0] = (LAGraph_rule_EWCNF){0, 1, 5, 2, LAGraph_EWNCF_INDEX_PROD_A | LAGraph_EWNCF_INDEX_PROD_B};
-    rules[1] = (LAGraph_rule_EWCNF){1, 3, -1, 2, LAGraph_EWNCF_INDEX_NONTERM | LAGraph_EWNCF_INDEX_PROD_A};
+    rules[0] = (LAGraph_rule_EWCNF){0, 1, 5, 2, LAGraph_EWCNF_INDEX_PROD_A | LAGraph_EWCNF_INDEX_PROD_B};
+    rules[1] = (LAGraph_rule_EWCNF){1, 3, -1, 2, LAGraph_EWCNF_INDEX_NONTERM | LAGraph_EWCNF_INDEX_PROD_A};
 
     grammar = (grammar_t){
         .nonterms_count = 3, .terms_count = 4, .rules_count = 2, .rules = rules};

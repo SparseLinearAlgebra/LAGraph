@@ -1653,8 +1653,8 @@ const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_unit_ewcnf = {
 
 
 static const LAGraph_rule_EWCNF LG_CFL_data_grammar_indexed_ewcnf_rules[] = {
-    {0, 1, 5, 2, LAGraph_EWNCF_INDEX_PROD_A | LAGraph_EWNCF_INDEX_PROD_B},   // S -> A_i b_i
-    {1, 3, -1, 2, LAGraph_EWNCF_INDEX_NONTERM | LAGraph_EWNCF_INDEX_PROD_A},   // A_i -> a_i
+    {0, 1, 5, 2, LAGraph_EWCNF_INDEX_PROD_A | LAGraph_EWCNF_INDEX_PROD_B},   // S -> A_i b_i
+    {1, 3, -1, 2, LAGraph_EWCNF_INDEX_NONTERM | LAGraph_EWCNF_INDEX_PROD_A},   // A_i -> a_i
 };
 
 const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_indexed_ewcnf = {
@@ -1666,7 +1666,7 @@ const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_indexed_ewcnf = {
 
 
 static const LAGraph_rule_EWCNF LG_CFL_data_grammar_reach_adv_indexed_ewcnf_rules[] = {
-    {3, 0, 1, 2, LAGraph_EWNCF_INDEX_NONTERM | LAGraph_EWNCF_INDEX_PROD_B},   // S_i -> a b_i
+    {3, 0, 1, 2, LAGraph_EWCNF_INDEX_NONTERM | LAGraph_EWCNF_INDEX_PROD_B},   // S_i -> a b_i
 };
 
 const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_reach_adv_indexed_ewcnf = {
@@ -1678,7 +1678,7 @@ const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_reach_adv_indexed_ewcnf = {
 
 
 static const LAGraph_rule_EWCNF LG_CFL_data_grammar_reach_adv_indexed2_ewcnf_rules[] = {
-    {4, 0, 2, 2, LAGraph_EWNCF_INDEX_NONTERM | LAGraph_EWNCF_INDEX_PROD_A | LAGraph_EWNCF_INDEX_PROD_B},   // S_i -> a_i b_i
+    {4, 0, 2, 2, LAGraph_EWCNF_INDEX_NONTERM | LAGraph_EWCNF_INDEX_PROD_A | LAGraph_EWCNF_INDEX_PROD_B},   // S_i -> a_i b_i
 };
 
 const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_reach_adv_indexed2_ewcnf = {
@@ -1690,7 +1690,7 @@ const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_reach_adv_indexed2_ewcnf = {
 
 
 static const LAGraph_rule_EWCNF LG_CFL_data_grammar_reach_adv_indexed_simple_ewcnf_rules[] = {
-    {2, 0, -1, 2, LAGraph_EWNCF_INDEX_NONTERM | LAGraph_EWNCF_INDEX_PROD_A},   // S_i -> a_i
+    {2, 0, -1, 2, LAGraph_EWCNF_INDEX_NONTERM | LAGraph_EWCNF_INDEX_PROD_A},   // S_i -> a_i
 };
 
 const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_reach_adv_indexed_simple_ewcnf = {
@@ -1715,8 +1715,8 @@ const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_reach_adv_indexed_exploded_ewcnf 
 
 
 static const LAGraph_rule_EWCNF LG_CFL_data_grammar_reach_adv_nonterm_only_ewcnf_rules[] = {
-    {0, 2, 3, 2, LAGraph_EWNCF_INDEX_NONTERM},   // S_0 -> a b
-    {0, 3, 2, 2, LAGraph_EWNCF_INDEX_NONTERM},   // S_0 -> b a
+    {0, 2, 3, 2, LAGraph_EWCNF_INDEX_NONTERM},   // S_0 -> a b
+    {0, 3, 2, 2, LAGraph_EWCNF_INDEX_NONTERM},   // S_0 -> b a
 };
 
 const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_reach_adv_nonterm_only_ewcnf = {
@@ -1743,7 +1743,7 @@ const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_reach_adv_unused_ewcnf = {
 
 
 static const LAGraph_rule_EWCNF LG_CFL_data_grammar_reach_adv_unused_indexed_ewcnf_rules[] = {
-    {3, 0, 1, 2, LAGraph_EWNCF_INDEX_NONTERM | LAGraph_EWNCF_INDEX_PROD_B},   // S_i -> a b_i
+    {3, 0, 1, 2, LAGraph_EWCNF_INDEX_NONTERM | LAGraph_EWCNF_INDEX_PROD_B},   // S_i -> a b_i
 };
 
 const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_reach_adv_unused_indexed_ewcnf = {
@@ -1755,9 +1755,9 @@ const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_reach_adv_unused_indexed_ewcnf = 
 
 
 static const LAGraph_rule_EWCNF LG_CFL_data_grammar_reach_adv_mixed_indexed_ewcnf_rules[] = {
-    {0, 1, 3, 2, LAGraph_EWNCF_INDEX_PROD_A | LAGraph_EWNCF_INDEX_PROD_B},   // S -> C_i D_i
-    {1, 6, -1, 2, LAGraph_EWNCF_INDEX_NONTERM | LAGraph_EWNCF_INDEX_PROD_A},   // C_i -> [_i
-    {3, 8, -1, 2, LAGraph_EWNCF_INDEX_NONTERM | LAGraph_EWNCF_INDEX_PROD_A},   // D_i -> ]_i
+    {0, 1, 3, 2, LAGraph_EWCNF_INDEX_PROD_A | LAGraph_EWCNF_INDEX_PROD_B},   // S -> C_i D_i
+    {1, 6, -1, 2, LAGraph_EWCNF_INDEX_NONTERM | LAGraph_EWCNF_INDEX_PROD_A},   // C_i -> [_i
+    {3, 8, -1, 2, LAGraph_EWCNF_INDEX_NONTERM | LAGraph_EWCNF_INDEX_PROD_A},   // D_i -> ]_i
     {5, 6, -1, 0, 0},   // X -> [_0 (LAST: omitted when rules_count = 3)
 };
 
