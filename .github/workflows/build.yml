@@ -19,7 +19,7 @@ jobs:
         # if there are multiple items in this list, only use should
         # deployit=true for just one of them.
         #- {grb_version: 9.0.0, deployit: false}
-         - {grb_version: 10.3.0, deployit: true}
+         - {grb_version: 10.5.3, deployit: true}
 
     steps:
 
@@ -63,13 +63,13 @@ jobs:
 
   macos:
 
-    runs-on: macos-14
+    runs-on: macos-latest
 
     strategy:
       matrix:
         config:
          # - {grb_version: 9.0.0}
-         - {grb_version: 10.3.0}
+         - {grb_version: 10.5.3}
 
     steps:
 
@@ -96,7 +96,8 @@ jobs:
     - name: Build project
       run: |
         # adding an extra line to the CMakeLists.txt file to locate the libomp instance installed by brew
-        echo 'include_directories("/usr/local/opt/libomp/include")' | cat - CMakeLists.txt
+        # ($(brew --prefix) is /usr/local on Intel and /opt/homebrew on Apple Silicon)
+        echo "include_directories(\"$(brew --prefix)/opt/libomp/include\")" | cat - CMakeLists.txt
         cd build
         cmake ..
         JOBS=2 make
