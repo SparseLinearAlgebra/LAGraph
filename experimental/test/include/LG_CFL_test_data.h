@@ -315,6 +315,11 @@ extern const LG_CFL_grammar_wcnf LG_CFL_data_grammar_abcd;
 extern const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_abcd_ewcnf;
 // Two disjoint "a then b" lines for the indexed grammar (see the .c file).
 extern const LG_CFL_graph LG_CFL_data_graph_indexed;
+// A -> A a_i, B -> b_i A (indexed), A -> c: A=0, B=1, a_2=2, a_3=3, b_4=4,
+// b_5=5, c=6. Only index instance 0 has edges (see the .c file).
+extern const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_allpaths_adv_empty_indexed_ewcnf;
+// 3 vertices, 5 labels: a_2: 1->2; b_4: 2->0; c: 0->1; a_3, b_5 empty.
+extern const LG_CFL_graph LG_CFL_data_graph_allpaths_adv_empty_indexed;
 
 //------------------------------------------------------------------------------
 // Kron test fixtures (test_CFL_AllPaths_Kronecker.c)

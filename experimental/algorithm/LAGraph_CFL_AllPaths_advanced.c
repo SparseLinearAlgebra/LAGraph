@@ -190,11 +190,17 @@ GrB_Info LAGraph_CFL_AllPaths_advanced(
     if (!found_n) { n = 0; }
 
     for (GrB_Index i = 0; i < symbols_amount; i++) {
+        // The flag means "the reachability of symbol i is presumed empty".
+        // It starts true for every symbol -- terminals included, although
+        // they get no all-paths matrix -- because the bin-rule loop also
+        // uses it to skip multiplications with an empty operand (which
+        // contribute nothing). The nvals scan below clears the flag for
+        // every symbol whose reachability is non-empty.
+        t_empty_flags[i] = true;
         if (!nonterm_symbols[i]) {
             continue;
         }
         GRB_TRY (GrB_Matrix_new (&all_paths_matrices[i], AllPaths_type, n, n));
-        t_empty_flags[i] = true;
     }
 
     LG_TRY (LAGraph_CFL_alloc_rule_arrays (&eps_rules, &term_rules, &bin_rules, new_rules_count, msg));

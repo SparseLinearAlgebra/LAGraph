@@ -2362,6 +2362,41 @@ const LG_CFL_graph LG_CFL_data_graph_indexed = {
     .n_edges = sizeof(LG_CFL_data_graph_indexed_edges) / sizeof(LG_CFL_data_graph_indexed_edges[0]),
 };
 
+// Regression fixture for the bin-rule empty-operand skip (see
+// test_CFL_AllPaths_advanced_empty_indexed_terminal). Mirrors the shape of
+// CFG_bench's aa grammar: indexed binary rules with a terminal operand
+// (A -> A a_i, B -> b_i A) plus a base terminal rule (A -> c). Only index
+// instance 0 has edges; instance 1 (a_3, b_5) is empty, so the exploded
+// rules A -> A a_3 and B -> b_5 A must be skipped by the empty-operand
+// optimization. Symbols: A=0, B=1, a_2=2, a_3=3, b_4=4, b_5=5, c=6.
+static const LAGraph_rule_EWCNF LG_CFL_data_grammar_allpaths_adv_empty_indexed_ewcnf_rules[] = {
+    {0, 0, 2, 2, LAGraph_EWCNF_INDEX_PROD_B},   // A -> A a_i
+    {1, 4, 0, 2, LAGraph_EWCNF_INDEX_PROD_A},   // B -> b_i A
+    {0, 6, -1, 0, 0},                            // A -> c
+};
+const LG_CFL_grammar_ewcnf LG_CFL_data_grammar_allpaths_adv_empty_indexed_ewcnf = {
+    .symbols_amount = 7,
+    .nonterms_count = 2,
+    .rules = LG_CFL_data_grammar_allpaths_adv_empty_indexed_ewcnf_rules,
+    .rules_count = sizeof(LG_CFL_data_grammar_allpaths_adv_empty_indexed_ewcnf_rules) / sizeof(LAGraph_rule_EWCNF),
+};
+
+// 3 vertices, 5 labels: a_2=0: 1->2; b_4=2: 2->0; c=4: 0->1; a_3=1 and
+// b_5=3 are empty. Joint layout (term_offset = 2): adj[2]=a_2, adj[3]=a_3,
+// adj[4]=b_4, adj[5]=b_5, adj[6]=c. Expected: A = {(0,1):[INDEX_MAX],
+// (0,2):[1]}, B = {(2,1):[0], (2,2):[0]}.
+static const LG_CFL_edge LG_CFL_data_graph_allpaths_adv_empty_indexed_edges[] = {
+    {1, 2, 0},   // a_2: 1 -> 2
+    {2, 0, 2},   // b_4: 2 -> 0
+    {0, 1, 4},   // c: 0 -> 1
+};
+const LG_CFL_graph LG_CFL_data_graph_allpaths_adv_empty_indexed = {
+    .n = 3,
+    .n_labels = 5,
+    .edges = LG_CFL_data_graph_allpaths_adv_empty_indexed_edges,
+    .n_edges = sizeof(LG_CFL_data_graph_allpaths_adv_empty_indexed_edges) / sizeof(LG_CFL_data_graph_allpaths_adv_empty_indexed_edges[0]),
+};
+
 //------------------------------------------------------------------------------
 // Kron test fixtures (test_CFL_AllPaths_Kronecker.c)
 //------------------------------------------------------------------------------

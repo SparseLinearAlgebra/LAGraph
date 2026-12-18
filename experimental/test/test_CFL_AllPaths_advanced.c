@@ -692,6 +692,71 @@ void test_CFL_AllPaths_advanced_two_terminal_rules(void)
 }
 
 //------------------------------------------------------------------------------
+// Regression: indexed binary rules whose terminal operand has no edges.
+//
+// Grammar (EWCNF, jointly numbered): A -> A a_i, B -> b_i A (i = 0, 1),
+// A -> c. Symbols: A=0, B=1, a_2=2, a_3=3, b_4=4, b_5=5, c=6. The graph has
+// edges only for index instance 0 (a_2: 1->2, b_4: 2->0, c: 0->1); instance
+// 1 (a_3, b_5) is empty.
+//
+// The bin-rule loop skips a multiplication when either operand's
+// reachability is empty (t_empty_flags). That flag must start true for
+// terminals as well as nonterminals: before the fix, terminals kept the
+// calloc'd false value, so the empty-instance rules (A -> A a_3, B -> b_5 A)
+// were multiplied out with an empty operand -- a no-op for the result but a
+// 2-3x slowdown on CFG_bench's aa-grammar graphs, where hundreds of indexed
+// terminal instances are empty. This test pins the skip and the result.
+//
+// Expected: A = {(0,1):[INDEX_MAX], (0,2):[1]}, B = {(2,1):[0], (2,2):[0]},
+// terminal slots NULL.
+//------------------------------------------------------------------------------
+void test_CFL_AllPaths_advanced_empty_indexed_terminal(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+    const LG_CFL_grammar_ewcnf *grammar =
+        &LG_CFL_data_grammar_allpaths_adv_empty_indexed_ewcnf;
+    const GrB_Index symbols_amount = grammar->symbols_amount;
+
+    // Joint layout: nonterminals A=0, B=1 first, then the terminal slots
+    // a_2=2, a_3=3, b_4=4, b_5=5, c=6 (graph labels 0..4).
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices_joint (&LG_CFL_data_graph_allpaths_adv_empty_indexed,
+                                       grammar->nonterms_count,
+                                       (int32_t)symbols_amount, &adj_matrices, msg));
+
+    GrB_Type all_paths_t = NULL;
+    GrB_Matrix *outputs = NULL;
+    GrB_Info info = run_allpaths_adv (grammar, adj_matrices, 0, &outputs,
+                                      &all_paths_t);
+    TEST_CHECK (info == GrB_SUCCESS);
+    TEST_MSG ("empty_indexed_terminal: AllPaths_adv failed: %s", msg);
+    if (info == GrB_SUCCESS)
+    {
+        TEST_CHECK (LG_CFL_check_allpaths_expected (outputs[0],
+            "(0, 1):[INDEX_MAX] (0, 2):[1]", msg));
+        TEST_MSG ("empty_indexed_terminal: A: %s", msg);
+        TEST_CHECK (LG_CFL_check_allpaths_expected (outputs[1],
+            "(2, 1):[0] (2, 2):[0]", msg));
+        TEST_MSG ("empty_indexed_terminal: B: %s", msg);
+        for (GrB_Index s = 2; s < symbols_amount; s++)
+        {
+            TEST_CHECK (outputs[s] == NULL);
+            TEST_MSG ("empty_indexed_terminal: terminal slot %" PRIu64
+                      " should be NULL", (uint64_t)s);
+        }
+    }
+
+    OK (LAGraph_CFL_AllPaths_advanced_free_outputs (outputs, symbols_amount,
+                                                    &all_paths_t));
+    outputs = NULL;
+    all_paths_t = NULL;
+    LG_CFL_free_adj_matrices (adj_matrices, (int32_t)symbols_amount);
+    teardown();
+#endif
+}
+
+//------------------------------------------------------------------------------
 // Invalid inputs: an out-of-range rule symbol, a zero symbol count, and a
 // NULL outputs array are all rejected. On every error return the UDT type
 // handle is NULL: the function frees the type it created (and nulls the
@@ -795,6 +860,8 @@ TEST_LIST = {
     {"CFL_AllPaths_advanced_indexed", test_CFL_AllPaths_advanced_indexed},
     {"CFL_AllPaths_advanced_two_terminal_rules",
      test_CFL_AllPaths_advanced_two_terminal_rules},
+    {"CFL_AllPaths_advanced_empty_indexed_terminal",
+     test_CFL_AllPaths_advanced_empty_indexed_terminal},
     {"CFL_AllPaths_advanced_invalid_inputs",
      test_CFL_AllPaths_advanced_invalid_inputs},
     {"CFL_AllPaths_advanced_free_null_slot", test_CFL_AllPaths_advanced_free_null_slot},
