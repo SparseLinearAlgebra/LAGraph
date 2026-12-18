@@ -363,7 +363,6 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const GrB_M
     GRB_TRY (GrB_Matrix_new (&inject, GrB_BOOL, QV, V));
     GRB_TRY (GrB_Matrix_new (&caller_OR, GrB_BOOL, V, V));
     GRB_TRY (GrB_Vector_new (&call_mask, GrB_BOOL, V));
-    GRB_TRY (GrB_Vector_new (reachable, GrB_BOOL, V));
 
     // G_nt[i] = summary matrix for nonterminal i, initially empty
     LG_TRY (LAGraph_Calloc ((void **)&G_nt, num_nonterm, sizeof (GrB_Matrix), msg));
@@ -610,10 +609,11 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const GrB_M
     }
 
     //--------------------------------------------------------------------------
-    // extract the result: union of the source rows of G_nt[start_nonterm]
+    // finalize the result: allocate it and fill it with the union of the
+    // source rows of G_nt[start_nonterm]
     //--------------------------------------------------------------------------
 
-    LG_TRY (cfl_rsm_extract_reachable(reachable, G_nt[start_nonterm], sources, num_sources, msg));
+    LG_TRY (cfl_rsm_finalize_result(reachable, G_nt[start_nonterm], sources, num_sources, msg));
 
     LG_FREE_WORK;
     return GrB_SUCCESS;

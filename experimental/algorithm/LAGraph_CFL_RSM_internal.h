@@ -32,6 +32,15 @@ GrB_Info cfl_rsm_extract_reachable(GrB_Vector *reachable, GrB_Matrix summary,
                                    const GrB_Index *sources, GrB_Index num_sources,
                                    char *msg);
 
+// cfl_rsm_finalize_result: the shared result finalization of the RSM
+// reachability family: allocate *reachable (size V, where V is the row count
+// of start_summary) and fill it via cfl_rsm_extract_reachable. *reachable is
+// owned by the caller's error sweep: on failure it is left allocated (or NULL
+// if the allocation itself failed) for the caller to free.
+GrB_Info cfl_rsm_finalize_result(GrB_Vector *reachable, GrB_Matrix start_summary,
+                                 const GrB_Index *sources, GrB_Index num_sources,
+                                 char *msg);
+
 // cfl_rsm_check_inputs: the shared input validation of the source-based RSM
 // reachability family, composed from the public validators in
 // LAGraph_CFL_check_base_inputs.c:

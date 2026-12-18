@@ -1109,8 +1109,7 @@ static GrB_Info run_query(Query *q, GrB_Vector *reachable, char *msg)
     }
 
     Box *start = &q->boxes[q->rsm->start_nonterminal];
-    TRY_INNER (GrB_Vector_new (reachable, GrB_BOOL, q->V));
-    TRY_INNER (cfl_rsm_extract_reachable(reachable, start->summary, q->sources, q->num_sources, msg));
+    TRY_INNER (cfl_rsm_finalize_result(reachable, start->summary, q->sources, q->num_sources, msg));
     return GrB_SUCCESS;
 }
 #endif

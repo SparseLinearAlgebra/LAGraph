@@ -46,6 +46,22 @@ GrB_Info cfl_rsm_extract_reachable(GrB_Vector *reachable, GrB_Matrix summary,
 }
 
 // See the documentation in LAGraph_CFL_RSM_internal.h for details.
+GrB_Info cfl_rsm_finalize_result(GrB_Vector *reachable, GrB_Matrix start_summary,
+                                 const GrB_Index *sources, GrB_Index num_sources, char *msg)
+{
+    GrB_Index V;
+    // *reachable is owned by the caller's error sweep (freed on failure), so
+    // this helper frees nothing of its own; the no-op FREE_INNER also detaches
+    // the binding left by the preceding helper.
+    #undef FREE_INNER
+    #define FREE_INNER()
+    TRY_INNER (GrB_Matrix_nrows (&V, start_summary));
+    TRY_INNER (GrB_Vector_new (reachable, GrB_BOOL, V));
+    TRY_INNER (cfl_rsm_extract_reachable(reachable, start_summary, sources, num_sources, msg));
+    return GrB_SUCCESS;
+}
+
+// See the documentation in LAGraph_CFL_RSM_internal.h for details.
 GrB_Info cfl_rsm_check_inputs(const RSM *rsm, const GrB_Matrix *adj_matrices,
                               const GrB_Index *sources, GrB_Index num_sources,
                               GrB_Index *V, char *msg)
