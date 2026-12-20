@@ -461,6 +461,43 @@ void test_RPQMatrix_Null_root(void)
 }
 
 
+// B (A* | B)+ must retain B through the implicit I on the right.
+void test_RPQMatrix_deferred_identity(void)
+{
+    OK(LAGraph_Init(msg)) ;
+    GrB_Matrix A, B ;
+    OK(GrB_Matrix_new(&A, GrB_BOOL, 4, 4)) ;
+    OK(GrB_Matrix_new(&B, GrB_BOOL, 4, 4)) ;
+    OK(GrB_Matrix_setElement_BOOL(A, true, 0, 1)) ;
+    OK(GrB_Matrix_setElement_BOOL(B, true, 1, 2)) ;
+    RPQMatrixPlan a = {.op = RPQ_MATRIX_OP_LABEL, .mat = A} ;
+    RPQMatrixPlan b = {.op = RPQ_MATRIX_OP_LABEL, .mat = B} ;
+    RPQMatrixPlan star = {.op = RPQ_MATRIX_OP_KLEENE, .rhs = &a} ;
+    RPQMatrixPlan alt = {.op = RPQ_MATRIX_OP_LOR, .lhs = &star, .rhs = &b} ;
+    RPQMatrixPlan plus = {.op = RPQ_MATRIX_OP_KLEENE_PLUS, .rhs = &alt} ;
+    RPQMatrixPlan seq = {.op = RPQ_MATRIX_OP_CONCAT, .lhs = &b, .rhs = &plus} ;
+
+    GrB_Index nnz ;
+    OK(LAGraph_RPQMatrix(&nnz, &seq, msg)) ;
+    TEST_CHECK(nnz == 1) ;
+    check_result_matrix(seq.res_mat, "(2, 3)") ;
+    TEST_CHECK(star.nullable && alt.nullable && plus.nullable && !seq.nullable) ;
+    OK(GrB_Matrix_nvals(&nnz, plus.res_mat)) ;
+    TEST_CHECK(nnz == 3) ; // A, B and AB, without the four empty paths.
+
+    // Reuse the cached subtree as a root, materializing its diagonal just once.
+    OK(LAGraph_RPQMatrix(&nnz, &plus, msg)) ;
+    TEST_CHECK(nnz == 7 && !plus.nullable) ;
+    GrB_Matrix full = plus.res_mat ;
+    OK(LAGraph_RPQMatrix(&nnz, &plus, msg)) ;
+    TEST_CHECK(nnz == 7 && plus.res_mat == full) ;
+
+    OK(LAGraph_DestroyRpqMatrixPlan(&seq)) ;
+    OK(GrB_Matrix_free(&A)) ;
+    OK(GrB_Matrix_free(&B)) ;
+    OK(LAGraph_Finalize(msg)) ;
+}
+
 // Exhaustive non-reflexive/reflexive reachability, including empty relations,
 // self-loops, cycles, isolated vertices, both storage orientations and reuse.
 void test_RPQMatrix_CLOSURES_exhaustive(void)
@@ -593,6 +630,7 @@ void test_RPQMatrix_invalid_selector(void)
 TEST_LIST = {
     {"RPQMatrix_invalid_selector", test_RPQMatrix_invalid_selector},
     {"RPQMatrix_long_chain", test_RPQMatrix_long_chain},
+    {"RPQMatrix_deferred_identity", test_RPQMatrix_deferred_identity},
     {"RPQMatrix_CLOSURES_exhaustive", test_RPQMatrix_CLOSURES_exhaustive},
     {"RPQMatrix_CONCAT", test_RPQMatrix_CONCAT},
     {"RPQMatrix_LOR", test_RPQMatrix_LOR},
