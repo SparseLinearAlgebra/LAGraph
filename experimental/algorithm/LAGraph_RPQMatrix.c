@@ -220,8 +220,9 @@ GrB_Info LAGraph_RPQMatrix_DupWithStorageOrientation( GrB_Matrix *dst, GrB_Matri
 GrB_Info LAGraph_RPQMatrix_label(GrB_Matrix *mat, GrB_Index x, GrB_Index i, GrB_Index j)
 {
     OK(GrB_Matrix_new(mat, GrB_BOOL, i, j)) ;
-    OK(GrB_Matrix_setElement(*mat, true, x, x)) ;
-    return (GrB_SUCCESS) ;
+    GrB_Info status = GrB_Matrix_setElement(*mat, true, x, x) ;
+    if (status != GrB_SUCCESS) GrB_Matrix_free(mat) ;
+    return status ;
 }
 GrB_Info LAGraph_DestroyRpqMatrixPlan(RPQMatrixPlan *plan)
 {
@@ -246,34 +247,18 @@ GrB_Info LAGraph_RPQMatrix_solver(RPQMatrixPlan *plan, char *msg) ;
 
 GrB_Info LAGraph_RPQMatrix_reduce(GrB_Index *res, GrB_Matrix mat, uint8_t reduce_type)
 {
-    GrB_Index nvals ;
+    if (res == NULL) return GrB_NULL_POINTER ;
+    if (reduce_type > 1) return GrB_INVALID_VALUE ;
+
     GrB_Vector reduce = GrB_NULL ;
-
-    GrB_Index nrows, ncols ;
-    OK(GrB_Matrix_nrows(&nrows, mat)) ;
-    OK(GrB_Matrix_ncols(&ncols, mat)) ;
-
-    if (reduce_type == 0)
-    {
-        OK(GrB_Vector_new(&reduce, GrB_BOOL, nrows)) ;
-        OK(GrB_reduce(reduce, GrB_NULL, GrB_NULL, GxB_ANY_BOOL_MONOID, mat, GrB_NULL)) ;
-    }
-    else if (reduce_type == 1)
-    {
-        OK(GrB_Vector_new(&reduce, GrB_BOOL, ncols)) ;
-        OK(GrB_reduce(reduce, GrB_NULL, GrB_NULL, GxB_ANY_BOOL_MONOID, mat, GrB_DESC_T0)) ;
-    }
-    else
-    {
-        OK(GrB_Vector_free(&reduce)) ;
-        return GrB_INVALID_VALUE ;
-    }
-
-    OK(GrB_Vector_nvals(&nvals, reduce)) ;
-    *res = nvals ;
-
-    OK(GrB_Vector_free(&reduce)) ;
-    return (GrB_SUCCESS) ;
+    GrB_Index size ;
+    OK(reduce_type == 0 ? GrB_Matrix_nrows(&size, mat) : GrB_Matrix_ncols(&size, mat)) ;
+    OK(GrB_Vector_new(&reduce, GrB_BOOL, size)) ;
+    GrB_Info status = GrB_reduce(reduce, GrB_NULL, GrB_NULL, GxB_ANY_BOOL_MONOID,
+                                mat, reduce_type == 0 ? GrB_NULL : GrB_DESC_T0) ;
+    if (status == GrB_SUCCESS) status = GrB_Vector_nvals(res, reduce) ;
+    GrB_Info cleanup = GrB_Vector_free(&reduce) ;
+    return status == GrB_SUCCESS ? cleanup : status ;
 }
 
 static GrB_Info LAGraph_RPQMatrixLor(RPQMatrixPlan *plan, char *msg)
@@ -298,12 +283,10 @@ static GrB_Info LAGraph_RPQMatrixLor(RPQMatrixPlan *plan, char *msg)
     GrB_Matrix rhs_mat = rhs->res_mat ;
 
     GrB_Index dimension ;
-    GrB_Matrix_ncols(&dimension, lhs_mat) ;
-    GrB_Matrix res ;
-    GrB_Matrix_new(&res, GrB_BOOL, dimension, dimension) ;
-    GRB_TRY(GrB_eWiseAdd(res, GrB_NULL, GrB_NULL,
+    GRB_TRY(GrB_Matrix_ncols(&dimension, lhs_mat)) ;
+    GRB_TRY(GrB_Matrix_new(&plan->res_mat, GrB_BOOL, dimension, dimension)) ;
+    GRB_TRY(GrB_eWiseAdd(plan->res_mat, GrB_NULL, GrB_NULL,
                          GxB_ANY_BOOL, lhs_mat, rhs_mat, GrB_DESC_R)) ;
-    plan->res_mat = res ;
 
     return (GrB_SUCCESS) ;
 }
@@ -327,7 +310,7 @@ static GrB_Info LAGraph_RPQMatrixConcat(RPQMatrixPlan *plan, char *msg)
     GrB_Matrix rhs_mat = rhs->res_mat ;
 
     GrB_Index dimension ;
-    GrB_Matrix_ncols(&dimension, lhs_mat) ;
+    GRB_TRY(GrB_Matrix_ncols(&dimension, lhs_mat)) ;
     GrB_Matrix *res = &plan->res_mat ;
     GRB_TRY(GrB_Matrix_new(res, GrB_BOOL, dimension, dimension)) ;
     GRB_TRY(GrB_mxm(*res, NULL, NULL, sr, lhs_mat, rhs_mat, NULL)) ;
@@ -630,7 +613,7 @@ GrB_Info LAGraph_RPQMatrix(
     LG_ASSERT(plan != NULL, GrB_NULL_POINTER) ;
     GrB_Index dimension = -1 ;
     GrB_Info info = LAGraph_RPQMatrix_check(plan, &dimension, msg) ;
-    LG_ASSERT_MSG(info == GrB_SUCCESS, info, msg) ;
+    if (info != GrB_SUCCESS) return info ;
 
     //--------------------------------------------------------------------------
     // initialize
@@ -643,7 +626,7 @@ GrB_Info LAGraph_RPQMatrix(
     //--------------------------------------------------------------------------
 
     info = LAGraph_RPQMatrix_solver(plan, msg) ;
-    LG_ASSERT_MSG(info == GrB_SUCCESS, info, msg) ;
-    GrB_Matrix_nvals(nnz, plan->res_mat) ;
+    if (info != GrB_SUCCESS) return info ;
+    GRB_TRY(GrB_Matrix_nvals(nnz, plan->res_mat)) ;
     return GrB_SUCCESS ;
 }

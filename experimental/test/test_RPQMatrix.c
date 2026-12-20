@@ -581,7 +581,17 @@ void test_RPQMatrix_long_chain(void)
     OK(LAGraph_Finalize(msg)) ;
 }
 
+void test_RPQMatrix_invalid_selector(void)
+{
+    OK(LAGraph_Init(msg)) ;
+    GrB_Matrix selector = NULL ;
+    TEST_CHECK(LAGraph_RPQMatrix_label(&selector, 2, 2, 2) != GrB_SUCCESS) ;
+    TEST_CHECK(selector == NULL) ;
+    OK(LAGraph_Finalize(msg)) ;
+}
+
 TEST_LIST = {
+    {"RPQMatrix_invalid_selector", test_RPQMatrix_invalid_selector},
     {"RPQMatrix_long_chain", test_RPQMatrix_long_chain},
     {"RPQMatrix_CLOSURES_exhaustive", test_RPQMatrix_CLOSURES_exhaustive},
     {"RPQMatrix_CONCAT", test_RPQMatrix_CONCAT},
