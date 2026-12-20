@@ -545,7 +545,44 @@ void test_RPQMatrix_CLOSURES_exhaustive(void)
     OK(LAGraph_Finalize(msg)) ;
 }
 
+// Crossing the 2, 4 and 8 edge bounds must retain shorter paths too.
+void test_RPQMatrix_long_chain(void)
+{
+    OK(LAGraph_Init(msg)) ;
+    const GrB_Index n = 10 ;
+    GrB_Matrix A = NULL ;
+    OK(GrB_Matrix_new(&A, GrB_BOOL, n, n)) ;
+    for (GrB_Index i = 1 ; i < n ; i++)
+    {
+        OK(GrB_Matrix_setElement_BOOL(A, true, i - 1, i)) ;
+    }
+    RPQMatrixPlan leaf = {.op = RPQ_MATRIX_OP_LABEL, .mat = A} ;
+    for (int star = 0 ; star < 2 ; star++)
+    {
+        RPQMatrixPlan root = {
+            .op = star ? RPQ_MATRIX_OP_KLEENE : RPQ_MATRIX_OP_KLEENE_PLUS,
+            .rhs = &leaf
+        } ;
+        GrB_Index nnz ;
+        OK(LAGraph_RPQMatrix(&nnz, &root, msg)) ;
+        TEST_CHECK(nnz == n * (n - 1) / 2 + star * n) ;
+        for (GrB_Index i = 0 ; i < n ; i++)
+        {
+            for (GrB_Index j = i + (star ? 0 : 1) ; j < n ; j++)
+            {
+                bool reachable = false ;
+                OK(GrB_Matrix_extractElement_BOOL(&reachable, root.res_mat, i, j)) ;
+                TEST_CHECK(reachable) ;
+            }
+        }
+        OK(LAGraph_DestroyRpqMatrixPlan(&root)) ;
+    }
+    OK(GrB_Matrix_free(&A)) ;
+    OK(LAGraph_Finalize(msg)) ;
+}
+
 TEST_LIST = {
+    {"RPQMatrix_long_chain", test_RPQMatrix_long_chain},
     {"RPQMatrix_CLOSURES_exhaustive", test_RPQMatrix_CLOSURES_exhaustive},
     {"RPQMatrix_CONCAT", test_RPQMatrix_CONCAT},
     {"RPQMatrix_LOR", test_RPQMatrix_LOR},

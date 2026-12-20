@@ -377,8 +377,9 @@ static GrB_Info LAGraph_RPQMatrixKleene(RPQMatrixPlan *plan, bool reflexive, cha
     GRB_TRY(GrB_Matrix_nvals(&previous, S)) ;
     while (true)
     {
-        // S <- S union (S x B), only computing entries absent from S.
-        GRB_TRY(GrB_mxm(S, S, GrB_NULL, sr, S, B, GrB_DESC_SC)) ;
+        // S stores paths of lengths 1..k. Squaring extends the bound to 2k.
+        // The complemented structural mask keeps all pairs already in S.
+        GRB_TRY(GrB_mxm(S, S, GrB_NULL, sr, S, S, GrB_DESC_SC)) ;
         GrB_Index current ;
         GRB_TRY(GrB_Matrix_nvals(&current, S)) ;
         if (current == previous)
