@@ -112,7 +112,6 @@
 #include "LG_internal.h"
 #include "LAGraphX.h"
 #include <time.h>
-#include <assert.h>
 
 #define OK(s)                                           \
 {                                                       \
@@ -221,7 +220,10 @@ GrB_Info LAGraph_RPQMatrix_label(GrB_Matrix *mat, GrB_Index x, GrB_Index i, GrB_
 {
     OK(GrB_Matrix_new(mat, GrB_BOOL, i, j)) ;
     GrB_Info status = GrB_Matrix_setElement(*mat, true, x, x) ;
-    if (status != GrB_SUCCESS) GrB_Matrix_free(mat) ;
+    if (status != GrB_SUCCESS)
+    {
+        GrB_Matrix_free(mat) ;
+    }
     return status ;
 }
 GrB_Info LAGraph_DestroyRpqMatrixPlan(RPQMatrixPlan *plan)
@@ -247,16 +249,30 @@ GrB_Info LAGraph_RPQMatrix_solver(RPQMatrixPlan *plan, char *msg) ;
 
 GrB_Info LAGraph_RPQMatrix_reduce(GrB_Index *res, GrB_Matrix mat, uint8_t reduce_type)
 {
-    if (res == NULL) return GrB_NULL_POINTER ;
-    if (reduce_type > 1) return GrB_INVALID_VALUE ;
+    if (res == NULL)
+    {
+        return GrB_NULL_POINTER ;
+    }
+    if (reduce_type > 1)
+    {
+        return GrB_INVALID_VALUE ;
+    }
 
     GrB_Vector reduce = GrB_NULL ;
     GrB_Index size ;
-    OK(reduce_type == 0 ? GrB_Matrix_nrows(&size, mat) : GrB_Matrix_ncols(&size, mat)) ;
+    if (reduce_type == 0)
+    {
+        OK(GrB_Matrix_nrows(&size, mat)) ;
+    } else {
+        OK(GrB_Matrix_ncols(&size, mat)) ;
+    }
+
     OK(GrB_Vector_new(&reduce, GrB_BOOL, size)) ;
-    GrB_Info status = GrB_reduce(reduce, GrB_NULL, GrB_NULL, GxB_ANY_BOOL_MONOID,
-                                mat, reduce_type == 0 ? GrB_NULL : GrB_DESC_T0) ;
-    if (status == GrB_SUCCESS) status = GrB_Vector_nvals(res, reduce) ;
+    GrB_Info status = GrB_reduce(reduce, GrB_NULL, GrB_NULL, GxB_ANY_BOOL_MONOID, mat, reduce_type == 0 ? GrB_NULL : GrB_DESC_T0) ;
+    if (status == GrB_SUCCESS)
+    {
+        status = GrB_Vector_nvals(res, reduce) ;
+    }
     GrB_Info cleanup = GrB_Vector_free(&reduce) ;
     return status == GrB_SUCCESS ? cleanup : status ;
 }
@@ -285,8 +301,7 @@ static GrB_Info LAGraph_RPQMatrixLor(RPQMatrixPlan *plan, char *msg)
     GrB_Index dimension ;
     GRB_TRY(GrB_Matrix_ncols(&dimension, lhs_mat)) ;
     GRB_TRY(GrB_Matrix_new(&plan->res_mat, GrB_BOOL, dimension, dimension)) ;
-    GRB_TRY(GrB_eWiseAdd(plan->res_mat, GrB_NULL, GrB_NULL,
-                         GxB_ANY_BOOL, lhs_mat, rhs_mat, GrB_DESC_R)) ;
+    GRB_TRY(GrB_eWiseAdd(plan->res_mat, GrB_NULL, GrB_NULL, GxB_ANY_BOOL, lhs_mat, rhs_mat, GrB_DESC_R)) ;
     plan->nullable = lhs->nullable || rhs->nullable ;
 
     return (GrB_SUCCESS) ;
@@ -363,8 +378,6 @@ static GrB_Info LAGraph_RPQMatrixKleene(RPQMatrixPlan *plan, char *msg)
     GRB_TRY(GrB_Matrix_nvals(&previous, S)) ;
     while (true)
     {
-        // S stores paths of lengths 1..k. Squaring extends the bound to 2k.
-        // The complemented structural mask keeps all pairs already in S.
         GRB_TRY(GrB_mxm(S, S, GrB_NULL, sr, S, S, GrB_DESC_SC)) ;
         GrB_Index current ;
         GRB_TRY(GrB_Matrix_nvals(&current, S)) ;
