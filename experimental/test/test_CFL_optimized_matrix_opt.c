@@ -1366,6 +1366,118 @@ static void test_CFL_lazy_dup_growth_failure(void) {
 #endif
 }
 
+// Allocation failures in the CFL_Matrix constructors must return
+// GrB_OUT_OF_MEMORY and leak nothing. The brutal allocator tracks both
+// LAGraph and GraphBLAS resources; the LAGraph_Calloc_function hook fails the
+// N-th Calloc to walk the error paths in order.
+static size_t calloc_count, calloc_fail_at;
+
+static void *fail_calloc(size_t n, size_t size)
+{
+    if (++calloc_count == calloc_fail_at)
+    {
+        return NULL;
+    }
+    return LG_brutal_calloc (n, size);
+}
+
+static void test_CFL_matrix_create_allocation_failure(void)
+{
+#if LAGRAPH_SUITESPARSE
+    OK(LG_brutal_setup (msg));
+
+    // Warm up GraphBLAS caches with a successful construction before taking
+    // allocation baselines.
+    {
+        GrB_Matrix base = NULL;
+        OK(GrB_Matrix_new (&base, GrB_BOOL, 4, 4));
+        Matrix *M = NULL;
+        OK(CFL_matrix_from_base_lazy (&M, base));
+        OK(CFL_matrix_free (&M));
+    }
+
+    // CFL_matrix_from_base_lazy: Calloc #1 = the first CFL_matrix_from_base
+    // wrapper, #2 = the second, #3 = the base_matrices array.
+    for (size_t fail_at = 1; fail_at <= 3; fail_at++)
+    {
+        // from_base_lazy takes ownership of base and frees it on failure, so
+        // the baseline is taken before base is created.
+        int64_t baseline = LG_nmalloc;
+        GrB_Matrix base = NULL;
+        OK(GrB_Matrix_new (&base, GrB_BOOL, 4, 4));
+        calloc_count = 0;
+        calloc_fail_at = fail_at;
+        LAGraph_Calloc_function = fail_calloc;
+        Matrix *M = NULL;
+        GrB_Info info = CFL_matrix_from_base_lazy (&M, base);
+        LAGraph_Calloc_function = LG_brutal_calloc;
+        TEST_CHECK(info == GrB_OUT_OF_MEMORY);
+        TEST_MSG("from_base_lazy fail_at %zu: %s", fail_at, msg);
+        TEST_CHECK(LG_nmalloc == baseline);
+        TEST_MSG("from_base_lazy fail_at %zu: LG_nmalloc %" PRId64
+                 " baseline %" PRId64, fail_at, LG_nmalloc, baseline);
+    }
+
+    // CFL_matrix_create: Calloc #1 = the CFL_matrix_from_base wrapper.
+    {
+        int64_t baseline = LG_nmalloc;
+        calloc_count = 0;
+        calloc_fail_at = 1;
+        LAGraph_Calloc_function = fail_calloc;
+        Matrix *M = NULL;
+        GrB_Info info = CFL_matrix_create (&M, 4, 4);
+        LAGraph_Calloc_function = LG_brutal_calloc;
+        TEST_CHECK(info == GrB_OUT_OF_MEMORY);
+        TEST_MSG("create fail_at 1: %s", msg);
+        TEST_CHECK(LG_nmalloc == baseline);
+        TEST_MSG("create fail_at 1: LG_nmalloc %" PRId64
+                 " baseline %" PRId64, LG_nmalloc, baseline);
+    }
+
+    OK(LG_brutal_teardown (msg));
+#endif
+}
+
+// Allocation failure in the lazy mxm accumulator setup must return
+// GrB_OUT_OF_MEMORY and leak nothing. With a one-component lazy first
+// operand, the LAGraph_Calloc sequence of CFL_mxm (LAZY, no BLOCK) is:
+// #1 the matrix_combine_lazy staging array, #2 the accs array,
+// #3 the acc_matrices array, #4 the first CFL_matrix_from_base wrapper.
+static void test_CFL_mxm_lazy_allocation_failure(void)
+{
+#if LAGRAPH_SUITESPARSE
+    OK(LG_brutal_setup (msg));
+
+    const GrB_Index counts[] = {100};
+    Matrix *A, *B, *C;
+    make_lazy_components(&A, counts, 1);
+    make_component(&B, 0, 10);
+    OK(CFL_matrix_create(&C, 64, 64));
+
+    // Warm up the exact code path with a successful product.
+    OK(CFL_mxm(C, A, B, false, false, LAGRAPH_CFL_OPT_LAZY));
+    OK(CFL_matrix_free(&C));
+    OK(CFL_matrix_create(&C, 64, 64));
+
+    int64_t baseline = LG_nmalloc;
+    calloc_count = 0;
+    calloc_fail_at = 4;
+    LAGraph_Calloc_function = fail_calloc;
+    GrB_Info info = CFL_mxm(C, A, B, false, false, LAGRAPH_CFL_OPT_LAZY);
+    LAGraph_Calloc_function = LG_brutal_calloc;
+    TEST_CHECK(info == GrB_OUT_OF_MEMORY);
+    TEST_MSG("mxm_lazy fail_at 4: %s", msg);
+    TEST_CHECK(LG_nmalloc == baseline);
+    TEST_MSG("mxm_lazy fail_at 4: LG_nmalloc %" PRId64
+             " baseline %" PRId64, LG_nmalloc, baseline);
+
+    OK(CFL_matrix_free(&C));
+    OK(CFL_matrix_free(&A));
+    OK(CFL_matrix_free(&B));
+    OK(LG_brutal_teardown (msg));
+#endif
+}
+
 static void test_CFL_lazy_rsub(void) {
 #if LAGRAPH_SUITESPARSE
     setup();
@@ -1876,6 +1988,10 @@ TEST_LIST = {
 #if !defined(GRAPHBLAS_HAS_CUDA)
     {"test_CFL_lazy_growth_failure", test_CFL_lazy_growth_failure},
     {"test_CFL_lazy_dup_growth_failure", test_CFL_lazy_dup_growth_failure},
+    {"test_CFL_matrix_create_allocation_failure",
+     test_CFL_matrix_create_allocation_failure},
+    {"test_CFL_mxm_lazy_allocation_failure",
+     test_CFL_mxm_lazy_allocation_failure},
 #endif
     {"test_CFL_lazy_rsub", test_CFL_lazy_rsub},
     {"test_CFL_block_mxm", test_CFL_block_mxm},
