@@ -916,6 +916,196 @@ void test_TC26_invalid_inputs(void)
     teardown();
 }
 
+//==============================================================================
+// Manual RSM builder: the shared LG_CFL_build_rsm caps state_count at 64
+// (final_masks is a uint64_t), but the dimension-guard test below needs
+// Q = 2^21. Entries are (label, row, col) triples; call entries live in
+// nonterminal_matrices[called_nonterminal].
+//==============================================================================
+
+typedef struct
+{
+    GrB_Index label; // terminal index (terminal entries) or called nonterminal (call entries)
+    GrB_Index row;
+    GrB_Index col;
+} RSM_Entry;
+
+static GrB_Info make_rsm(RSM **rsm_p, GrB_Index Q, GrB_Index term_count,
+                         GrB_Index nonterm_count, GrB_Index start_nonterm,
+                         const RSM_Entry *term_entries, GrB_Index n_term_entries,
+                         const RSM_Entry *call_entries, GrB_Index n_call_entries,
+                         const GrB_Index *start_states, const GrB_Index *final_states,
+                         char *msg)
+{
+    RSM *r = NULL;
+    LAGraph_Malloc ((void **)&r, 1, sizeof (RSM), msg);
+    if (r == NULL)
+        return GrB_OUT_OF_MEMORY;
+
+    r->state_count = Q;
+    r->terminal_count = term_count;
+    r->nonterminal_count = nonterm_count;
+    r->start_nonterminal = start_nonterm;
+
+    LAGraph_Calloc ((void **)&r->terminal_matrices, term_count, sizeof (GrB_Matrix), msg);
+    LAGraph_Calloc ((void **)&r->nonterminal_matrices, nonterm_count, sizeof (GrB_Matrix), msg);
+    LAGraph_Calloc ((void **)&r->start_states, nonterm_count, sizeof (GrB_Index), msg);
+    LAGraph_Calloc ((void **)&r->final_states, nonterm_count, sizeof (GrB_Vector), msg);
+    if (r->terminal_matrices == NULL || r->nonterminal_matrices == NULL ||
+        r->start_states == NULL || r->final_states == NULL)
+    {
+        LG_CFL_free_rsm (r);
+        *rsm_p = NULL;
+        return GrB_OUT_OF_MEMORY;
+    }
+
+    for (GrB_Index t = 0; t < term_count; ++t)
+        GRB_TRY (GrB_Matrix_new (&r->terminal_matrices[t], GrB_BOOL, Q, Q));
+    for (GrB_Index nt = 0; nt < nonterm_count; ++nt)
+    {
+        GRB_TRY (GrB_Matrix_new (&r->nonterminal_matrices[nt], GrB_BOOL, Q, Q));
+        GRB_TRY (GrB_Vector_new (&r->final_states[nt], GrB_BOOL, Q));
+    }
+    for (GrB_Index i = 0; i < n_term_entries; ++i)
+        GRB_TRY (GrB_Matrix_setElement_BOOL (r->terminal_matrices[term_entries[i].label],
+                                             true, term_entries[i].row, term_entries[i].col));
+    for (GrB_Index i = 0; i < n_call_entries; ++i)
+        GRB_TRY (GrB_Matrix_setElement_BOOL (r->nonterminal_matrices[call_entries[i].label],
+                                             true, call_entries[i].row, call_entries[i].col));
+    for (GrB_Index nt = 0; nt < nonterm_count; ++nt)
+    {
+        r->start_states[nt] = start_states[nt];
+        if (final_states[nt] != GrB_INDEX_MAX)
+            GRB_TRY (GrB_Vector_setElement_BOOL (r->final_states[nt], true, final_states[nt]));
+    }
+
+    *rsm_p = r;
+    return GrB_SUCCESS;
+}
+
+//==============================================================================
+// TC27: the product_fits guard in the family planner. With Q = 2^21 and
+// V = 2^20, a non-dual candidate (state 0, out-degree 2) has blocks = Q and
+// blocks*V*V = 2^61 > GxB_INDEX_MAX (2^60), so the family must be skipped.
+// The skip is observable indirectly: whenever the guard fires, the flattened
+// (Q, V*V) frontier matrix exceeds the indexable range, so the query cannot
+// succeed - it must be rejected by the downstream pipeline.
+//==============================================================================
+void test_TC27_product_fits_guard(void)
+{
+    setup();
+
+    const GrB_Index Q = 1ULL << 21;
+    const GrB_Index V = 1ULL << 20;
+
+    // One terminal, one nonterminal; state 0 has out-degree 2 (a non-dual
+    // candidate with blocks = Q).
+    const RSM_Entry term_entries[] = {
+        {0, 0, 1}, {0, 0, 2}
+    };
+    const GrB_Index start_states[] = {0};
+    const GrB_Index final_states[] = {2};
+
+    RSM *rsm = NULL;
+    OK(make_rsm (&rsm, Q, 1, 1, 0, term_entries, 2, NULL, 0, start_states, final_states, msg));
+
+    const LG_CFL_edge edges[] = {
+        {0, 1, 0}
+    };
+    const LG_CFL_graph graph = {V, 1, edges, 1};
+    GrB_Matrix *graph_term = NULL;
+    OK(LG_CFL_build_adj_matrices (&graph, &graph_term, msg));
+
+    GrB_Index sources[] = {0};
+    GrB_Vector result = GrB_NULL;
+    GrB_Info info = LAGraph_CFL_reachability_RSM (&result, graph_term, rsm, sources, 1,
+                                                  /*batch_terminal_transitions=*/true, msg);
+    // The guard skips the family; the oversized dimensions (Q*V*V >
+    // GxB_INDEX_MAX) are then rejected by the pipeline, so success is
+    // impossible. The exact error code is backend-dependent.
+    TEST_CHECK (info != GrB_SUCCESS);
+    TEST_MSG ("expected rejection of oversized dimensions, got %d (%s)", info, msg);
+
+    GrB_free (&result);
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, 1);
+    teardown();
+}
+
+//==============================================================================
+// TC28: the resume_callers early return. Nonterminal B has two final states
+// (5 and 6) that are reached in different sweeps with the same (entry,
+// current) pair (1, 2): the first return populates B's box summary, the
+// second finds its returns already covered by the summary and returns early.
+//
+//   A (start 0, final 4): 0 -a-> 1, 1 -call B-> 3, 3 -b-> 4
+//   B (start 2, finals 5, 6): 2 -c-> 5, 2 -e-> 7, 7 -f-> 6
+//   Graph (V = 4): 0 -a-> 1, 2 -b-> 0, 1 -c-> 2, 1 -e-> 3, 3 -f-> 2
+//
+// A derives "acb" and "aefb", both from vertex 0 back to vertex 0, so the
+// reachable set from source 0 is {0}.
+//==============================================================================
+void test_TC28_resume_early_return(void)
+{
+    setup();
+
+    const GrB_Index Q = 8;
+    const GrB_Index V = 4;
+
+    // Terminals: [0 a] [1 b] [2 c] [3 e] [4 f].
+    const RSM_Entry term_entries[] = {
+        {0, 0, 1}, // A: 0 -a-> 1
+        {1, 3, 4}, // A: 3 -b-> 4
+        {2, 2, 5}, // B: 2 -c-> 5
+        {3, 2, 7}, // B: 2 -e-> 7
+        {4, 7, 6}  // B: 7 -f-> 6
+    };
+    // A calls B: transition 1 -> 3 recorded in nonterminal_matrices[B].
+    const RSM_Entry call_entries[] = {
+        {1, 1, 3}
+    };
+    const GrB_Index start_states[] = {0, 2};
+    const GrB_Index final_states[] = {4, 5}; // B's second final state (6) is set below
+
+    RSM *rsm = NULL;
+    OK(make_rsm (&rsm, Q, 5, 2, 0, term_entries, 5, call_entries, 1, start_states,
+                 final_states, msg));
+    OK(GrB_Vector_setElement_BOOL (rsm->final_states[1], true, 6));
+
+    const LG_CFL_edge edges[] = {
+        {0, 1, 0}, // a
+        {2, 0, 1}, // b
+        {1, 2, 2}, // c
+        {1, 3, 3}, // e
+        {3, 2, 4}  // f
+    };
+    const LG_CFL_graph graph = {V, 5, edges, 5};
+    GrB_Matrix *graph_term = NULL;
+    OK(LG_CFL_build_adj_matrices (&graph, &graph_term, msg));
+
+    GrB_Index sources[] = {0};
+    const GrB_Index expected[] = {0};
+
+    // Both the unbatched and batched variants run the same box machinery.
+    for (int batch = 0; batch < 2; ++batch)
+    {
+        GrB_Vector result = GrB_NULL;
+        GrB_Info info = LAGraph_CFL_reachability_RSM (&result, graph_term, rsm, sources, 1,
+                                                      batch, msg);
+        char tname[32];
+        snprintf (tname, sizeof (tname), "TC28/batch%d", batch);
+        TEST_CHECK (info == GrB_SUCCESS);
+        TEST_MSG ("%s: RSM failed: %s", tname, msg);
+        if (info == GrB_SUCCESS)
+            check_reachable (result, V, expected, 1, tname);
+        GrB_free (&result);
+    }
+
+    LG_CFL_free_rsm (rsm);
+    LG_CFL_free_adj_matrices (graph_term, 5);
+    teardown();
+}
+
 TEST_LIST = {{"TC1_cyclic_ab", test_TC1_cyclic_ab},
              {"TC2_self_loops", test_TC2_self_loops},
              {"TC3_single_node", test_TC3_single_node},
@@ -941,4 +1131,6 @@ TEST_LIST = {{"TC1_cyclic_ab", test_TC1_cyclic_ab},
              {"TC24_dim_mismatch", test_TC24_dim_mismatch},
              {"TC25_degree_order", test_TC25_degree_order},
               {"TC26_invalid_inputs", test_TC26_invalid_inputs},
+             {"TC27_product_fits_guard", test_TC27_product_fits_guard},
+             {"TC28_resume_early_return", test_TC28_resume_early_return},
              {NULL, NULL}};
