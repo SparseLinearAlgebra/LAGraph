@@ -44,8 +44,17 @@
 
 static void add_path_index(PathIndex *z, const PathIndex *x, const PathIndex *y) {
     // If one is ⊥, then we take another.
+    //
+    // LCOV_EXCL on the x-is-⊥ branch: a stored PathIndex is never ⊥. Every
+    // producer of a stored value yields height >= 1 (the set op writes
+    // height = 1 on an existing edge; mult and add of non-⊥ values yield
+    // height >= 1), and the set op produces ⊥ only at positions where the
+    // accumulator already holds a real value (GxB_eWiseUnion runs over the
+    // union of the patterns), which the y-is-⊥ branch below absorbs. The
+    // branch is kept for the algebraic contract (⊥ must be the additive
+    // identity).
     if (x->height == 0 && x->middle == 0) {
-        *z = *y;
+        *z = *y; // LCOV_EXCL_LINE
     } else if (y->height == 0 && y->middle == 0) {
         *z = *x;
     }
@@ -60,10 +69,13 @@ static void add_path_index(PathIndex *z, const PathIndex *x, const PathIndex *y)
 
 static void mult_path_index(PathIndex *z, const PathIndex *x, GrB_Index ix, GrB_Index jx,
                      const PathIndex *y, GrB_Index iy, GrB_Index jy, const void *theta) {
-    // Concatenation with ⊥ gives ⊥
+    // Concatenation with ⊥ gives ⊥.
+    // LCOV_EXCL on the ⊥ branch: mult is only ever called on stored values,
+    // which are never ⊥ (see the invariant noted in add_path_index above).
+    // Kept for the algebraic contract.
     if ((x->height == 0 && x->middle == 0) || (y->height == 0 && y->middle == 0)) {
-        z->height = 0;
-        z->middle = 0;
+        z->height = 0; // LCOV_EXCL_LINE
+        z->middle = 0; // LCOV_EXCL_LINE
     } else {
         z->middle = jx;
         z->height = (x->height > y->height ? x->height : y->height) + 1;

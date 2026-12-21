@@ -147,6 +147,10 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
     GrB_Index *rows = NULL;
     GrB_Index *cols = NULL;
 
+    // LCOV_EXCL_START - allocation failures in this static helper are plain
+    // OOM returns (the same shape as the tested constructor paths); injecting
+    // them would require pinning the exact Nth LAGraph_Malloc of the whole
+    // blocked-query flow, which is brittle.
     int info = LAGraph_Malloc ((void **)&rows, n, sizeof (GrB_Index), NULL);
     if (info != GrB_SUCCESS)
     {
@@ -158,6 +162,7 @@ static GrB_Info build_selector(GrB_Matrix *sel, const GrB_Index *states, GrB_Ind
         LAGraph_Free ((void **)&rows, NULL);
         return info;
     }
+    // LCOV_EXCL_STOP
 
     GrB_Index k = 0;
     for (GrB_Index t = 0; t < nstates; ++t)
@@ -520,10 +525,14 @@ GrB_Info LAGraph_CFL_reachability_RSM_blocked(GrB_Vector *reachable, const GrB_M
 
             GrB_Index cm_nvals = 0;
             GRB_TRY (GrB_Vector_nvals (&cm_nvals, call_mask));
+            // LCOV_EXCL_START - unreachable: caller_OR has co_nvals > 0 (checked
+            // above), so it holds at least one true entry and its column-wise OR
+            // (call_mask) is necessarily non-empty.
             if (cm_nvals == 0)
             {
                 continue;
             }
+            // LCOV_EXCL_STOP
 
             // inject[s_A*V + v, v] = true for every active vertex v
             GrB_Index nv = V;

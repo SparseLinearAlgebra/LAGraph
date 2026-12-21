@@ -151,8 +151,12 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
                      &indexC, path_index_matrices[bin_rule.prod_B], index.middle, end)) !=
                 GrB_SUCCESS) {
                 if (info != GrB_NO_VALUE) {
+                    // LCOV_EXCL_START - a GrB_Matrix_extractElement_UDT error
+                    // (other than GrB_NO_VALUE) is GraphBLAS-internal and
+                    // cannot be injected.
                     LG_FREE_WORK;
                     return info;
+                    // LCOV_EXCL_STOP
                 }
                 continue;
             }
@@ -178,7 +182,11 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
                      eps_rules_count, term_rules, term_rules_count, bin_rules,
                      bin_rules_count, msg)) != GrB_SUCCESS) {
                 if (info == GrB_NO_VALUE) {
-                    continue;
+                    // Unreachable: the left recursion's first extractElement is
+                    // the same lookup that succeeded above (indexB); the
+                    // recursion returns GrB_NO_VALUE only when that lookup
+                    // misses.
+                    continue; // LCOV_EXCL_LINE
                 }
                 LG_FREE_WORK;
                 return info;
@@ -189,8 +197,13 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
                      eps_rules_count, term_rules, term_rules_count, bin_rules,
                      bin_rules_count, msg)) != GrB_SUCCESS) {
                 if (info == GrB_NO_VALUE) {
+                    // LCOV_EXCL_START - unreachable: the right recursion's
+                    // first extractElement is the same lookup that succeeded
+                    // above (indexC); the recursion returns GrB_NO_VALUE only
+                    // when that lookup misses.
                     LAGraph_Free ((void **)&left.edges, NULL);
                     continue;
+                    // LCOV_EXCL_STOP
                 }
                 LAGraph_Free ((void **)&left.edges, NULL);
                 LG_FREE_WORK;
@@ -237,6 +250,10 @@ GrB_Info LAGraph_CFL_extract_single_path_internal(
         return GrB_NO_VALUE;
     }
     // Return some other error
+    // LCOV_EXCL_START - a GrB_Matrix_extractElement_UDT error (other than
+    // GrB_NO_VALUE) is GraphBLAS-internal and cannot be injected through the
+    // LAGraph allocator hooks.
     LG_FREE_WORK;
     return info;
+    // LCOV_EXCL_STOP
 }

@@ -100,8 +100,11 @@ static GrB_Info get_nvals_all_paths(GrB_Index *nvals, const GrB_Matrix A, void *
 
     if (info != GrB_SUCCESS)
     {
+        // LCOV_EXCL_START - a GrB_reduce failure is GraphBLAS-internal and
+        // cannot be injected through the LAGraph allocator hooks.
         GrB_free (&s);
         return info;
+        // LCOV_EXCL_STOP
     }
 
     AllPathsElem result = {0};
@@ -112,8 +115,11 @@ static GrB_Info get_nvals_all_paths(GrB_Index *nvals, const GrB_Matrix A, void *
     }
     else if (info != GrB_SUCCESS)
     {
+        // LCOV_EXCL_START - a GrB_Scalar_extractElement_UDT error (other than
+        // GrB_NO_VALUE) is GraphBLAS-internal and cannot be injected.
         GrB_free (&s);
         return info;
+        // LCOV_EXCL_STOP
     }
 
     *nvals = result.n;

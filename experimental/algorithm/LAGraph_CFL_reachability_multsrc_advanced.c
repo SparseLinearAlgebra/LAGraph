@@ -375,6 +375,12 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
     if (MSrc2->base_matrices_count == 0) {
         GRB_TRY (GrB_Matrix_dup (output, MSrc2->base));
     } else {
+        // LCOV_EXCL_START - unreachable: MSrc2 is created non-lazy
+        // (CFL_matrix_create), the lazy path of CFL_mxm always materializes
+        // into a non-lazy accumulator, and matrix_dup_lazy routes a non-lazy
+        // input through matrix_dup_empty, so MSrc2 always ends with
+        // base_matrices_count == 0. Kept for robustness against future
+        // changes to the lazy machinery.
         CFL_Matrix *res = NULL;
         GRB_TRY (CFL_matrix_to_base(&res, MSrc2, optimizations));
         GrB_Info info = GrB_Matrix_dup (output, res->base);
@@ -384,6 +390,7 @@ GrB_Info LAGraph_CFL_reachability_multsrc_advanced
             LG_FREE_ALL;
             return info;
         }
+        // LCOV_EXCL_STOP
     }
 
     LG_FREE_ALL;

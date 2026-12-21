@@ -138,10 +138,18 @@ void add_all_paths (AllPathsElem *z, AllPathsElem *x, AllPathsElem *y)
     // The bottom element (n == 0) is the additive identity: the result is the
     // other operand. Take ownership of its array (no copy) to match the
     // ownership-transfer model used by merge_all_paths/insert_all_paths.
+    //
+    // LCOV_EXCL on the two n == 0 branches: a stored AllPathsElem always has
+    // n >= 1. Every producer of a stored value yields n >= 1 (the set ops
+    // write n = 1; mult and add of n >= 1 operands yield n >= 1), and the set
+    // op produces the n == 0 bottom only at positions where the accumulator
+    // already holds a real value (GxB_eWiseUnion runs over the union of the
+    // patterns), which add absorbs. The branches are kept for the algebraic
+    // contract (bottom must be the additive identity).
     if (x->n == 0) {
-        temp = *y ;
+        temp = *y ; // LCOV_EXCL_LINE
     } else if (y->n == 0) {
-        temp = *x ;
+        temp = *x ; // LCOV_EXCL_LINE
     } else if (x->n == 1 && y->n == 1) {
         if (x->data.single_elem == y->data.single_elem) {
             temp.n = 1 ;
@@ -207,9 +215,13 @@ void free_AllPaths_matrix (GrB_Matrix *ptr_output)
     }
     if (info != GrB_SUCCESS && info != GxB_EXHAUSTED) {
         // The iterator is unusable: skip the element cleanup and free what we have.
+        // LCOV_EXCL_START - a GxB_Iterator_new/attach/seek failure is
+        // GraphBLAS-internal and cannot be injected through the LAGraph
+        // allocator hooks.
         GrB_free (&iterator) ;
         GrB_free (ptr_output) ;
         return ;
+        // LCOV_EXCL_STOP
     }
     AllPathsElem val ;
 

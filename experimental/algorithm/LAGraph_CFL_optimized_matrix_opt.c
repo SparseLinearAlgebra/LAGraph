@@ -866,8 +866,12 @@ GrB_Info CFL_matrix_from_base_lazy(CFL_Matrix **matrix_p, GrB_Matrix base) {
     info = CFL_matrix_update(matrix);
     if (info < GrB_SUCCESS) {
         // matrix owns result via base_matrices[0]; freeing matrix frees result+base
+        // LCOV_EXCL_START - CFL_matrix_update only issues GrB queries
+        // (nvals/nrows/ncols); a failure there is GraphBLAS-internal and cannot
+        // be injected through the LAGraph allocator hooks.
         CFL_matrix_free(matrix_p);
         return info;
+        // LCOV_EXCL_STOP
     }
 
     return GrB_SUCCESS;

@@ -129,8 +129,12 @@ GrB_Info LAGraph_CFL_Kronecker_setup
         }
         else if (info < GrB_SUCCESS)
         {
+            // LCOV_EXCL_START - GrB_Vector_extractElement_BOOL failing with an
+            // error other than GrB_NO_VALUE is GraphBLAS-internal and cannot be
+            // injected through the LAGraph allocator hooks.
             FREE_INNER();
             return (info);
+            // LCOV_EXCL_STOP
         }
 
         if (is_final)

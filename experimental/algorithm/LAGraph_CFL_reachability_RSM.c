@@ -101,7 +101,7 @@ static int reserve_more(Tuples *tup, GrB_Index extra, char *msg)
     #define FREE_INNER()
     const size_t limit = SIZE_MAX / sizeof *tup->row;
     if (extra > limit - tup->count)
-        return GrB_OUT_OF_MEMORY;
+        return GrB_OUT_OF_MEMORY; // LCOV_EXCL_LINE - needs extra > SIZE_MAX/8 - count (~2^58 tuples); unreachable with real data
     GrB_Index needed = tup->count + extra;
     if (needed <= tup->capacity)
         return GrB_SUCCESS;
@@ -175,7 +175,7 @@ static int add_support(Support *s, GrB_Index key, char *msg)
     if (s->count >= s->capacity - s->capacity / SUPPORT_MAX_LOAD_DENOM)
     {
         if (s->capacity > UINT64_MAX / TUPLES_GROW_FACTOR)
-            return GrB_OUT_OF_MEMORY;
+            return GrB_OUT_OF_MEMORY; // LCOV_EXCL_LINE - needs capacity > UINT64_MAX/TUPLES_GROW_FACTOR; unreachable with real data
         Support grown = {.count = s->count,
                          .capacity = s->capacity ? TUPLES_GROW_FACTOR * s->capacity
                                                  : TUPLES_INIT_CAP};
@@ -337,7 +337,7 @@ static int collect_transitions(Setup *s, const RSM *rsm, const GrB_Matrix *graph
             GrB_Index count;
             TRY_INNER (GrB_Matrix_nvals (&count, rsm->terminal_matrices[t]));
             if (count > SIZE_MAX / sizeof (Transition) - total)
-                return GrB_OUT_OF_MEMORY;
+                return GrB_OUT_OF_MEMORY; // LCOV_EXCL_LINE - needs a terminal matrix with nnz near SIZE_MAX/sizeof(Transition); unreachable with real data
             total += count;
         }
         s->label_offsets[t + 1] = total;
