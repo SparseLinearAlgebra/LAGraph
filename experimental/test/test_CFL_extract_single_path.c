@@ -8,6 +8,7 @@
 
 //------------------------------------------------------------------------------
 
+#include "../experimental/algorithm/LAGraph_CFL_single_path_internal.h"
 #include <LAGraphX.h>
 #include <LAGraph_test.h>
 #include <LG_Xtest.h>
@@ -1076,6 +1077,143 @@ void test_CFL_extract_single_path_inconsistent_path_index(void)
 #endif
 }
 
+//------------------------------------------------------------------------------
+// The path-index matrices were built from grammar G1 (B -> C D), but the
+// extraction runs under grammar G2 (B -> c): the stored height-2 index of B
+// at (1, 3) has no binary rule left to explain it, so the right-half
+// recursion fails with GrB_INVALID_VALUE and the caller must release the
+// already-extracted left half before propagating the error.
+//------------------------------------------------------------------------------
+void test_CFL_extract_single_path_inconsistent_right_half(void)
+{
+#if LAGRAPH_SUITESPARSE
+    setup();
+
+    // G1 (build): S -> AB, A -> a, B -> CD, C -> c, D -> d.
+    // Terms: [0 a] [1 c] [2 d]; nonterms: [0 S] [1 A] [2 B] [3 C] [4 D].
+    const LAGraph_rule_WCNF rules_g1[] = {
+        {0, 1, 2}, {1, 0, -1}, {2, 3, 4}, {3, 1, -1}, {4, 2, -1}
+    };
+    // G2 (extract): S -> AB, A -> a, B -> c.
+    // Terms: [0 a] [1 c]; nonterms: [0 S] [1 A] [2 B].
+    const LAGraph_rule_WCNF rules_g2[] = {
+        {0, 1, 2}, {1, 0, -1}, {2, 1, -1}
+    };
+    // Graph: 0 -(a)-> 1 -(c)-> 2 -(d)-> 3.
+    const LG_CFL_edge edges[] = {
+        {0, 1, 0}, {1, 2, 1}, {2, 3, 2}
+    };
+    const LG_CFL_graph graph = {4, 3, edges, 3};
+
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices (&graph, &adj_matrices, msg));
+    GrB_Matrix *outputs = NULL;
+    OK(LG_CFL_init_outputs (&outputs, 5, msg));
+    GrB_Type path_index_t = NULL;
+
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, 3, 5,
+                                rules_g1, 5, msg));
+
+    // G2 classification: no eps rules; term rules 1 (A -> a) and 2 (B -> c);
+    // binary rule 0 (S -> AB).
+    const GrB_Index term_rules[] = {1, 2};
+    const GrB_Index bin_rules[] = {0};
+    Path path = {0};
+    GrB_Info info = LAGraph_CFL_extract_single_path_internal (&path, 0, 3, 0,
+                                adj_matrices, outputs, 2, 3, rules_g2,
+                                NULL, 0, term_rules, 2, bin_rules, 1, msg);
+    TEST_CHECK (info == GrB_INVALID_VALUE);
+    TEST_MSG ("Retval = %d (%s)", info, msg);
+    TEST_CHECK (is_empty_path (path));
+    TEST_MSG ("Path must be empty after error");
+
+    LG_CFL_free_outputs (outputs, 5);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, 3);
+    teardown();
+#endif
+}
+
+//------------------------------------------------------------------------------
+// Allocation failure in the final edge-array assembly of a successful
+// extraction must return GrB_OUT_OF_MEMORY and release the sub-path edges.
+// For the height-2 path S(0, 2) the LAGraph_Calloc sequence is: #1 the left
+// half (A -> a), #2 the right half (B -> b), #3 the merged output array.
+//------------------------------------------------------------------------------
+static size_t extract_calloc_count, extract_calloc_fail_at;
+
+static void *fail_extract_calloc(size_t n, size_t size)
+{
+    if (++extract_calloc_count == extract_calloc_fail_at)
+    {
+        return NULL;
+    }
+    return LG_brutal_calloc (n, size);
+}
+
+void test_CFL_extract_single_path_allocation_failure(void)
+{
+#if LAGRAPH_SUITESPARSE
+    OK(LG_brutal_setup (msg));
+
+    // S -> AB, A -> a, B -> b. Terms: [0 a] [1 b]; nonterms: [0 S] [1 A] [2 B].
+    const LAGraph_rule_WCNF rules[] = {
+        {0, 1, 2}, {1, 0, -1}, {2, 1, -1}
+    };
+    // Graph: 0 -(a)-> 1 -(b)-> 2.
+    const LG_CFL_edge edges[] = {
+        {0, 1, 0}, {1, 2, 1}
+    };
+    const LG_CFL_graph graph = {3, 2, edges, 2};
+
+    GrB_Matrix *adj_matrices = NULL;
+    OK(LG_CFL_build_adj_matrices (&graph, &adj_matrices, msg));
+    GrB_Matrix *outputs = NULL;
+    OK(LG_CFL_init_outputs (&outputs, 3, msg));
+    GrB_Type path_index_t = NULL;
+
+    OK(LAGraph_CFL_single_path (outputs, &path_index_t, adj_matrices, 2, 3,
+                                rules, 3, msg));
+
+    const GrB_Index term_rules[] = {1, 2};
+    const GrB_Index bin_rules[] = {0};
+
+    // Warm up: a successful extraction of the height-2 path S(0, 2).
+    {
+        Path path = {0};
+        OK(LAGraph_CFL_extract_single_path_internal (&path, 0, 2, 0,
+                               adj_matrices, outputs, 2, 3, rules,
+                               NULL, 0, term_rules, 2, bin_rules, 1, msg));
+        TEST_CHECK (path.len == 2);
+        LAGraph_Free ((void **)&path.edges, NULL);
+    }
+
+    int64_t baseline = LG_nmalloc;
+    extract_calloc_count = 0;
+    extract_calloc_fail_at = 3;
+    LAGraph_Calloc_function = fail_extract_calloc;
+    Path path = {0};
+    GrB_Info info = LAGraph_CFL_extract_single_path_internal (&path, 0, 2, 0,
+                               adj_matrices, outputs, 2, 3, rules,
+                               NULL, 0, term_rules, 2, bin_rules, 1, msg);
+    LAGraph_Calloc_function = LG_brutal_calloc;
+    TEST_CHECK (info == GrB_OUT_OF_MEMORY);
+    TEST_MSG ("extract fail_at 3: %s", msg);
+    TEST_CHECK (LG_nmalloc == baseline);
+    TEST_MSG ("extract fail_at 3: LG_nmalloc %" PRId64
+              " baseline %" PRId64, LG_nmalloc, baseline);
+    // len is assigned before the failing Calloc; the edges array must not
+    // have been allocated (the sub-path edges were released above).
+    TEST_CHECK (path.edges == NULL);
+    TEST_MSG ("Edges array must be NULL after error");
+
+    LG_CFL_free_outputs (outputs, 3);
+    GrB_free (&path_index_t);
+    LG_CFL_free_adj_matrices (adj_matrices, 2);
+    OK(LG_brutal_teardown (msg));
+#endif
+}
+
 TEST_LIST = {
 #if LAGRAPH_SUITESPARSE
     {"CFL_extract_single_path_two_cycle_fixed",
@@ -1109,5 +1247,9 @@ TEST_LIST = {
      test_CFL_extract_single_path_empty_graph},
     {"CFL_extract_single_path_inconsistent_path_index",
      test_CFL_extract_single_path_inconsistent_path_index},
+    {"CFL_extract_single_path_inconsistent_right_half",
+     test_CFL_extract_single_path_inconsistent_right_half},
+    {"CFL_extract_single_path_allocation_failure",
+     test_CFL_extract_single_path_allocation_failure},
 #endif
     {NULL, NULL}};
