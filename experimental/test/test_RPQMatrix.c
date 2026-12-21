@@ -481,13 +481,14 @@ void test_RPQMatrix_deferred_identity(void)
     OK(LAGraph_RPQMatrix(&nnz, &seq, msg)) ;
     TEST_CHECK(nnz == 1) ;
     check_result_matrix(seq.res_mat, "(2, 3)") ;
-    TEST_CHECK(star.nullable && alt.nullable && plus.nullable && !seq.nullable) ;
+    TEST_CHECK(star.has_implicit_identity && alt.has_implicit_identity &&
+        plus.has_implicit_identity && !seq.has_implicit_identity) ;
     OK(GrB_Matrix_nvals(&nnz, plus.res_mat)) ;
     TEST_CHECK(nnz == 3) ; // A, B and AB, without the four empty paths.
 
     // Reuse the cached subtree as a root, materializing its diagonal just once.
     OK(LAGraph_RPQMatrix(&nnz, &plus, msg)) ;
-    TEST_CHECK(nnz == 7 && !plus.nullable) ;
+    TEST_CHECK(nnz == 7 && !plus.has_implicit_identity) ;
     GrB_Matrix full = plus.res_mat ;
     OK(LAGraph_RPQMatrix(&nnz, &plus, msg)) ;
     TEST_CHECK(nnz == 7 && plus.res_mat == full) ;

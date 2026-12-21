@@ -302,7 +302,7 @@ static GrB_Info LAGraph_RPQMatrixLor(RPQMatrixPlan *plan, char *msg)
     GRB_TRY(GrB_Matrix_ncols(&dimension, lhs_mat)) ;
     GRB_TRY(GrB_Matrix_new(&plan->res_mat, GrB_BOOL, dimension, dimension)) ;
     GRB_TRY(GrB_eWiseAdd(plan->res_mat, GrB_NULL, GrB_NULL, GxB_ANY_BOOL, lhs_mat, rhs_mat, GrB_DESC_R)) ;
-    plan->nullable = lhs->nullable || rhs->nullable ;
+    plan->has_implicit_identity = lhs->has_implicit_identity || rhs->has_implicit_identity ;
 
     return (GrB_SUCCESS) ;
 }
@@ -331,12 +331,12 @@ static GrB_Info LAGraph_RPQMatrixConcat(RPQMatrixPlan *plan, char *msg)
     GRB_TRY(GrB_Matrix_new(res, GrB_BOOL, dimension, dimension)) ;
     GRB_TRY(GrB_mxm(*res, NULL, NULL, sr, lhs_mat, rhs_mat, NULL)) ;
     // Multiply the cores. Each implicit I also copies the opposite core.
-    plan->nullable = lhs->nullable && rhs->nullable ;
-    if (lhs->nullable)
+    plan->has_implicit_identity = lhs->has_implicit_identity && rhs->has_implicit_identity ;
+    if (lhs->has_implicit_identity)
     {
         GRB_TRY(GrB_eWiseAdd(*res, NULL, NULL, GrB_LOR, *res, rhs_mat, NULL)) ;
     }
-    if (rhs->nullable)
+    if (rhs->has_implicit_identity)
     {
         GRB_TRY(GrB_eWiseAdd(*res, NULL, NULL, GrB_LOR, *res, lhs_mat, NULL)) ;
     }
@@ -368,7 +368,8 @@ static GrB_Info LAGraph_RPQMatrixKleene(RPQMatrixPlan *plan, char *msg)
     LG_ASSERT(plan->rhs != NULL, GrB_NULL_POINTER) ;
 
     OK(LAGraph_RPQMatrix_solver(plan->rhs, msg)) ;
-    plan->nullable = plan->op == RPQ_MATRIX_OP_KLEENE || plan->rhs->nullable ;
+    plan->has_implicit_identity = plan->op == RPQ_MATRIX_OP_KLEENE ||
+        plan->rhs->has_implicit_identity ;
     GrB_Matrix B = plan->rhs->res_mat ;
     // Start from positive paths, including loops and cycle-derived diagonal pairs.
     GRB_TRY(GrB_Matrix_dup(&plan->res_mat, B)) ;
@@ -439,8 +440,8 @@ static GrB_Info LAGraph_RPQMatrixKleene_L(RPQMatrixPlan *plan, char *msg)
 
     GRB_TRY(GrB_Matrix_dup(&plan->res_mat, B)) ;
     GrB_Matrix S = plan->res_mat ;
-    plan->nullable = rhs->nullable ;
-    if (plan->nullable)
+    plan->has_implicit_identity = rhs->has_implicit_identity ;
+    if (plan->has_implicit_identity)
     {
         // The implicit empty path in the seed reaches every one-step body pair.
         GRB_TRY(GrB_eWiseAdd(S, NULL, NULL, GrB_LOR, A, B, NULL)) ;
@@ -519,8 +520,8 @@ static GrB_Info LAGraph_RPQMatrixKleene_R(RPQMatrixPlan *plan, char *msg)
 
     GRB_TRY(GrB_Matrix_dup(&plan->res_mat, A)) ;
     GrB_Matrix S = plan->res_mat ;
-    plan->nullable = lhs->nullable ;
-    if (plan->nullable)
+    plan->has_implicit_identity = lhs->has_implicit_identity ;
+    if (plan->has_implicit_identity)
     {
         // The implicit empty path in the seed reaches every one-step body pair.
         GRB_TRY(GrB_eWiseAdd(S, NULL, NULL, GrB_LOR, A, B, NULL)) ;
@@ -564,7 +565,7 @@ GrB_Info LAGraph_RPQMatrix_solver(RPQMatrixPlan *plan, char *msg)
         LG_ASSERT_MSG(plan->lhs == NULL && plan->rhs == NULL,
                       GrB_INVALID_VALUE, "label node should not have any children nodes") ;
         plan->res_mat = plan->mat ;
-        plan->nullable = false ;
+        plan->has_implicit_identity = false ;
         return (GrB_SUCCESS) ;
     case RPQ_MATRIX_OP_LOR:
         return LAGraph_RPQMatrixLor(plan, msg) ;
@@ -629,13 +630,13 @@ GrB_Info LAGraph_RPQMatrix(
 
     info = LAGraph_RPQMatrix_solver(plan, msg) ;
     if (info != GrB_SUCCESS) return info ;
-    if (plan->nullable)
+    if (plan->has_implicit_identity)
     {
         GrB_Matrix full = NULL ;
         GRB_TRY(add_identity(&full, plan->res_mat)) ;
         GrB_Matrix_free(&plan->res_mat) ;
         plan->res_mat = full ;
-        plan->nullable = false ;
+        plan->has_implicit_identity = false ;
     }
     GRB_TRY(GrB_Matrix_nvals(nnz, plan->res_mat)) ;
     return GrB_SUCCESS ;

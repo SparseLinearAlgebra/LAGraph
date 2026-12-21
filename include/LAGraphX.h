@@ -961,7 +961,7 @@ typedef struct RPQMatrixPlan
                                 // Should be NULL
     // Solver state: the intermediate relation is res_mat union I when true.
     // The public entry point materializes any pending I at the root.
-    bool nullable ;
+    bool has_implicit_identity ;
 } RPQMatrixPlan ;
 
 typedef enum RPQMatrixStorage
