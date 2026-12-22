@@ -15,8 +15,8 @@ edges are labeled with symbols and a formal language L, which pairs of
 vertices are connected by a path whose edge labels form a word of L? This
 fork implements the CFPQ tier — context-free path queries — as a family of
 matrix-based algorithms over SuiteSparse:GraphBLAS: all-pairs reachability,
-all-pairs path information, and witness-path extraction, in four input
-families (WCNF, extended WCNF, RSM, Kronecker) plus multi-source variants.
+all-pairs path information, witness-path extraction, and multi-source
+reachability, in four input families (WCNF, extended WCNF, RSM, Kronecker).
 
 ## Categories
 
@@ -31,17 +31,18 @@ languages, in increasing expressiveness:
 
 ## Implemented algorithms (CFPQ)
 
-All CFPQ algorithms take the graph as per-terminal adjacency matrices and
-the language as a grammar (or an equivalent recursive state machine), and
+All CFPQ algorithms take the graph as sparse adjacency matrices (one per
+terminal symbol, or one per grammar symbol in the EWCNF family) and the
+language as a grammar (or an equivalent recursive state machine), and
 compute, per nonterminal, the vertex pairs connected by a path whose edge
 labels derive that nonterminal.
 
 **WCNF family** (classic Weak Chomsky Normal Form):
 
 * `LAGraph_CFL_reachability` — all-pairs CFL reachability, one Boolean matrix per nonterminal
-* `LAGraph_CFL_AllPaths` — all-pairs path information per nonterminal (mode 0: prefer + postprocessing; mode 1: direct)
-* `LAGraph_CFL_single_path` — one witness path per reachable pair
-* `LAGraph_CFL_extract_single_path` — materialize a witness path as an explicit edge sequence
+* `LAGraph_CFL_AllPaths` — all-pairs witness-path information per nonterminal (elements are ordered arrays of intermediate vertices; mode 0: prefer + postprocessing, mode 1: direct)
+* `LAGraph_CFL_single_path` — one witness path per reachable pair with the minimum derivation tree height, stored as PathIndex information (not the path itself)
+* `LAGraph_CFL_extract_single_path` — materialize the witness path(s) from `single_path` output, for a given (start, end, nonterminal) or all pairs via `GrB_INVALID_INDEX`
 
 **EWCNF "adv" family** (extended WCNF, optimized matrix layer, `uint8_t` optimization bitmask):
 
@@ -50,13 +51,13 @@ labels derive that nonterminal.
 
 **RSM family** (recursive state machine input):
 
-* `LAGraph_CFL_reachability_RSM` — CFPQ via recursive state machines
-* `LAGraph_CFL_reachability_RSM_blocked` — block-matrix CFPQ via RSM
+* `LAGraph_CFL_reachability_RSM` — multi-source reachability via a recursive state machine; the query nonterminal is `rsm->start_nonterminal`, output is a reachable vector
+* `LAGraph_CFL_reachability_RSM_blocked` — alternative blocked implementation of the same query (blocked frontier matrices instead of per-configuration boxes)
 
 **Kronecker family** (RSM input, all-pairs):
 
-* `LAGraph_CFL_AllPaths_Kronecker` — all-pairs via Kronecker product (multi-source BFS)
-* `LAGraph_CFL_AllPaths_Kronecker_incr` — all-pairs via Kronecker product (incremental transitive closure)
+* `LAGraph_CFL_AllPaths_Kronecker` — all-pairs reachability via the Kronecker product of the RSM and the graph (frontier BFS); despite the `AllPaths_` name, outputs are Boolean reachability relations, not path witnesses; also returns the expanded transition matrix `M_transitions_out` from which concrete paths can be reconstructed
+* `LAGraph_CFL_AllPaths_Kronecker_incr` — incremental variant of `AllPaths_Kronecker`: incremental closure update over the accumulated Kronecker product instead of frontier BFS
 
 **Multi-source variants** (several source vertices at once):
 
@@ -65,16 +66,29 @@ labels derive that nonterminal.
 
 ## Quickstart
 
-Build (requires SuiteSparse:GraphBLAS v9.0.0 or later):
+**Requires SuiteSparse:GraphBLAS v10.5.3.** Older releases are not sufficient:
+v10.3.0 has a bug in `GxB_Matrix_reshape` that makes
+`LAGraph_CFL_reachability_RSM` silently produce wrong results (it misses
+deeply nested paths in recursive grammars). The bug is fixed in v10.5.3,
+which is the version CI builds and tests against.
+
+Install GraphBLAS v10.5.3, then build and test (as in CI):
 
 ```bash
-make
+git clone https://github.com/DrTimothyAldenDavis/GraphBLAS.git
+cd GraphBLAS
+git checkout tags/v10.5.3
+make compact
+sudo make install
+cd ..
+
+make                # build LAGraph
+make test           # run the full test suite
 ```
 
-Run the FLPQ tests (registered with ctest as `LAGraphX_*`):
+Run the FLPQ tests individually (registered with ctest as `LAGraphX_*`):
 
 ```bash
-make test                                # full suite
 cd build && ctest -R CFL                 # CFPQ tests
 cd build && ctest -R RegularPathQuery    # RPQ test
 ```
@@ -97,10 +111,12 @@ graph: the reachable pairs are exactly those joined by a path spelling a
 balanced word.
 
 They share a matrix-based formulation: the grammar is normalized (WCNF,
-extended WCNF, or an equivalent recursive state machine), each terminal
-symbol becomes a sparse adjacency matrix, and the language closure is
-computed as a fixed point of sparse matrix multiplications over the Boolean
-semiring, executed by SuiteSparse:GraphBLAS.
+extended WCNF, or an equivalent recursive state machine), the graph is given
+as sparse adjacency matrices — one per terminal symbol (WCNF, RSM, and
+Kronecker families) or one per grammar symbol with terminals and
+nonterminals sharing a single numbering (EWCNF family) — and the query is
+solved with sparse linear-algebra operations executed by
+SuiteSparse:GraphBLAS.
 
 The algorithms split into four families by grammar input shape:
 
@@ -110,6 +126,17 @@ The algorithms split into four families by grammar input shape:
 | EWCNF ("adv") | extended WCNF rules + optimization bitmask | `reachability_advanced`, `AllPaths_advanced`, `reachability_multsrc_advanced` |
 | RSM | recursive state machine | `reachability_RSM`, `reachability_RSM_blocked` |
 | Kronecker | RSM, all-pairs | `AllPaths_Kronecker`, `AllPaths_Kronecker_incr` |
+
+(`reachability_multsrc` is the WCNF multi-source counterpart of
+`reachability`.)
+
+The families differ in how the closure is computed: the WCNF and EWCNF
+families compute the all-pairs language closure as a fixed point of sparse
+matrix multiplications over the Boolean semiring, one matrix per
+nonterminal; the RSM family computes multi-source reachability by frontier
+traversal over the product of the RSM and the graph; the Kronecker family
+builds the Kronecker product of the RSM and the graph and runs a frontier
+BFS (or, in the `_incr` variant, an incremental closure update) over it.
 
 WCNF encodes classic Weak Chomsky Normal Form (`N -> AB`, `N -> a`,
 `N -> eps`) with terminals and nonterminals numbered in separate ranges.
