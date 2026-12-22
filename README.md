@@ -1,3 +1,53 @@
+> [!NOTE]
+> **This is a fork of [GraphBLAS/LAGraph](https://github.com/GraphBLAS/LAGraph) implementing FLPQ algorithms.**
+> * **Status:** <PLACEHOLDER: e.g. pending merge into the main repository (see PR #XXX).>
+> * **Branch goal:** <PLACEHOLDER: e.g. demonstrate the performance gains and benchmarks of the new methods.>
+> * The original project documentation is [below](#lagraph).
+
+---
+
+# FLPQ Algorithms
+
+## TL;DR
+
+<PLACEHOLDER: one-paragraph summary — what FLPQ is, which LAGraph APIs it exposes, headline results.>
+
+## Quickstart
+
+<PLACEHOLDER: build/run instructions, e.g. `make` / `make test`, plus a minimal example calling the new FLPQ APIs.>
+
+## How it works
+
+<PLACEHOLDER: algorithm description — formulation, key data structures, complexity, references.>
+
+## Benchmarks
+
+### Test environment
+
+<PLACEHOLDER: hardware/software table.>
+
+### Dataset
+
+<PLACEHOLDER: datasets used.>
+
+### Methodology
+
+<PLACEHOLDER: how the benchmarks were run.>
+
+### Results
+
+<PLACEHOLDER: results tables/figures.>
+
+### Reproducing
+
+<PLACEHOLDER: commands to reproduce the results.>
+
+## Visualization
+
+<PLACEHOLDER: benchmark figures.>
+
+---
+
 [![Build Status](https://github.com/GraphBLAS/LAGraph/workflows/LAGraph%20CI%20with%20Builtin%20GraphBLAS/badge.svg)](https://github.com/GraphBLAS/LAGraph/actions)
 [![Documentation Status](https://readthedocs.org/projects/lagraph/badge/?version=latest)](https://lagraph.readthedocs.io/en/latest/?badge=latest)
 
@@ -135,4 +185,3 @@ location.
 # Authors
 
     See the Contributors.txt file
-
