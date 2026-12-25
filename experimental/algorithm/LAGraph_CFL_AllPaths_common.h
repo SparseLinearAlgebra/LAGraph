@@ -12,8 +12,8 @@
 // funding and support from the U.S. Government (see Acknowledgments.txt file).
 // DM22-0790
 
-// Contributed by Daniil Litvyakov, South Ural State University;
-// Ilhom Kombaev, Semyon Grigorev, St. Petersburg State
+// Contributed by Daniil Litvyakov, N. I. Lobachevsky State University of
+// Nizhny Novgorod; Ilhom Kombaev, Semyon Grigorev, St. Petersburg State
 // University.
 
 //------------------------------------------------------------------------------
