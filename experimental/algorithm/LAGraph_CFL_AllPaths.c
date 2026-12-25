@@ -5,8 +5,8 @@
 // LAGraph, (c) 2019-2026 by The LAGraph Contributors, All Rights Reserved.
 // SPDX-License-Identifier: BSD-2-Clause
 
-// Contributed by Daniil Litvyakov, N. I. Lobachevsky State University of
-// Nizhny Novgorod; Ilhom Kombaev, Semyon Grigorev, St. Petersburg State
+// Contributed by Daniil Litvyakov, Nizhny Novgorod State University;
+// Ilhom Kombaev, Semyon Grigorev, St. Petersburg State
 // University.
 
 //------------------------------------------------------------------------------

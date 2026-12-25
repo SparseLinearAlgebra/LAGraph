@@ -13,8 +13,8 @@
 // funding and support from the U.S. Government (see Acknowledgments.txt file).
 // DM22-0790
 
-// Contributed by Arthur Kulik, N. I. Lobachevsky State University of
-// Nizhny Novgorod; Ilhom Kombaev, Semyon Grigorev, St. Petersburg State
+// Contributed by Arthur Kulik, Nizhny Novgorod State University;
+// Ilhom Kombaev, Semyon Grigorev, St. Petersburg State
 // University.
 
 //------------------------------------------------------------------------------

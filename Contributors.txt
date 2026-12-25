@@ -26,9 +26,9 @@ Contributors (in alphabetical order):
     Ilhom Kombaev       St. Petersburg State University
     Pranav Konduri      Texas A&M University
     Christina Koutsou   Aristotle University of Thessaloniki
-    Arthur Kulik         N. I. Lobachevsky State University of Nizhny Novgorod
+    Arthur Kulik         Nizhny Novgorod State University
     Roi Lipman          Redis Labs
-    Daniil Litvyakov    N. I. Lobachevsky State University of Nizhny Novgorod
+    Daniil Litvyakov    Nizhny Novgorod State University
     Tze Meng Low        Carnegie Mellon University
     Vidith Madhu        Texas A&M University
     Tim Mattson         Intel
