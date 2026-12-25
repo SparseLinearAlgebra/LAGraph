@@ -19,7 +19,7 @@ jobs:
         # if there are multiple items in this list, only use should
         # deployit=true for just one of them.
         #- {grb_version: 9.0.0, deployit: false}
-         - {grb_version: 10.3.0, deployit: true}
+         - {grb_version: 10.5.3, deployit: true}
 
     steps:
 
@@ -63,13 +63,13 @@ jobs:
 
   macos:
 
-    runs-on: macos-14
+    runs-on: macos-latest
 
     strategy:
       matrix:
         config:
          # - {grb_version: 9.0.0}
-         - {grb_version: 10.3.0}
+         - {grb_version: 10.5.3}
 
     steps:
 
@@ -79,10 +79,11 @@ jobs:
     - name: Install dependencies
       run: |
         brew uninstall cmake
-        brew tap-new libomp/cask
-        brew extract --version=14.0.6 libomp libomp/cask
-        brew trust libomp/cask
-        brew install libomp@14.0.6
+        # GraphBLAS needs an OpenMP runtime, which the runner image does not
+        # ship. The former libomp 14.0.6 pin relied on `brew extract`, which
+        # no longer works on Homebrew 4.x runners (homebrew/core is a virtual
+        # tap), and 14.0.6 has no arm64 bottle for the Apple Silicon runners.
+        brew install libomp
 
     - name: Build GraphBLAS
       run: |
@@ -96,7 +97,8 @@ jobs:
     - name: Build project
       run: |
         # adding an extra line to the CMakeLists.txt file to locate the libomp instance installed by brew
-        echo 'include_directories("/usr/local/opt/libomp/include")' | cat - CMakeLists.txt
+        # ($(brew --prefix) is /usr/local on Intel and /opt/homebrew on Apple Silicon)
+        echo "include_directories(\"$(brew --prefix)/opt/libomp/include\")" | cat - CMakeLists.txt
         cd build
         cmake ..
         JOBS=2 make
