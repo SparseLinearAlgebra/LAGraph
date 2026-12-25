@@ -165,6 +165,10 @@ bytes for human-readable error reporting.
 
 ## Benchmarks
 
+Benchmarking will use [CFG_bench](https://github.com/homka122/CFG_bench)
+with the [FLPQ_Data](https://github.com/FormalLanguageConstrainedPathQuerying/FLPQ_Data)
+dataset. No benchmark results have been produced yet.
+
 ### Test environment
 
 <PLACEHOLDER: hardware/software table.>
