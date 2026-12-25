@@ -126,10 +126,12 @@ GrB_Info LAGraph_CFL_AllPaths_Kronecker
         ws.kronecker_dim));
     GRB_TRY (GrB_Matrix_new (&NextFrontier, GrB_BOOL, sources_count,
         ws.kronecker_dim));
-    GRB_TRY (GrB_Matrix_new (&Reach, GrB_BOOL, sources_count, ws.kronecker_dim));
 
     GRB_TRY (GrB_kronecker (Frontier, NULL, NULL, GxB_PAIR_BOOL, start_matrix,
         ws.identity_matrix, NULL));
+    // dup into a NULL handle: preallocating Reach with GrB_Matrix_new first
+    // would orphan the initial p/h storage, since GB_new reuses the header
+    // without freeing it.
     GRB_TRY (GrB_Matrix_dup (&Reach, Frontier));
 
     GrB_Index frontier_nvals;
