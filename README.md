@@ -39,15 +39,15 @@ labels derive that nonterminal.
 
 **WCNF family** (classic Weak Chomsky Normal Form):
 
-* `LAGraph_CFL_reachability` — all-pairs CFL reachability, one Boolean matrix per nonterminal
-* `LAGraph_CFL_AllPaths` — all-pairs witness-path information per nonterminal (elements are ordered arrays of intermediate vertices; mode 0: prefer + postprocessing, mode 1: direct)
-* `LAGraph_CFL_single_path` — one witness path per reachable pair with the minimum derivation tree height, stored as PathIndex information (not the path itself)
-* `LAGraph_CFL_extract_single_path` — materialize the witness path(s) from `single_path` output, for a given (start, end, nonterminal) or all pairs via `GrB_INVALID_INDEX`
+* `LAGraph_CFL_reachability` — all-pairs CFL reachability, one Boolean matrix per nonterminal [1]
+* `LAGraph_CFL_AllPaths` — all-pairs witness-path information per nonterminal (elements are ordered arrays of intermediate vertices; mode 0: prefer + postprocessing, mode 1: direct) [1]
+* `LAGraph_CFL_single_path` — one witness path per reachable pair with the minimum derivation tree height, stored as PathIndex information (not the path itself) [1]
+* `LAGraph_CFL_extract_single_path` — materialize the witness path(s) from `single_path` output, for a given (start, end, nonterminal) or all pairs via `GrB_INVALID_INDEX` [1]
 
 **EWCNF "adv" family** (extended WCNF, optimized matrix layer, `uint8_t` optimization bitmask):
 
-* `LAGraph_CFL_reachability_advanced` — optimized reachability
-* `LAGraph_CFL_AllPaths_advanced` — optimized all-pairs path information (two-phase variant)
+* `LAGraph_CFL_reachability_advanced` — optimized reachability [1][2]
+* `LAGraph_CFL_AllPaths_advanced` — optimized all-pairs path information (two-phase variant) [1][2]
 
 **RSM family** (recursive state machine input):
 
@@ -56,13 +56,20 @@ labels derive that nonterminal.
 
 **Kronecker family** (RSM input, all-pairs):
 
-* `LAGraph_CFL_AllPaths_Kronecker` — all-pairs reachability via the Kronecker product of the RSM and the graph (frontier BFS); despite the `AllPaths_` name, outputs are Boolean reachability relations, not path witnesses; also returns the expanded transition matrix `M_transitions_out` from which concrete paths can be reconstructed
-* `LAGraph_CFL_AllPaths_Kronecker_incr` — incremental variant of `AllPaths_Kronecker`: incremental closure update over the accumulated Kronecker product instead of frontier BFS
+* `LAGraph_CFL_AllPaths_Kronecker` — all-pairs reachability via the Kronecker product of the RSM and the graph (frontier BFS); despite the `AllPaths_` name, outputs are Boolean reachability relations, not path witnesses; also returns the expanded transition matrix `M_transitions_out` from which concrete paths can be reconstructed [4]
+* `LAGraph_CFL_AllPaths_Kronecker_incr` — incremental variant of `AllPaths_Kronecker`: incremental closure update over the accumulated Kronecker product instead of frontier BFS [4]
 
 **Multi-source variants** (several source vertices at once):
 
-* `LAGraph_CFL_reachability_multsrc` — multi-source CFL reachability (WCNF)
-* `LAGraph_CFL_reachability_multsrc_advanced` — optimized multi-source CFL reachability (EWCNF)
+* `LAGraph_CFL_reachability_multsrc` — multi-source CFL reachability (WCNF) [3]
+* `LAGraph_CFL_reachability_multsrc_advanced` — optimized multi-source CFL reachability (EWCNF) [2][3]
+
+### References
+
+1. Rustam Azimov, "Context-Free Path Querying Using Linear Algebra", dissertation, Saint Petersburg State University, 2022. [[PDF](https://disser.spbu.ru/files/2022/disser_azimov.pdf)]
+2. Ilia Muravev and Semyon Grigorev, "FastMatrixCFPQ: an efficient linear-algebra-based approach to CFL-reachability", *International Journal on Software Tools for Technology Transfer*, 2026. [[Springer](https://link.springer.com/article/10.1007/s10009-026-00864-y)]
+3. Arseny Terekhov et al., "Multiple-Source Context-Free Path Querying in Terms of Linear Algebra". [[PDF](https://openproceedings.org/2021/conf/edbt/p48.pdf)]
+4. Egor Orachev, Ilya Epelbaum, Rustam Azimov, and Semyon Grigorev, "Context-Free Path Querying by Kronecker Product", *Advances in Databases and Information Systems (ADBIS 2020)*, Lecture Notes in Computer Science, Springer, 2020. [[DOI](https://doi.org/10.1007/978-3-030-54832-2_6)]
 
 ## Quickstart
 
